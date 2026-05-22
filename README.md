@@ -80,4 +80,56 @@
 
    <!-- Jalankan aplikasi dengan tambahan flag berikut -->
    java --module-path $PATH_TO_FX --add-modules javafx.controls,javafx.fxml -Dprism.order=sw -jar target/courier-app-1.0-SNAPSHOT.jar
-   ```
+   ```   
+---
+
+   ## Struktur Project
+ 
+```
+src/
+└── main/
+    ├── java/bananarep/
+    │   ├── App.java                  # Entry point JavaFX
+    │   ├── Main.java                 # Main launcher
+    │   ├── interfaces/               # Kontrak sistem (9 interface)
+    │   │   ├── Bank.java
+    │   │   ├── ExperimentCard.java
+    │   │   ├── GameCommand.java
+    │   │   ├── GameObserver.java
+    │   │   ├── GameState.java
+    │   │   ├── MapGeneratorPlugin.java
+    │   │   ├── Player.java
+    │   │   ├── PlayerStrategy.java
+    │   │   └── TurnPhase.java
+    │   ├── model/
+    │   │   ├── board/                # Data class papan
+    │   │   │   ├── HexTile.java
+    │   │   │   ├── Harbor.java
+    │   │   │   ├── ResourceType.java
+    │   │   │   └── TerrainType.java
+    │   │   ├── player/               # Orang 3
+    │   │   └── card/                 # Orang 4
+    │   ├── context/                  # State holder
+    │   │   ├── TurnContext.java
+    │   │   ├── PlayerContext.java
+    │   │   ├── BoardContext.java
+    │   │   ├── EconomyContext.java
+    │   │   └── CardContext.java
+    │   ├── infra/                    # Event bus & Facade
+    │   │   ├── GameEvent.java
+    │   │   ├── GameEventBus.java
+    │   │   └── GameFacade.java
+    │   ├── manager/                  # Orang 2, 3, 4, 5
+    │   ├── command/                  # Orang 3, 4, 5
+    │   ├── phase/                    # Orang 2
+    │   ├── plugin/                   # Orang 3, 4
+    │   └── ui/                       # JavaFX Controllers
+    │       ├── MainMenuController.java
+    │       └── LobbyController.java  # Skeleton — Orang 3 lanjutkan
+    └── resources/
+        ├── fxml/
+        │   ├── main_menu.fxml
+        │   └── lobby.fxml            # Skeleton — Orang 3 lanjutkan
+        └── css/
+```
+ 

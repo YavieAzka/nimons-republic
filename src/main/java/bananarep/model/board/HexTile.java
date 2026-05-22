@@ -23,6 +23,8 @@ public class HexTile {
         return !hasRobber && terrain != TerrainType.DESERT;
     }
 
+    public void setHasRobber(Boolean has){hasRobber = has;}
+
     public ResourceType produceResource(){
         switch (terrain) {
             case FOREST:   return ResourceType.WOOD;

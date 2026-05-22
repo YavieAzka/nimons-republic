@@ -1,4 +1,5 @@
 package bananarep;
+
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -7,11 +8,16 @@ import javafx.stage.Stage;
 
 import java.util.Objects;
 
-public class App extends Application{
+public class App extends Application {
+
     @Override
     public void start(Stage primaryStage) throws Exception {
-        Parent root = FXMLLoader.load(Objects.requireNonNull(getClass().getResource("/fxml/main.fxml")));
-        primaryStage.setTitle("LabPro Courier App");
+        Parent root = FXMLLoader.load(
+                Objects.requireNonNull(getClass().getResource("/fxml/main_menu.fxml")));
+        primaryStage.setTitle("Banana Republic");
+        primaryStage.setWidth(1280);
+        primaryStage.setHeight(720);
+        primaryStage.setResizable(false);
         primaryStage.setScene(new Scene(root));
         primaryStage.show();
     }

@@ -32,19 +32,18 @@ public class MoveRobberCommand implements GameCommand {
         this.robberManager = robberManager;
     }
 
-    // @Override
     public boolean validate() {
-        // TODO: cek targetTile != posisi robber saat ini via boardContext
-        // TODO: cek player == pemain aktif via turnContext
-        throw new UnsupportedOperationException("TODO: implementasi validate");
+        if (targetTile == null)
+            return false;
+        HexTile current = robberManager.getCurrentRobberTile();
+        if (current != null && current.getId() == targetTile.getId())
+            return false;
+        return true;
     }
 
-    @Override
     public void executeCmd() {
         assert validate() : "MoveRobberCommand tidak valid sebelum execute";
-        // TODO: robberManager.moveRobber(targetTile)
-        // TODO: publish GameEvent ROBBER_MOVED via GameEventBus
-        throw new UnsupportedOperationException("TODO: implementasi execute");
+        robberManager.moveRobber(targetTile);
     }
 
     @Override

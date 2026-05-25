@@ -1,5 +1,7 @@
 package bananarep.interfaces;
 
+import bananarep.model.board.Board;
+
 public interface  MapGeneratorPlugin {
-    public Object generateBoard();
+    public Board generateBoard();
 }

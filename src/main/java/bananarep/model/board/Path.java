@@ -40,9 +40,9 @@ public class Path {
         return road == null;
     }
 
-    /** Mengembalikan pemain pemilik road, atau null jika kosong. */
-    public bananarep.interfaces.Player getOwner() {
-        return road == null ? null : road.getOwner();
+    /** Mengembalikan warna pemain pemilik road, atau null jika kosong. */
+    public bananarep.model.player.PlayerColor getOwnerColor() {
+        return road == null ? null : road.getOwnerColor();
     }
 
     @Override

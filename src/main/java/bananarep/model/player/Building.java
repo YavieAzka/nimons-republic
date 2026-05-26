@@ -1,27 +1,19 @@
 package bananarep.model.player;
 
-import bananarep.interfaces.Player;
+
 public abstract class Building {
- 
-    private final Player owner;
- 
-    protected Building(Player owner) {
-        if (owner == null) throw new IllegalArgumentException("Owner tidak boleh null");
-        this.owner = owner;
+
+    private final PlayerColor ownerColor;
+
+    public Building(PlayerColor ownerColor) {
+        assert ownerColor != null : "ownerColor tidak boleh null";
+        this.ownerColor = ownerColor;
     }
- 
-    public Player getOwner() { return owner; }
- 
+
+    public PlayerColor getOwnerColor() {
+        return ownerColor;
+    }
+
     public abstract int getVictoryPoints();
- 
-    public abstract int getProductionMultiplier();
- 
-    public abstract String getBuildingName();
- 
-    public abstract boolean isUpgradeable();
- 
-    @Override
-    public String toString() {
-        return getBuildingName() + "{owner=" + owner.getName() + "}";
-    }
+    public abstract String getBuildingType();
 }

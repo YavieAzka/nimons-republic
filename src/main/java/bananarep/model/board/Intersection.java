@@ -37,6 +37,11 @@ public class Intersection {
         return building == null;
     }
 
+    /** Mengembalikan warna pemain pemilik bangunan, atau null jika kosong. */
+    public bananarep.model.player.PlayerColor getOwnerColor() {
+        return building == null ? null : building.getOwnerColor();
+    }
+
     @Override
     public String toString() {
         return "Intersection{id=" + id + ", building=" + (building == null ? "none" : building) + "}";

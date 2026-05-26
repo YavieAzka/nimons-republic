@@ -73,13 +73,13 @@ public class BuildValidator {
 
         Building building = intersection.getBuilding();
 
-        // Pakai polymorphism — cek isUpgradeable() tanpa instanceof
-        if (!building.isUpgradeable()) {
+        // Pakai building type untuk cek upgradeability
+        if (!building.getBuildingType().equals("WATCHTOWER")) {
             throw new BuildException(Reason.UPGRADE_REQUIRED,
                 "Hanya Pos Pantau yang bisa di-upgrade menjadi Laboratorium.");
         }
 
-        if (!building.getOwner().getName().equals(player.getName())) {
+        if (building.getOwnerColor() != player.getColor()) {
             throw new BuildException(Reason.WRONG_OWNER,
                 "Bangunan di persimpangan " + intersection.getId() + " bukan milik Anda.");
         }
@@ -92,14 +92,13 @@ public class BuildValidator {
     private boolean isPathConnectedToPlayer(Board board, Player player, Path path) {
         List<Intersection> endpoints = board.getIntersectionsOfPath(path);
         for (Intersection ep : endpoints) {
-            if (!ep.isEmpty() && ep.getBuilding().getOwner().getName().equals(player.getName())) {
+            if (!ep.isEmpty() && ep.getOwnerColor() == player.getColor()) {
                 return true;
             }
             for (Path adjPath : board.getPathsFromIntersection(ep)) {
                 if (adjPath.getId() == path.getId()) continue;
-                if (!adjPath.isEmpty()
-                        && adjPath.getOwner().getName().equals(player.getName())) {
-                    if (ep.isEmpty() || ep.getBuilding().getOwner().getName().equals(player.getName())) {
+                if (!adjPath.isEmpty() && adjPath.getOwnerColor() == player.getColor()) {
+                    if (ep.isEmpty() || ep.getOwnerColor() == player.getColor()) {
                         return true;
                     }
                 }
@@ -111,7 +110,7 @@ public class BuildValidator {
     private boolean isIntersectionConnectedToPlayerRoad(Board board, Player player,
                                                          Intersection intersection) {
         for (Path path : board.getPathsFromIntersection(intersection)) {
-            if (!path.isEmpty() && path.getOwner().getName().equals(player.getName())) {
+            if (!path.isEmpty() && path.getOwnerColor() == player.getColor()) {
                 return true;
             }
         }

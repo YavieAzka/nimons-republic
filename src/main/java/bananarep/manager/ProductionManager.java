@@ -65,7 +65,7 @@ public class ProductionManager {
                 if (intersection.isEmpty()) continue;
 
                 bananarep.model.player.Building building = intersection.getBuilding();
-                Player owner = building.getOwner();
+                Player owner = playerContext.getPlayerByColor(building.getOwnerColor());
                 int amount = building.getVictoryPoints() >= 2 ? 2 : 1;
                 // Laboratorium punya 2 VP → dapat 2 resource
                 // Watchtower punya 1 VP → dapat 1 resource

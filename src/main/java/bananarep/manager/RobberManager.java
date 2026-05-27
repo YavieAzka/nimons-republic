@@ -3,6 +3,8 @@ package bananarep.manager;
 import bananarep.context.BoardContext;
 import bananarep.context.EconomyContext;
 import bananarep.context.PlayerContext;
+import bananarep.exception.BuildException;
+import bananarep.exception.BuildException.Reason;
 import bananarep.infra.GameEvent;
 import bananarep.infra.GameEventBus;
 import bananarep.interfaces.Player;
@@ -10,13 +12,9 @@ import bananarep.model.board.Board;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.ResourceType;
-import bananarep.model.player.HumanPlayer;
 
 import java.util.*;
 
-/**
- * Mengelola semua hal terkait PurpleNimon (robber).
- */
 public class RobberManager {
 
     private final Board board;
@@ -34,27 +32,29 @@ public class RobberManager {
         this.economyContext = economyContext;
     }
 
-    // --- moveRobber & getCurrentRobberTile ---
-
     public HexTile getCurrentRobberTile() {
         return boardContext.getTileById(boardContext.getRobberHexId());
     }
 
     public void moveRobber(HexTile targetTile) {
-        assert targetTile != null : "Target tile tidak boleh null";
+        if (targetTile == null)
+            throw new IllegalArgumentException("Target tile tidak boleh null");
+
         HexTile current = getCurrentRobberTile();
-        assert current == null || current.getId() != targetTile.getId()
-                : "PurpleNimon tidak bisa tetap di tile yang sama";
+        if (current != null && current.getId() == targetTile.getId())
+            throw new BuildException(Reason.INVALID_ROBBER_MOVE,
+                    "PurpleNimon tidak bisa tetap di tile yang sama (tile " + targetTile.getId() + ").");
+
         boardContext.setRobberHexId(targetTile.getId());
         GameEventBus.getInstance().publish(
                 new GameEvent(GameEvent.EventType.ROBBER_MOVED,
                         "SYSTEM", String.valueOf(targetTile.getId())));
     }
 
-    // --- getStealCandidates ---
-
     public List<Player> getStealCandidates(HexTile targetTile, Player thief) {
-        assert targetTile != null : "Target tile tidak boleh null";
+        if (targetTile == null)
+            throw new IllegalArgumentException("Target tile tidak boleh null");
+
         List<Player> candidates = new ArrayList<>();
         for (Intersection intersection : board.getIntersectionsOfTile(targetTile)) {
             if (intersection.isEmpty())
@@ -69,31 +69,27 @@ public class RobberManager {
                     break;
                 }
             }
-            if (hasResource && !candidates.contains(owner)) {
+            if (hasResource && !candidates.contains(owner))
                 candidates.add(owner);
-            }
         }
         return candidates;
     }
 
-    // --- stealRandom ---
-
     public void stealRandom(Player thief, Player victim) {
-        assert thief != null && victim != null : "Thief dan victim tidak boleh null";
-        assert !thief.equals(victim) : "Tidak bisa mencuri dari diri sendiri";
+        if (thief == null || victim == null)
+            throw new IllegalArgumentException("Thief dan victim tidak boleh null");
+        if (thief.equals(victim))
+            throw new IllegalArgumentException("Tidak bisa mencuri dari diri sendiri");
 
-        // Kumpulkan semua resource yang dimiliki victim
         List<ResourceType> available = new ArrayList<>();
         for (ResourceType r : ResourceType.values()) {
             int count = victim.getResourceCount(r);
             for (int i = 0; i < count; i++)
                 available.add(r);
         }
-
         if (available.isEmpty())
-            return; // victim tidak punya resource
+            return;
 
-        // Pilih 1 secara acak
         ResourceType chosen = available.get(new Random().nextInt(available.size()));
         victim.removeResource(chosen, 1);
         thief.addResource(chosen, 1);
@@ -105,29 +101,29 @@ public class RobberManager {
                                 thief.getName(), victim.getName(), chosen.name())));
     }
 
-    // --- getDiscardRequirements ---
-
     public Map<Player, Integer> getDiscardRequirements() {
         Map<Player, Integer> requirements = new LinkedHashMap<>();
         for (Player p : playerContext.getAllPlayers()) {
-            int total = getTotalResourceCount(p);
-            if (total > 7) {
-                requirements.put(p, total / 2); // floor(total/2)
-            }
+            int total = p.getTotalResourceCount(); // tidak perlu instanceof lagi
+            if (total > 7)
+                requirements.put(p, total / 2);
         }
         return requirements;
     }
 
-    // --- executeDiscard ---
-
     public void executeDiscard(Player player, Map<ResourceType, Integer> toDiscard) {
-        assert player != null : "Player tidak boleh null";
-        assert toDiscard != null && !toDiscard.isEmpty() : "Discard map tidak boleh kosong";
+        if (player == null)
+            throw new IllegalArgumentException("Player tidak boleh null");
+        if (toDiscard == null || toDiscard.isEmpty())
+            throw new IllegalArgumentException("Discard map tidak boleh kosong");
 
         int totalDiscard = toDiscard.values().stream().mapToInt(Integer::intValue).sum();
-        int required = getTotalResourceCount(player) / 2;
-        assert totalDiscard == required
-                : "Jumlah discard harus " + required + ", dapat " + totalDiscard;
+        int required = player.getTotalResourceCount() / 2; // tidak perlu instanceof
+
+        // ← INI yang diganti dari assert → exception proper
+        if (totalDiscard != required)
+            throw new BuildException(Reason.INVALID_DISCARD,
+                    "Jumlah discard harus " + required + ", dapat " + totalDiscard + ".");
 
         for (Map.Entry<ResourceType, Integer> entry : toDiscard.entrySet()) {
             if (entry.getValue() <= 0)
@@ -137,10 +133,9 @@ public class RobberManager {
         }
     }
 
-    // --- handleKnightCard ---
-
     public void handleKnightCard(Player player, HexTile targetTile) {
-        assert player != null && targetTile != null : "Player dan targetTile tidak boleh null";
+        if (player == null || targetTile == null)
+            throw new IllegalArgumentException("Player dan targetTile tidak boleh null");
         moveRobber(targetTile);
         GameEventBus.getInstance().publish(
                 new GameEvent(GameEvent.EventType.KNIGHT_PLAYED, player.getName(),
@@ -148,19 +143,5 @@ public class RobberManager {
                                 player.getName(),
                                 String.valueOf(targetTile.getId()),
                                 null)));
-    }
-
-    // --- Helper ---
-
-    private int getTotalResourceCount(Player player) {
-        if (player instanceof HumanPlayer) {
-            return ((HumanPlayer) player).getTotalResourceCount();
-        }
-        // Fallback untuk BotPlayer atau implementasi lain
-        int total = 0;
-        for (ResourceType r : ResourceType.values()) {
-            total += player.getResourceCount(r);
-        }
-        return total;
     }
 }

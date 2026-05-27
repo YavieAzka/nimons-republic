@@ -9,13 +9,11 @@ import bananarep.interfaces.Player;
 import bananarep.model.card.Deck;
 import bananarep.model.card.KnightCard;
 import bananarep.model.card.VictoryPointCard;
-import bananarep.model.player.HumanPlayer;
 import bananarep.phase.TradePhase;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// Mengelola semua hal terkait kartu temuan (ExperimentCard).
 public class CardManager {
 
     private final CardContext cardContext;
@@ -24,7 +22,6 @@ public class CardManager {
     private final Deck deck;
     private final GameState gameState;
 
-    // Flag per giliran — apakah sudah ada kartu non-VP yang dimainkan
     private boolean cardPlayedThisTurn = false;
 
     public CardManager(CardContext cardContext,
@@ -39,10 +36,9 @@ public class CardManager {
         this.gameState = gameState;
     }
 
-    // Tarik satu kartu dari deck dan tambahkan ke tangan pemain.
     public ExperimentCard drawCard(Player player) {
-        assert player != null : "Player tidak boleh null";
-
+        if (player == null)
+            throw new IllegalArgumentException("Player tidak boleh null");
         if (deck.isEmpty())
             return null;
 
@@ -50,53 +46,47 @@ public class CardManager {
         if (card == null)
             return null;
 
-        if (player instanceof HumanPlayer) {
-            ((HumanPlayer) player).addExperimentCardBoughtThisTurn(card);
-        }
+        // Tidak perlu instanceof — method ada di interface Player
+        player.addExperimentCardBoughtThisTurn(card);
         return card;
     }
 
-    // Validasi apakah pemain boleh memainkan kartu ini sekarang.
     public boolean canPlayCard(Player player, ExperimentCard card) {
         if (player == null || card == null)
             return false;
 
-        // Cek fase — harus TradePhase
+        // Harus di fase TradePhase
         if (!(turnContext.getCurrentPhase() instanceof TradePhase))
             return false;
 
-        // Cek kartu ada di tangan player
-        if (!(player instanceof HumanPlayer))
-            return false;
-        HumanPlayer hp = (HumanPlayer) player;
-        if (!hp.getExperimentCardsInHand().contains(card))
+        // Kartu harus ada di tangan
+        if (!player.getExperimentCardsInHand().contains(card))
             return false;
 
-        // Cek kartu bukan baru dibeli giliran ini
-        if (hp.isBoughtThisTurn(card))
+        // Tidak boleh memainkan kartu yang baru dibeli giliran ini
+        if (player.isBoughtThisTurn(card))
             return false;
 
-        // Cek belum ada kartu non-VP dimainkan di giliran ini
+        // Tidak boleh main 2 kartu non-VP dalam satu giliran
         if (cardPlayedThisTurn && !(card instanceof VictoryPointCard))
             return false;
 
         return true;
     }
 
-    // Eksekusi memainkan kartu.
     public void playCard(Player player, ExperimentCard card) {
-        assert player != null && card != null : "Player dan card tidak boleh null";
-        assert canPlayCard(player, card) : "Kartu tidak bisa dimainkan sekarang";
+        if (player == null || card == null)
+            throw new IllegalArgumentException("Player dan card tidak boleh null");
+        if (!canPlayCard(player, card))
+            throw new IllegalStateException("Kartu tidak bisa dimainkan sekarang");
 
-        HumanPlayer hp = (HumanPlayer) player;
-
-        // Hapus dari tangan
-        hp.removeExperimentCard(card);
+        // Hapus dari tangan — tidak perlu instanceof
+        player.removeExperimentCard(card);
 
         // Eksekusi efek kartu
         card.applyEffect(gameState, player);
 
-        // Kalau KnightCard — increment knight count di player
+        // KnightCard: increment knight counter
         if (card instanceof KnightCard) {
             player.playKnightCard();
         }
@@ -106,31 +96,28 @@ public class CardManager {
             cardPlayedThisTurn = true;
         }
 
-        // Masukkan ke discard pile
         deck.discard(card);
     }
 
     public void onTurnEnd() {
         cardPlayedThisTurn = false;
-        // Reset boughtThisTurn flag semua pemain
+        // Tidak perlu instanceof — method ada di interface
         for (Player p : playerContext.getAllPlayers()) {
-            if (p instanceof HumanPlayer) {
-                ((HumanPlayer) p).clearBoughtThisTurnFlags();
-            }
+            p.clearBoughtThisTurnFlags();
         }
     }
 
     public int getKnightCount(Player player) {
-        assert player != null : "Player tidak boleh null";
+        if (player == null)
+            throw new IllegalArgumentException("Player tidak boleh null");
         return player.getKnightCardsPlayed();
     }
 
     public List<VictoryPointCard> getAllVictoryPointCards() {
         List<VictoryPointCard> result = new ArrayList<>();
         for (Player p : playerContext.getAllPlayers()) {
-            if (!(p instanceof HumanPlayer))
-                continue;
-            for (ExperimentCard card : ((HumanPlayer) p).getExperimentCardsInHand()) {
+            // Tidak perlu instanceof — method ada di interface
+            for (ExperimentCard card : p.getExperimentCardsInHand()) {
                 if (card instanceof VictoryPointCard) {
                     result.add((VictoryPointCard) card);
                 }

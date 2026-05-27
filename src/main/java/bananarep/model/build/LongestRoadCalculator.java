@@ -42,7 +42,8 @@ public class LongestRoadCalculator {
         for (Intersection start : board.getAllIntersections()) {
             if (hasPlayerRoadAdjacent(player, start)) {
                 int length = dfs(player, start, new HashSet<>());
-                if (length > maxLength) maxLength = length;
+                if (length > maxLength)
+                    maxLength = length;
             }
         }
         return maxLength;
@@ -63,16 +64,19 @@ public class LongestRoadCalculator {
 
         for (Path path : board.getPathsFromIntersection(current)) {
             // Hanya jalan milik player
-            if (path.isEmpty() || path.getOwnerColor() != player.getColor()) continue;
+            if (path.isEmpty() || !path.getOwner().equals(player))
+                continue;
             // Jangan revisit path yang sama dalam satu jalur
-            if (visitedPaths.contains(path.getId())) continue;
+            if (visitedPaths.contains(path.getId()))
+                continue;
 
             // Temukan intersection di ujung lain path ini
             Intersection next = getOtherEnd(path, current);
-            if (next == null) continue;
+            if (next == null)
+                continue;
 
             // Jika ujung lain ditempati bangunan musuh → jalan terputus, berhenti
-            if (!next.isEmpty() && next.getOwnerColor() != player.getColor()) {
+            if (!next.isEmpty() && !next.getBuilding().getOwner().equals(player)) {
                 // Tetap hitung path ini, tapi tidak bisa lanjut
                 visitedPaths.add(path.getId());
                 best = Math.max(best, 1);
@@ -82,7 +86,8 @@ public class LongestRoadCalculator {
 
             visitedPaths.add(path.getId());
             int length = 1 + dfs(player, next, visitedPaths);
-            if (length > best) best = length;
+            if (length > best)
+                best = length;
             visitedPaths.remove(path.getId());
         }
 
@@ -95,7 +100,7 @@ public class LongestRoadCalculator {
 
     private boolean hasPlayerRoadAdjacent(Player player, Intersection intersection) {
         for (Path path : board.getPathsFromIntersection(intersection)) {
-            if (!path.isEmpty() && path.getOwnerColor() == player.getColor()) {
+            if (!path.isEmpty() && path.getOwner().equals(player)) {
                 return true;
             }
         }
@@ -108,7 +113,8 @@ public class LongestRoadCalculator {
     private Intersection getOtherEnd(Path path, Intersection current) {
         List<Intersection> ends = board.getIntersectionsOfPath(path);
         for (Intersection end : ends) {
-            if (end.getId() != current.getId()) return end;
+            if (end.getId() != current.getId())
+                return end;
         }
         return null;
     }

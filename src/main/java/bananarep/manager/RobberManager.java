@@ -6,42 +6,19 @@ import bananarep.context.PlayerContext;
 import bananarep.infra.GameEvent;
 import bananarep.infra.GameEventBus;
 import bananarep.interfaces.Player;
+import bananarep.model.board.Board;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.ResourceType;
-import bananarep.model.board.Board;
-// import bananarep.model.board.Intersection;
-// import bananarep.model.board.ResourceType;
-// import bananarep.infra.GameEvent;
-// import bananarep.infra.GameEventBus;
-import java.util.ArrayList;
+import bananarep.model.player.HumanPlayer;
 
-// import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-// import java.util.Random;
+import java.util.*;
 
 /**
  * Mengelola semua hal terkait PurpleNimon (robber).
- *
- * Tanggung jawab:
- * 1. Penalti discard saat dadu = 7 (pemain dengan >7 kartu harus buang
- * setengah)
- * 2. Perpindahan PurpleNimon ke tile baru
- * 3. Steal resource acak dari pemain yang berdekatan dengan tile tujuan
- * 4. Trigger yang sama saat KnightCard dimainkan (via CardManager)
- *
- * Dependency:
- * - BoardContext : cek posisi PurpleNimon saat ini, tile tujuan, pemain di
- * sekitar tile
- * - PlayerContext : cek siapa yang punya >7 kartu, siapa yang bisa dicuri
- * - EconomyContext: kembalikan kartu yang dibuang ke bank
- *
- * Selesaikan setelah:
- * - Orang 2 selesai PurpleNimon dan Board (untuk cek tile dan adjacency)
- * - Orang 3 selesai HumanPlayer (untuk cek dan manipulasi resource pemain)
  */
 public class RobberManager {
+
     private final Board board;
     private final BoardContext boardContext;
     private final PlayerContext playerContext;
@@ -57,30 +34,15 @@ public class RobberManager {
         this.economyContext = economyContext;
     }
 
-    public Map<Player, Integer> getDiscardRequirements() {
-        // TODO: iterasi playerContext.getAllPlayers()
-        // TODO: hitung total resource tiap pemain
-        // TODO: kalau > 7, masukkan ke map dengan value floor(total/2)
-        throw new UnsupportedOperationException("TODO: implementasi getDiscardRequirements");
-    }
-
-    public void executeDiscard(Player player, Map<ResourceType, Integer> toDiscard) {
-        assert player != null : "Player tidak boleh null";
-        assert toDiscard != null && !toDiscard.isEmpty() : "Discard map tidak boleh kosong";
-        // TODO: validasi jumlah total == floor(getResourceTotal(player) / 2)
-        // TODO: player.removeResource() untuk setiap entry
-        // TODO: economyContext.returnToBank() untuk setiap entry
-        throw new UnsupportedOperationException("TODO: implementasi executeDiscard");
-    }
+    // --- moveRobber & getCurrentRobberTile ---
 
     public HexTile getCurrentRobberTile() {
         return boardContext.getTileById(boardContext.getRobberHexId());
     }
 
-    // Pindahkan PurpleNimon ke tile tujuan.
     public void moveRobber(HexTile targetTile) {
         assert targetTile != null : "Target tile tidak boleh null";
-        HexTile current = boardContext.getTileById(boardContext.getRobberHexId());
+        HexTile current = getCurrentRobberTile();
         assert current == null || current.getId() != targetTile.getId()
                 : "PurpleNimon tidak bisa tetap di tile yang sama";
         boardContext.setRobberHexId(targetTile.getId());
@@ -89,31 +51,8 @@ public class RobberManager {
                         "SYSTEM", String.valueOf(targetTile.getId())));
     }
 
-    /**
-     * Ambil 1 resource acak dari victim dan berikan ke thief.
-     * Dipanggil StealDialogController setelah pemain memilih korban.
-     * 
-     * @param thief  pemain yang mencuri
-     * @param victim pemain yang dicuri
-     */
-    public void stealRandom(Player thief, Player victim) {
-        assert thief != null && victim != null : "Thief dan victim tidak boleh null";
-        assert !thief.equals(victim) : "Tidak bisa mencuri dari diri sendiri";
-        // TODO: kumpulkan semua resource yang dimiliki victim
-        // TODO: pilih 1 secara acak
-        // TODO: victim.removeResource(chosen, 1)
-        // TODO: thief.addResource(chosen, 1)
-        throw new UnsupportedOperationException("TODO: implementasi stealRandom");
-    }
+    // --- getStealCandidates ---
 
-    /**
-     * Kembalikan list pemain yang bisa dicuri (punya bangunan di tile tujuan
-     * robber).
-     * Dipanggil StealDialogController untuk menampilkan pilihan.
-     * 
-     * @param targetTile tile tempat robber baru ditempatkan
-     * @param thief      pemain yang mencuri — dikecualikan dari list
-     */
     public List<Player> getStealCandidates(HexTile targetTile, Player thief) {
         assert targetTile != null : "Target tile tidak boleh null";
         List<Player> candidates = new ArrayList<>();
@@ -123,7 +62,6 @@ public class RobberManager {
             Player owner = intersection.getBuilding().getOwner();
             if (owner == null || owner.equals(thief))
                 continue;
-            // cek punya resource > 0
             boolean hasResource = false;
             for (ResourceType r : ResourceType.values()) {
                 if (owner.getResourceCount(r) > 0) {
@@ -138,10 +76,69 @@ public class RobberManager {
         return candidates;
     }
 
-    /**
-     * Entry point saat KnightCard dimainkan — sama seperti dadu 7
-     * tapi TANPA penalti discard ke pemain lain.
-     */
+    // --- stealRandom ---
+
+    public void stealRandom(Player thief, Player victim) {
+        assert thief != null && victim != null : "Thief dan victim tidak boleh null";
+        assert !thief.equals(victim) : "Tidak bisa mencuri dari diri sendiri";
+
+        // Kumpulkan semua resource yang dimiliki victim
+        List<ResourceType> available = new ArrayList<>();
+        for (ResourceType r : ResourceType.values()) {
+            int count = victim.getResourceCount(r);
+            for (int i = 0; i < count; i++)
+                available.add(r);
+        }
+
+        if (available.isEmpty())
+            return; // victim tidak punya resource
+
+        // Pilih 1 secara acak
+        ResourceType chosen = available.get(new Random().nextInt(available.size()));
+        victim.removeResource(chosen, 1);
+        thief.addResource(chosen, 1);
+
+        GameEventBus.getInstance().publish(
+                new GameEvent(GameEvent.EventType.RESOURCE_STOLEN,
+                        thief.getName(),
+                        new GameEvent.ResourceStolenPayload(
+                                thief.getName(), victim.getName(), chosen.name())));
+    }
+
+    // --- getDiscardRequirements ---
+
+    public Map<Player, Integer> getDiscardRequirements() {
+        Map<Player, Integer> requirements = new LinkedHashMap<>();
+        for (Player p : playerContext.getAllPlayers()) {
+            int total = getTotalResourceCount(p);
+            if (total > 7) {
+                requirements.put(p, total / 2); // floor(total/2)
+            }
+        }
+        return requirements;
+    }
+
+    // --- executeDiscard ---
+
+    public void executeDiscard(Player player, Map<ResourceType, Integer> toDiscard) {
+        assert player != null : "Player tidak boleh null";
+        assert toDiscard != null && !toDiscard.isEmpty() : "Discard map tidak boleh kosong";
+
+        int totalDiscard = toDiscard.values().stream().mapToInt(Integer::intValue).sum();
+        int required = getTotalResourceCount(player) / 2;
+        assert totalDiscard == required
+                : "Jumlah discard harus " + required + ", dapat " + totalDiscard;
+
+        for (Map.Entry<ResourceType, Integer> entry : toDiscard.entrySet()) {
+            if (entry.getValue() <= 0)
+                continue;
+            player.removeResource(entry.getKey(), entry.getValue());
+            economyContext.returnToBank(entry.getKey(), entry.getValue());
+        }
+    }
+
+    // --- handleKnightCard ---
+
     public void handleKnightCard(Player player, HexTile targetTile) {
         assert player != null && targetTile != null : "Player dan targetTile tidak boleh null";
         moveRobber(targetTile);
@@ -151,5 +148,19 @@ public class RobberManager {
                                 player.getName(),
                                 String.valueOf(targetTile.getId()),
                                 null)));
+    }
+
+    // --- Helper ---
+
+    private int getTotalResourceCount(Player player) {
+        if (player instanceof HumanPlayer) {
+            return ((HumanPlayer) player).getTotalResourceCount();
+        }
+        // Fallback untuk BotPlayer atau implementasi lain
+        int total = 0;
+        for (ResourceType r : ResourceType.values()) {
+            total += player.getResourceCount(r);
+        }
+        return total;
     }
 }

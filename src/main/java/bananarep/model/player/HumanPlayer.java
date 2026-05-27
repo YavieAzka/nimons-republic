@@ -1,101 +1,58 @@
 package bananarep.model.player;
 
+import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
 import bananarep.model.board.ResourceType;
 
 import java.util.*;
 
-/**
- * Representasi pemain manusia di Banana Republic.
- *
- * Tanggung jawab:
- *  - Menyimpan resource (sumber daya) yang dimiliki
- *  - Melacak semua bangunan di papan (Road, Watchtower, Lab)
- *  - Menghitung VP dari bangunan (tidak termasuk Kartu Spesial & VP Rahasia — itu ScoreManager)
- *  - Mencatat Kartu Penjaga yang sudah dimainkan (untuk Largest Army)
- *  - Menyimpan Kartu Temuan Dr. Neroifa di tangan
- *
- * Komposisi (composition):
- *  - Memiliki Map<ResourceType, Integer> untuk resource
- *
- * Inheritance/Polymorphism:
- *  - Implements Player interface — HumanPlayer dan BotPlayer sama-sama Player
- */
 public class HumanPlayer implements Player {
 
-    // ---------------------------------------------------------------
-    // State dasar
-    // ---------------------------------------------------------------
-    private final String      name;
+    private final String name;
     private final PlayerColor color;
 
-    // ---------------------------------------------------------------
-    // Hitung bangunan (sesuai Player interface)
-    // ---------------------------------------------------------------
     private int roadCount;
     private int settlementCount;
     private int cityCount;
     private int longestRoadLength;
 
-    // ---------------------------------------------------------------
-    // Sumber daya (resource cards)
-    // ---------------------------------------------------------------
-    /** Jumlah kartu sumber daya per jenis. Key selalu ada untuk semua ResourceType. */
     private final Map<ResourceType, Integer> resources;
 
-    // ---------------------------------------------------------------
-    // Kartu Temuan Dr. Neroifa di tangan (belum dimainkan)
-    // ---------------------------------------------------------------
-    private final List<String> experimentCardsInHand;
+    private final List<ExperimentCard> experimentCardsInHand;
 
-    // ---------------------------------------------------------------
-    // Untuk Largest Army — jumlah Knight Card yang sudah DIMAINKAN
-    // ---------------------------------------------------------------
+    private final Set<ExperimentCard> boughtThisTurn;
+
     private int knightCardsPlayed;
-
-    // ---------------------------------------------------------------
-    // Kartu Spesial yang dipegang (Longest Road / Largest Army)
-    // ---------------------------------------------------------------
     private boolean hasLongestRoad;
     private boolean hasLargestArmy;
-
-    // ---------------------------------------------------------------
-    // Kartu VP Rahasia (Victory Point Cards dari Kartu Temuan)
-    // ---------------------------------------------------------------
     private int secretVictoryPoints;
-
-    // ---------------------------------------------------------------
-    // Constructor
-    // ---------------------------------------------------------------
 
     public HumanPlayer(String name, PlayerColor color) {
         assert name != null && !name.isBlank() : "Nama pemain tidak boleh kosong";
         assert color != null : "Warna pemain tidak boleh null";
 
-        this.name  = name;
+        this.name = name;
         this.color = color;
 
-        this.roadCount         = 0;
-        this.settlementCount   = 0;
-        this.cityCount         = 0;
+        this.roadCount = 0;
+        this.settlementCount = 0;
+        this.cityCount = 0;
         this.longestRoadLength = 0;
 
-        // Inisialisasi semua resource ke 0
         this.resources = new EnumMap<>(ResourceType.class);
         for (ResourceType type : ResourceType.values()) {
             resources.put(type, 0);
         }
 
         this.experimentCardsInHand = new ArrayList<>();
-        this.knightCardsPlayed     = 0;
-        this.hasLongestRoad        = false;
-        this.hasLargestArmy        = false;
-        this.secretVictoryPoints   = 0;
+        this.boughtThisTurn = new HashSet<>();
+        this.knightCardsPlayed = 0;
+        this.hasLongestRoad = false;
+        this.hasLargestArmy = false;
+        this.secretVictoryPoints = 0;
     }
 
-    // ---------------------------------------------------------------
-    // Implementasi Player interface
-    // ---------------------------------------------------------------
+    // Player interface
 
     @Override
     public String getName() {
@@ -129,7 +86,7 @@ public class HumanPlayer implements Player {
 
     @Override
     public void decrementRoadCount() {
-        assert roadCount > 0 : "Road count cannot be negative";
+        assert roadCount > 0;
         roadCount--;
     }
 
@@ -140,7 +97,7 @@ public class HumanPlayer implements Player {
 
     @Override
     public void decrementSettlementCount() {
-        assert settlementCount > 0 : "Settlement count cannot be negative";
+        assert settlementCount > 0;
         settlementCount--;
     }
 
@@ -151,7 +108,7 @@ public class HumanPlayer implements Player {
 
     @Override
     public void decrementCityCount() {
-        assert cityCount > 0 : "City count cannot be negative";
+        assert cityCount > 0;
         cityCount--;
     }
 
@@ -167,115 +124,113 @@ public class HumanPlayer implements Player {
 
     @Override
     public int getResourceCount(ResourceType type) {
-        assert type != null : "ResourceType tidak boleh null";
+        assert type != null;
         return resources.getOrDefault(type, 0);
     }
 
     @Override
     public void addResource(ResourceType type, int amount) {
-        assert type   != null  : "ResourceType tidak boleh null";
-        assert amount >  0     : "Amount harus positif, dapat: " + amount;
-
+        assert type != null && amount > 0;
         resources.merge(type, amount, Integer::sum);
     }
 
     @Override
     public void removeResource(ResourceType type, int amount) {
-        assert type   != null                         : "ResourceType tidak boleh null";
-        assert amount >  0                            : "Amount harus positif";
-        assert getResourceCount(type) >= amount       :
-            "Resource " + type + " tidak cukup: punya " + getResourceCount(type) + ", butuh " + amount;
-
+        assert type != null && amount > 0;
+        assert getResourceCount(type) >= amount : "Resource tidak cukup";
         resources.put(type, resources.get(type) - amount);
     }
 
-    // ---------------------------------------------------------------
-    // VP dari bangunan saja (tidak termasuk kartu spesial & VP rahasia)
-    // ---------------------------------------------------------------
-
-    /**
-     * Hitung VP yang berasal dari bangunan di papan.
-     * Watchtower = 1 VP, Laboratory = 2 VP, Road = 0 VP.
-     *
-     * Catatan: ScoreManager akan menggabungkan ini dengan VP kartu spesial.
-     */
+    @Override
     public int getBuildingVP() {
-        return (settlementCount * 1) + (cityCount * 2);
+        return settlementCount + (cityCount * 2);
     }
 
-    // ---------------------------------------------------------------
-    // Total resource di tangan (untuk cek aturan Nimon Ungu > 7)
-    // ---------------------------------------------------------------
-
-    /** Jumlah total semua kartu sumber daya di tangan pemain. */
-    public int getTotalResourceCount() {
-        return resources.values().stream().mapToInt(Integer::intValue).sum();
+    @Override
+    public int getSecretVictoryPoints() {
+        return secretVictoryPoints;
     }
 
-    // ---------------------------------------------------------------
-    // Kartu Temuan Dr. Neroifa
-    // ---------------------------------------------------------------
-
-    public void addExperimentCard(String cardType) {
-        assert cardType != null && !cardType.isBlank() : "Tipe kartu tidak valid";
-        experimentCardsInHand.add(cardType);
+    @Override
+    public void addSecretVP(int amount) {
+        assert amount > 0;
+        secretVictoryPoints += amount;
     }
 
-    public boolean removeExperimentCard(String cardType) {
-        return experimentCardsInHand.remove(cardType);
+    @Override
+    public boolean hasLongestRoad() {
+        return hasLongestRoad;
     }
 
-    public List<String> getExperimentCardsInHand() {
+    @Override
+    public void setHasLongestRoad(boolean v) {
+        this.hasLongestRoad = v;
+    }
+
+    @Override
+    public boolean hasLargestArmy() {
+        return hasLargestArmy;
+    }
+
+    @Override
+    public void setHasLargestArmy(boolean v) {
+        this.hasLargestArmy = v;
+    }
+
+    @Override
+    public int getKnightCardsPlayed() {
+        return knightCardsPlayed;
+    }
+
+    @Override
+    public void playKnightCard() {
+        knightCardsPlayed++;
+    }
+
+    // ExperimentCard management
+
+    public void addExperimentCard(ExperimentCard card) {
+        assert card != null : "Card tidak boleh null";
+        experimentCardsInHand.add(card);
+    }
+
+    public void addExperimentCardBoughtThisTurn(ExperimentCard card) {
+        assert card != null : "Card tidak boleh null";
+        experimentCardsInHand.add(card);
+        boughtThisTurn.add(card);
+    }
+
+    public boolean removeExperimentCard(ExperimentCard card) {
+        boughtThisTurn.remove(card);
+        return experimentCardsInHand.remove(card);
+    }
+
+    public List<ExperimentCard> getExperimentCardsInHand() {
         return Collections.unmodifiableList(experimentCardsInHand);
+    }
+
+    public boolean isBoughtThisTurn(ExperimentCard card) {
+        return boughtThisTurn.contains(card);
+    }
+
+    public void clearBoughtThisTurnFlags() {
+        boughtThisTurn.clear();
     }
 
     public int getExperimentCardCount() {
         return experimentCardsInHand.size();
     }
 
-    // Knight Card (Kartu Penjaga) — untuk Largest Army
+    // Util
 
-    /** Catat 1 Kartu Penjaga dimainkan. */
-    public void playKnightCard() {
-        knightCardsPlayed++;
+    public int getTotalResourceCount() {
+        return resources.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public int getKnightCardsPlayed() {
-        return knightCardsPlayed;
-    }
-
-    // Kartu Spesial
-    public void setHasLongestRoad(boolean hasLongestRoad) {
-        this.hasLongestRoad = hasLongestRoad;
-    }
-
-    public boolean hasLongestRoad() {
-        return hasLongestRoad;
-    }
-
-    public void setHasLargestArmy(boolean hasLargestArmy) {
-        this.hasLargestArmy = hasLargestArmy;
-    }
-
-    public boolean hasLargestArmy() {
-        return hasLargestArmy;
-    }
-    // VP Rahasia (Victory Point Cards)
-    public void addSecretVP(int amount) {
-        assert amount > 0 : "Secret VP harus positif";
-        this.secretVictoryPoints += amount;
-    }
-
-    public int getSecretVictoryPoints() {
-        return secretVictoryPoints;
-    }
-
-    // Getter util
     public PlayerColor getPlayerColor() {
         return color;
     }
 
-    /** Snapshot resource untuk ditampilkan di UI (tidak bisa dimodifikasi). */
     public Map<ResourceType, Integer> getResourceSnapshot() {
         return Collections.unmodifiableMap(new EnumMap<>(resources));
     }

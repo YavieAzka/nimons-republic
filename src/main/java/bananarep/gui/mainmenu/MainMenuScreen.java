@@ -1,0 +1,207 @@
+package bananarep.gui.mainmenu;
+
+import bananarep.gui.assets.FontLoader;
+import bananarep.gui.base.AnimatedScreen;
+import bananarep.gui.components.BananaButton;
+import bananarep.gui.theme.BananaTheme;
+import javafx.animation.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Main Menu Screen.
+ */
+public class MainMenuScreen extends AnimatedScreen {
+
+    private static final int W = 1280, H = 720;
+
+    private Canvas cloudCanvas;
+    private GraphicsContext cloudGc;
+
+    private List<CloudParticle> clouds;
+    private Random rng;
+
+    private MainMenuController controller;
+
+    public MainMenuScreen() {
+        super(new StackPane());
+    }
+
+    @Override
+    protected void buildUI() {
+        this.rng = new Random();
+        this.clouds = new ArrayList<>();
+        this.controller = new MainMenuController(this);
+
+        StackPane stack = (StackPane) root;
+
+        // Layer 0 — background image
+        IslandBackground islandBg = new IslandBackground(W, H);
+
+        // Layer 1 — cloud canvas
+        cloudCanvas = new Canvas();
+        cloudCanvas.widthProperty().bind(stack.widthProperty());
+        cloudCanvas.heightProperty().bind(stack.heightProperty());
+        cloudGc = cloudCanvas.getGraphicsContext2D();
+        initClouds();
+
+        // Layer 2 — UI overlay
+        VBox uiPanel = buildUIPanel();
+
+        stack.getChildren().addAll(islandBg, cloudCanvas, uiPanel);
+    }
+
+    // ── UI Panel ────────────────────────────────────────────────────────────
+
+    private VBox buildUIPanel() {
+        VBox panel = new VBox(14);
+        panel.setAlignment(Pos.CENTER);
+        panel.setPadding(new Insets(0, 0, 80, 0));
+
+        HBox titleRow = buildTitleRow();
+        Label subtitle = buildSubtitle();
+
+        BananaButton newGame  = new BananaButton("New Game");
+        BananaButton loadGame = new BananaButton("Load Game");
+        BananaButton exit     = new BananaButton("Exit");
+
+        controller.bindNewGame(newGame);
+        controller.bindLoadGame(loadGame);
+        controller.bindExit(exit);
+
+        VBox buttons = new VBox(12, newGame, loadGame, exit);
+        buttons.setAlignment(Pos.CENTER);
+
+        // Stagger slide-in animations
+        slideIn(newGame, 300);
+        slideIn(loadGame, 450);
+        slideIn(exit, 600);
+
+        panel.getChildren().addAll(titleRow, subtitle, buttons);
+
+        // Title drop-in
+        panel.setTranslateY(-20);
+        FadeTransition ft = new FadeTransition(Duration.millis(600), panel);
+        ft.setFromValue(0); ft.setToValue(1); ft.play();
+        TranslateTransition tt = new TranslateTransition(Duration.millis(700), panel);
+        tt.setFromY(-40); tt.setToY(0);
+        tt.setInterpolator(Interpolator.SPLINE(0.34, 1.0, 0.64, 1.0));
+        tt.play();
+
+        return panel;
+    }
+
+    private HBox buildTitleRow() {
+        Image bananaImg = null;
+        try {
+            var stream = getClass().getResourceAsStream("/assets/icons/resources/Banana.png");
+            if (stream != null) bananaImg = new Image(stream);
+        } catch (Exception ignored) {}
+
+        javafx.scene.Node bananaL, bananaR;
+
+        if (bananaImg != null) {
+            ImageView ivL = new ImageView(bananaImg);
+            ivL.setFitWidth(44); ivL.setFitHeight(44);
+            ivL.setScaleX(-1); // Flip horizontally
+            bananaL = ivL;
+
+            ImageView ivR = new ImageView(bananaImg);
+            ivR.setFitWidth(44); ivR.setFitHeight(44);
+            bananaR = ivR;
+        } else {
+            // Fallback to emoji if asset missing
+            bananaL = emoji("🍌", 38);
+            bananaR = emoji("🍌", 38);
+        }
+
+        // Wiggle animation on bananas
+        wiggle(bananaL, 0);
+        wiggle(bananaR, 400);
+
+        Label title = new Label("BANANA REPUBLIC");
+        title.setFont(FontLoader.pixel(BananaTheme.FONT_TITLE));
+        title.setStyle(
+            "-fx-text-fill: #FFD966;" +
+            "-fx-effect: dropshadow(three-pass-box, #8B6914, 4, 0, 3, 3);"
+        );
+
+        HBox row = new HBox(18, bananaL, title, bananaR);
+        row.setAlignment(Pos.CENTER);
+        return row;
+    }
+
+    private Label buildSubtitle() {
+        Label sub = new Label("A  N I M O N  S T R A T E G Y  G A M E");
+        sub.setFont(FontLoader.inter(BananaTheme.FONT_SUBTITLE));
+        sub.setStyle("-fx-text-fill: rgba(255,255,255,0.85); -fx-letter-spacing: 6;");
+        return sub;
+    }
+
+    private Label emoji(String text, double size) {
+        Label l = new Label(text);
+        l.setStyle("-fx-font-size:" + size + ";");
+        return l;
+    }
+
+    // ── Animations ──────────────────────────────────────────────────────────
+
+    private void wiggle(javafx.scene.Node node, int delayMs) {
+        RotateTransition r = new RotateTransition(Duration.millis(900), node);
+        r.setFromAngle(-12); r.setToAngle(12);
+        r.setCycleCount(Animation.INDEFINITE); r.setAutoReverse(true);
+        r.setDelay(Duration.millis(delayMs));
+        r.play();
+    }
+
+    private void slideIn(BananaButton btn, int delayMs) {
+        btn.setOpacity(0);
+        btn.setTranslateX(-30);
+        PauseTransition pause = new PauseTransition(Duration.millis(delayMs));
+        pause.setOnFinished(e -> {
+            FadeTransition ft = new FadeTransition(Duration.millis(300), btn);
+            ft.setToValue(1); ft.play();
+            TranslateTransition tt = new TranslateTransition(Duration.millis(300), btn);
+            tt.setToX(0); tt.play();
+        });
+        pause.play();
+    }
+
+    // ── Cloud particle system ────────────────────────────────────────────────
+
+    private void initClouds() {
+        for (int i = 0; i < 8; i++) {
+            clouds.add(CloudParticle.random(W, H, rng, true));
+        }
+    }
+
+    // ── AnimationTimer tick ──────────────────────────────────────────────────
+
+    @Override
+    protected void tick(long now) {
+        drawClouds((int)cloudCanvas.getWidth(), (int)cloudCanvas.getHeight());
+    }
+
+    private void drawClouds(int width, int height) {
+        cloudGc.clearRect(0, 0, width, height);
+        cloudGc.setFill(javafx.scene.paint.Color.rgb(255, 255, 255, 0.82));
+        for (CloudParticle c : clouds) {
+            c.update(width);
+            c.draw(cloudGc);
+        }
+    }
+
+    // Expose for controller
+    MainMenuController getController() { return controller; }
+}

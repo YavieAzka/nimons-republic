@@ -1,4 +1,5 @@
-import bananarep.interfaces.ExperimentCard;
+package bananarep.command;
+
 import bananarep.interfaces.GameCommand;
 import bananarep.interfaces.Player;
 import bananarep.manager.BuildManager;

@@ -1,19 +1,21 @@
 package bananarep.model.player;
 
+import bananarep.interfaces.Player;
 
 public abstract class Building {
 
-    private final PlayerColor ownerColor;
+    private final Player owner;
 
-    public Building(PlayerColor ownerColor) {
-        assert ownerColor != null : "ownerColor tidak boleh null";
-        this.ownerColor = ownerColor;
+    public Building(Player owner) {
+        assert owner != null : "owner tidak boleh null";
+        this.owner = owner;
     }
 
-    public PlayerColor getOwnerColor() {
-        return ownerColor;
+    public Player getOwner() {
+        return owner;
     }
 
     public abstract int getVictoryPoints();
+
     public abstract String getBuildingType();
 }

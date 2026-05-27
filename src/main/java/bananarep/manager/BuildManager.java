@@ -21,54 +21,53 @@ import bananarep.model.player.Watchtower;
  * Mengelola semua aksi pembangunan dalam permainan Banana Republic.
  *
  * Tanggung jawab:
- *  - Membangun Pipa Transportasi (Road)
- *  - Membangun Pos Pantau (Watchtower)
- *  - Upgrade Pos Pantau -> Laboratorium (Laboratory)
- *  - Membeli Kartu Temuan Dr. Neroifa
+ * - Membangun Pipa Transportasi (Road)
+ * - Membangun Pos Pantau (Watchtower)
+ * - Upgrade Pos Pantau -> Laboratorium (Laboratory)
+ * - Membeli Kartu Temuan Dr. Neroifa
  *
  * Validasi didelegasikan ke {@link BuildValidator} (SRP).
  * Update skor dan kartu spesial didelegasikan ke {@link ScoreManager}.
  *
  * === BIAYA PEMBANGUNAN ===
- *  Pipa Transportasi : 1 Kayu + 1 Batu Bata
- *  Pos Pantau        : 1 Kayu + 1 Batu Bata + 1 Pisang + 1 Gandum
- *  Laboratorium      : 3 Bijih + 2 Gandum  (upgrade Pos Pantau)
- *  Kartu Temuan      : 1 Bijih + 1 Pisang + 1 Gandum
+ * Pipa Transportasi : 1 Kayu + 1 Batu Bata
+ * Pos Pantau : 1 Kayu + 1 Batu Bata + 1 Pisang + 1 Gandum
+ * Laboratorium : 3 Bijih + 2 Gandum (upgrade Pos Pantau)
+ * Kartu Temuan : 1 Bijih + 1 Pisang + 1 Gandum
  *
  * === BATAS BANGUNAN PER PEMAIN ===
- *  Pipa Transportasi : 15
- *  Pos Pantau        : 5
- *  Laboratorium      : 4
+ * Pipa Transportasi : 15
+ * Pos Pantau : 5
+ * Laboratorium : 4
  */
 public class BuildManager {
 
     // Biaya sumber daya
-    private static final ResourceType[] ROAD_COST       = { ResourceType.WOOD, ResourceType.BRICK };
+    private static final ResourceType[] ROAD_COST = { ResourceType.WOOD, ResourceType.BRICK };
     private static final ResourceType[] SETTLEMENT_COST = { ResourceType.WOOD, ResourceType.BRICK,
-                                                             ResourceType.BANANA, ResourceType.WHEAT };
-    private static final ResourceType[] CITY_COST       = { ResourceType.ORE, ResourceType.ORE,
-                                                             ResourceType.ORE, ResourceType.WHEAT,
-                                                             ResourceType.WHEAT };
-    private static final ResourceType[] DEV_CARD_COST   = { ResourceType.ORE, ResourceType.BANANA,
-                                                             ResourceType.WHEAT };
+            ResourceType.BANANA, ResourceType.WHEAT };
+    private static final ResourceType[] CITY_COST = { ResourceType.ORE, ResourceType.ORE,
+            ResourceType.ORE, ResourceType.WHEAT,
+            ResourceType.WHEAT };
+    private static final ResourceType[] DEV_CARD_COST = { ResourceType.ORE, ResourceType.BANANA,
+            ResourceType.WHEAT };
 
     // Batas bangunan per pemain
-    private static final int MAX_ROADS       = 15;
+    private static final int MAX_ROADS = 15;
     private static final int MAX_SETTLEMENTS = 5;
-    private static final int MAX_CITIES      = 4;
-
+    private static final int MAX_CITIES = 4;
 
     // dependansi
-    private final GameState             gameState;
-    private final Board                 board;
-    private final BuildValidator        validator;
-    private final ScoreManager          scoreManager;
+    private final GameState gameState;
+    private final Board board;
+    private final BuildValidator validator;
+    private final ScoreManager scoreManager;
 
     public BuildManager(GameState gameState, Board board, ScoreManager scoreManager) {
-        this.gameState      = gameState;
-        this.board          = board;
-        this.validator      = new BuildValidator();
-        this.scoreManager   = scoreManager;
+        this.gameState = gameState;
+        this.board = board;
+        this.validator = new BuildValidator();
+        this.scoreManager = scoreManager;
     }
 
     // 1. Pipa Transportasi
@@ -82,14 +81,15 @@ public class BuildManager {
     public BuildResult buildRoad(Player player, Path path, boolean freeRoad) {
         if (player.getRoadCount() >= MAX_ROADS) {
             throw new BuildException(Reason.MAX_BUILDINGS_REACHED,
-                "Batas maksimal " + MAX_ROADS + " Pipa Transportasi tercapai.");
+                    "Batas maksimal " + MAX_ROADS + " Pipa Transportasi tercapai.");
         }
         validator.validateRoad(board, player, path);
-        if (!freeRoad) chargePlayer(player, ROAD_COST);
+        if (!freeRoad)
+            chargePlayer(player, ROAD_COST);
 
-        path.setRoad(new Road(player.getColor(), path.getId()));
+        path.setRoad(new Road(player, path.getId()));
         player.incrementRoadCount();
-        
+
         // Update jalan terpanjang via ScoreManager
         scoreManager.recalculateLongestRoad();
 
@@ -98,22 +98,23 @@ public class BuildManager {
     }
 
     /**
-     * Versi fase Set-Up: gratis, pipa harus menempel ke Pos Pantau yang baru ditempatkan.
+     * Versi fase Set-Up: gratis, pipa harus menempel ke Pos Pantau yang baru
+     * ditempatkan.
      */
     public BuildResult buildRoadSetup(Player player, Path path, Intersection adjacentSettlement) {
         boolean adjacent = board.getPathsFromIntersection(adjacentSettlement)
-                                .stream()
-                                .anyMatch(p -> p.getId() == path.getId());
+                .stream()
+                .anyMatch(p -> p.getId() == path.getId());
         if (!adjacent) {
             throw new BuildException(Reason.NOT_CONNECTED,
-                "Pipa harus menempel pada Pos Pantau yang baru ditempatkan.");
+                    "Pipa harus menempel pada Pos Pantau yang baru ditempatkan.");
         }
         if (!path.isEmpty()) {
             throw new BuildException(Reason.PATH_OCCUPIED,
-                "Path " + path.getId() + " sudah ditempati.");
+                    "Path " + path.getId() + " sudah ditempati.");
         }
 
-        path.setRoad(new Road(player.getColor(), path.getId()));
+        path.setRoad(new Road(player, path.getId()));
         player.incrementRoadCount();
 
         gameState.logAction(player.getName() + " menempatkan Pipa Transportasi (setup) di jalur " + path.getId() + ".");
@@ -125,20 +126,22 @@ public class BuildManager {
     /**
      * Membangun Pos Pantau milik {@code player} di {@code intersection}.
      *
-     * @param setupPhase true jika dipanggil saat inisiasi papan (gratis, tanpa syarat koneksi)
+     * @param setupPhase true jika dipanggil saat inisiasi papan (gratis, tanpa
+     *                   syarat koneksi)
      * @throws BuildException jika validasi gagal atau sumber daya tidak cukup
      */
     public BuildResult buildSettlement(Player player, Intersection intersection, boolean setupPhase) {
         if (player.getSettlementCount() >= MAX_SETTLEMENTS) {
             throw new BuildException(Reason.MAX_BUILDINGS_REACHED,
-                "Batas maksimal " + MAX_SETTLEMENTS + " Pos Pantau tercapai.");
+                    "Batas maksimal " + MAX_SETTLEMENTS + " Pos Pantau tercapai.");
         }
         validator.validateSettlement(board, player, intersection, setupPhase);
-        if (!setupPhase) chargePlayer(player, SETTLEMENT_COST);
+        if (!setupPhase)
+            chargePlayer(player, SETTLEMENT_COST);
 
-        intersection.setBuilding(new Watchtower(player.getColor(), intersection.getId()));
+        intersection.setBuilding(new Watchtower(player, intersection.getId()));
         player.incrementSettlementCount();
-        
+
         // Settlement baru bisa memutus jalan terpanjang pemain lain
         scoreManager.recalculateLongestRoad();
 
@@ -159,17 +162,17 @@ public class BuildManager {
     public BuildResult buildCity(Player player, Intersection intersection) {
         if (player.getCityCount() >= MAX_CITIES) {
             throw new BuildException(Reason.MAX_BUILDINGS_REACHED,
-                "Batas maksimal " + MAX_CITIES + " Laboratorium tercapai.");
+                    "Batas maksimal " + MAX_CITIES + " Laboratorium tercapai.");
         }
         validator.validateCity(player, intersection);
         chargePlayer(player, CITY_COST);
-
-        bananarep.model.player.Building oldBuilding = intersection.getBuilding();
-        intersection.setBuilding(new Laboratory(player.getColor(), (Watchtower)oldBuilding));
+        Watchtower oldBuilding = (Watchtower) intersection.getBuilding();
+        intersection.setBuilding(new Laboratory(player, oldBuilding));
         player.decrementSettlementCount(); // Watchtower kembali ke supply
         player.incrementCityCount();
 
-        gameState.logAction(player.getName() + " meng-upgrade Pos Pantau menjadi Laboratorium di persimpangan " + intersection.getId() + ".");
+        gameState.logAction(player.getName() + " meng-upgrade Pos Pantau menjadi Laboratorium di persimpangan "
+                + intersection.getId() + ".");
         return new BuildResult(Type.CITY, intersection.getId(), player.getName());
     }
 
@@ -185,7 +188,7 @@ public class BuildManager {
     public BuildResult buyDevelopmentCard(Player player) {
         if (gameState.isDeckEmpty()) {
             throw new BuildException(Reason.DECK_EMPTY,
-                "Deck Kartu Temuan Dr. Neroifa sudah habis.");
+                    "Deck Kartu Temuan Dr. Neroifa sudah habis.");
         }
         chargePlayer(player, DEV_CARD_COST);
         gameState.drawDevelopmentCard(player);
@@ -208,8 +211,8 @@ public class BuildManager {
 
     public boolean canBuildCity(Player player) {
         return player.getCityCount() < MAX_CITIES
-            && player.getSettlementCount() > 0
-            && hasResources(player, CITY_COST);
+                && player.getSettlementCount() > 0
+                && hasResources(player, CITY_COST);
     }
 
     public boolean canBuyDevelopmentCard(Player player) {
@@ -222,14 +225,15 @@ public class BuildManager {
 
     private void chargePlayer(Player player, ResourceType[] cost) {
         int[] needed = new int[ResourceType.values().length];
-        for (ResourceType r : cost) needed[r.ordinal()]++;
+        for (ResourceType r : cost)
+            needed[r.ordinal()]++;
 
         // Validasi dulu sebelum potong apapun
         for (ResourceType r : ResourceType.values()) {
             if (needed[r.ordinal()] > 0 && player.getResourceCount(r) < needed[r.ordinal()]) {
                 throw new BuildException(Reason.INSUFFICIENT_RESOURCES,
-                    "Sumber daya tidak cukup: butuh " + needed[r.ordinal()]
-                    + " " + r + ", punya " + player.getResourceCount(r) + ".");
+                        "Sumber daya tidak cukup: butuh " + needed[r.ordinal()]
+                                + " " + r + ", punya " + player.getResourceCount(r) + ".");
             }
         }
 
@@ -244,9 +248,11 @@ public class BuildManager {
 
     private boolean hasResources(Player player, ResourceType[] cost) {
         int[] needed = new int[ResourceType.values().length];
-        for (ResourceType r : cost) needed[r.ordinal()]++;
+        for (ResourceType r : cost)
+            needed[r.ordinal()]++;
         for (ResourceType r : ResourceType.values()) {
-            if (player.getResourceCount(r) < needed[r.ordinal()]) return false;
+            if (player.getResourceCount(r) < needed[r.ordinal()])
+                return false;
         }
         return true;
     }

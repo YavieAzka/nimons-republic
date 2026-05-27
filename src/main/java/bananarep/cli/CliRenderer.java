@@ -13,14 +13,14 @@ import java.util.List;
 
 public class CliRenderer {
 
-    private static final String RESET  = "\u001B[0m";
-    private static final String BOLD   = "\u001B[1m";
-    private static final String RED    = "\u001B[31m";
-    private static final String GREEN  = "\u001B[32m";
+    private static final String RESET = "\u001B[0m";
+    private static final String BOLD = "\u001B[1m";
+    private static final String RED = "\u001B[31m";
+    private static final String GREEN = "\u001B[32m";
     private static final String YELLOW = "\u001B[33m";
-    private static final String BLUE   = "\u001B[34m";
-    private static final String CYAN   = "\u001B[36m";
-    private static final String WHITE  = "\u001B[37m";
+    private static final String BLUE = "\u001B[34m";
+    private static final String CYAN = "\u001B[36m";
+    private static final String WHITE = "\u001B[37m";
 
     public static void printSeparator() {
         System.out.println(CYAN + "=".repeat(60) + RESET);
@@ -44,7 +44,8 @@ public class CliRenderer {
             System.out.print("         Sumber daya: ");
             for (ResourceType r : ResourceType.values()) {
                 int cnt = p.getResourceCount(r);
-                if (cnt > 0) System.out.printf("%s=%d ", r.name().substring(0, 2), cnt);
+                if (cnt > 0)
+                    System.out.printf("%s=%d ", r.name().substring(0, 2), cnt);
             }
             System.out.printf(" | Kartu: %d%n", p.getExperimentCardsInHand().size());
         }
@@ -81,7 +82,8 @@ public class CliRenderer {
                 any = true;
             }
         }
-        if (!any) System.out.println("  (belum ada bangunan)");
+        if (!any)
+            System.out.println("  (belum ada bangunan)");
     }
 
     public static void printActionMenu(boolean hasRolled, boolean isSetup) {
@@ -131,23 +133,25 @@ public class CliRenderer {
     }
 
     private static String colorOf(PlayerColor color) {
-        if (color == null) return WHITE;
+        if (color == null)
+            return WHITE;
         return switch (color) {
-            case RED    -> RED;
-            case BLUE   -> BLUE;
-            case GREEN  -> GREEN;
+            case RED -> RED;
+            case BLUE -> BLUE;
+            case GREEN -> GREEN;
             case YELLOW -> YELLOW;
+            default -> WHITE;
         };
     }
 
     private static String terrainName(TerrainType t) {
         return switch (t) {
-            case FOREST      -> "Hutan (Kayu)";
-            case HILL        -> "Bukit (Bata)";
-            case FIELD       -> "Ladang (Gandum)";
-            case MOUNTAIN    -> "Pegunungan (Bijih)";
+            case FOREST -> "Hutan (Kayu)";
+            case HILL -> "Bukit (Bata)";
+            case FIELD -> "Ladang (Gandum)";
+            case MOUNTAIN -> "Pegunungan (Bijih)";
             case BANANAGARDEN -> "Kebun Pisang";
-            case DESERT      -> "Gurun";
+            case DESERT -> "Gurun";
         };
     }
 }

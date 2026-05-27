@@ -1,36 +1,34 @@
-.PHONY: build run test clean all
+# Makefile for Banana Republic (JavaFX)
+# Works on both Windows and Linux (assuming mvn is in PATH)
 
-# JavaFX version
-JFX_VERSION=21.0.2
-# https://gluonhq.com/products/javafx/
-JAVAFX_SDK_URL=https://download2.gluonhq.com/openjfx/21.0.11/openjfx-21.0.11_linux-x64_bin-sdk.zip
-JAR_NAME=template-if2010-2526-tubes-2-1.0-SNAPSHOT.jar
+MAIN_CLASS = bananarep.GuiTestLauncher
+JAR_NAME = if2010-oop2526-tubes2-1.0-SNAPSHOT.jar
 
-# Download JavaFX SDK if needed
-javafx-sdk:
-    curl -L $(JAVAFX_SDK_URL) -o javafx-sdk.zip
-    unzip -o javafx-sdk.zip
-    rm javafx-sdk.zip
+.PHONY: all build run run-jar clean test
 
-# Build with JavaFX
-build: javafx-sdk
-    export PATH_TO_FX="$(PWD)/javafx-sdk-$(JFX_VERSION)/lib" && \
-    mvn clean package
-
-# Run tests with JavaFX
-test: javafx-sdk
-    export PATH_TO_FX="$(PWD)/javafx-sdk-$(JFX_VERSION)/lib" && \
-    mvn test -Dtestfx.robot=glass -Dglass.platform=Monocle -Dmonocle.platform=Headless -Dprism.order=sw
-
-# Run the application
-run: javafx-sdk
-    export PATH_TO_FX="$(PWD)/javafx-sdk-$(JFX_VERSION)/lib" && \
-    java --module-path "$$PATH_TO_FX" --add-modules javafx.controls,javafx.fxml -jar target/$(JAR_NAME)
-
-# Clean the build artifacts
-clean:
-    mvn clean
-    rm -rf javafx-sdk-$(JFX_VERSION)
-
-# Build and run
 all: build run
+
+# Build the project using Maven
+build:
+	mvn clean package -DskipTests
+
+# Run the project using javafx-maven-plugin (Recommended)
+run:
+	mvn javafx:run
+
+# Run the project using exec:java (Alternative)
+exec:
+	mvn compile exec:java -Dexec.mainClass="$(MAIN_CLASS)"
+
+# Run the packaged JAR
+# Note: This might require JavaFX modules to be in the classpath or a fat jar
+run-jar:
+	java -jar target/$(JAR_NAME)
+
+# Run unit tests
+test:
+	mvn test
+
+# Clean build artifacts
+clean:
+	mvn clean

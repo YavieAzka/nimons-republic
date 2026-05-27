@@ -34,3 +34,10 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# JavaFX SDK
+javafx-sdk/
+*.class
+out/
+build/
+target/

@@ -90,7 +90,7 @@ public class StealDialogController {
         header.setPadding(new Insets(16, 24, 14, 24));
         header.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 13 13 0 0;");
 
-        Node icon = loadIcon("/assets/cards/KnightCard.png", 38);
+        Node icon = loadIcon("/assets/icons/others/ResourceTheftHeaderIcon.png", 38);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Resource Theft");
         title.setFont(FontLoader.pixel(26));
@@ -130,9 +130,14 @@ public class StealDialogController {
 
                         "-fx-border-radius: 8;");
         scroll.skinProperty().addListener((obs, o, n) -> {
-            ScrollBar bar = (ScrollBar) scroll.lookup(".scroll-bar:horizontal");
-            if (bar != null)
-                bar.setStyle("-fx-background-color: #CEC8B9;");
+            javafx.application.Platform.runLater(() -> {
+                scroll.lookupAll(".scroll-bar").forEach(node -> {
+                    node.setStyle("-fx-background-color: #D8D2C2;");
+                });
+                scroll.lookupAll(".thumb").forEach(node -> {
+                    node.setStyle("-fx-background-color: #A89880; -fx-background-radius: 4;");
+                });
+            });
         });
 
         if (candidates.isEmpty()) {
@@ -172,9 +177,7 @@ public class StealDialogController {
         topBox.setAlignment(Pos.CENTER);
         topBox.setPadding(new Insets(14, 10, 12, 10));
         topBox.setMinHeight(180);
-        topBox.setStyle(
-                "-fx-background-color: " + BananaTheme.GOLD_HEX + ";" +
-                        "-fx-background-radius: 8 8 0 0;");
+        topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
 
         Node avatar = loadPlayerAvatar(p, 56);
         StackPane avatarBox = new StackPane(avatar);
@@ -242,13 +245,13 @@ public class StealDialogController {
         // Hover — hanya avatarBox bg yang berubah
         card.setOnMouseEntered(e -> {
             if (selectedVictim != p)
-                avatarBox.setStyle(buildAvatarBgStyle(p, true));
+                topBox.setStyle("-fx-background-color: " + BananaTheme.GOLD_HEX + "; -fx-background-radius: 8 8 0 0;");
         });
         card.setOnMouseExited(e -> {
             if (selectedVictim != p)
-                avatarBox.setStyle(buildAvatarBgStyle(p, false));
+                topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
         });
-        card.setOnMouseClicked(e -> selectVictim(p, card, avatarBox));
+        card.setOnMouseClicked(e -> selectVictim(p, card, topBox));
 
         // Stagger
         card.setOpacity(0);
@@ -331,7 +334,7 @@ public class StealDialogController {
                         "-fx-cursor: hand;");
     }
 
-    private void selectVictim(Player p, VBox card, StackPane avatarBox) {
+    private void selectVictim(Player p, VBox card, VBox topBox) {
         if (overlayPane != null) {
             VBox dialog = (VBox) overlayPane.getChildren().get(0);
             VBox body = (VBox) dialog.getChildren().get(1);
@@ -339,18 +342,18 @@ public class StealDialogController {
             HBox row = (HBox) scroll.getContent();
             for (Node n : row.getChildren()) {
                 if (n instanceof VBox vc && vc.getUserData() instanceof Player pp) {
-                    StackPane ab = (StackPane) ((VBox) vc.getChildren().get(0)).getChildren().get(0);
-                    ab.setStyle(buildAvatarBgStyle(pp, false));
+                    VBox tb = (VBox) vc.getChildren().get(0);
+                    tb.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
                 }
             }
         }
 
         if (selectedVictim == p) {
             selectedVictim = null;
-            avatarBox.setStyle(buildAvatarBgStyle(p, false));
+            topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
         } else {
             selectedVictim = p;
-            avatarBox.setStyle(buildAvatarBgStyle(p, true));
+            topBox.setStyle("-fx-background-color: " + BananaTheme.GOLD_HEX + "; -fx-background-radius: 8 8 0 0;");
         }
         card.setUserData(p);
         updateConfirmButton();

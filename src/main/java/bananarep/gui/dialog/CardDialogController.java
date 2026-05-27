@@ -179,19 +179,31 @@ public class CardDialogController {
         scroll.setStyle(
                 "-fx-background: #E4DECD;" +
                         "-fx-background-color: #E4DECD;" +
+                        "-fx-background-radius: 8;" +
                         "-fx-border-color: transparent;");
-        scroll.skinProperty().addListener((obs, o, n) -> {
-            javafx.scene.control.ScrollBar bar = (javafx.scene.control.ScrollBar) scroll
-                    .lookup(".scroll-bar:horizontal");
-            if (bar != null)
-                bar.setStyle("-fx-background-color: #D8D2C2;");
-        });
+
         scroll.setPadding(new Insets(0));
+        scroll.skinProperty().addListener((obs, o, n) -> {
+            javafx.application.Platform.runLater(() -> {
+                scroll.lookupAll(".scroll-bar").forEach(node -> {
+                    node.setStyle("-fx-background-color: #D8D2C2;");
+                });
+                scroll.lookupAll(".thumb").forEach(node -> {
+                    node.setStyle("-fx-background-color: #A89880; -fx-background-radius: 4;");
+                });
+            });
+        });
+
+        StackPane scrollWrapper = new StackPane(scroll);
+        scrollWrapper.setPadding(new Insets(8));
+        scrollWrapper.setStyle(
+                "-fx-background-color: #E4DECD;" +
+                        "-fx-background-radius: 8;");
 
         VBox area = new VBox(0);
         area.setStyle("-fx-background-color: #FDFAF0;");
-        area.setPadding(new Insets(12, 16, 0, 16));
-        area.getChildren().add(scroll);
+        area.setPadding(new Insets(12, 12, 12, 12));
+        area.getChildren().add(scrollWrapper);
         VBox.setVgrow(area, Priority.ALWAYS);
         return area;
     }
@@ -211,6 +223,7 @@ public class CardDialogController {
         StackPane header = new StackPane();
         header.setPrefHeight(70);
         header.setStyle("-fx-background-color: " + getCardBgColor(card) + ";");
+
         try {
             var stream = getClass().getResourceAsStream(imgPath);
             if (stream != null) {
@@ -226,7 +239,10 @@ public class CardDialogController {
         // Body — nama + deskripsi
         VBox body = new VBox(6);
         body.setPadding(new Insets(10, 10, 8, 10));
-        body.setStyle("-fx-background-color: #F5F0E8;");
+        body.setStyle(
+                "-fx-background-color: #F5F0E8;" +
+                        "-fx-border-color: #8A6F98;" +
+                        "-fx-border-width: 0 1.5 0 1.5;");
         VBox.setVgrow(body, Priority.ALWAYS);
 
         Label name = new Label(card.getCardName());
@@ -254,7 +270,9 @@ public class CardDialogController {
         badge.setPadding(new Insets(5, 8, 7, 8));
         badge.setStyle(
                 "-fx-background-color: rgba(200,168,58,0.15);" +
-                        "-fx-text-fill: " + BananaTheme.BROWN_HEX + ";");
+                        "-fx-text-fill: " + BananaTheme.BROWN_HEX + ";" +
+                        "-fx-border-color: #8A6F98;" +
+                        "-fx-border-width: 0 1.5 1.5 1.5;");
 
         tile.getChildren().addAll(header, body, badge);
 
@@ -406,15 +424,15 @@ public class CardDialogController {
 
     private String buildCardStyle(ExperimentCard card, boolean hovered) {
         String bg = getCardBgColor(card);
-        String bgActual = hovered ? darken(bg) : bg;
+        String bgActual = bg;
         String shadow = hovered
                 ? "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 10, 0, 0, 4);"
                 : "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 4, 0, 0, 1);";
         return "-fx-background-color: " + bgActual + ";" +
-                "-fx-background-radius: 8;" +
+                "-fx-background-radius: 0;" +
                 "-fx-border-color: transparent;" +
                 "-fx-border-width: 0;" +
-                "-fx-border-radius: 8;" +
+                "-fx-border-radius: 0;" +
                 shadow;
     }
 

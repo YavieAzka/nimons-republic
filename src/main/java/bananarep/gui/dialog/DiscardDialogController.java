@@ -1,7 +1,7 @@
 package bananarep.gui.dialog;
 
 import bananarep.gui.assets.FontLoader;
-import bananarep.gui.components.DialogButton;
+import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.Player;
 import bananarep.manager.RobberManager;
@@ -30,8 +30,8 @@ public class DiscardDialogController {
     private final int requiredDiscard;
     private final Map<ResourceType, Integer> discardMap = new EnumMap<>(ResourceType.class);
 
-    private DialogButton counterLabel;
-    private DialogButton confirmBtn;
+    private BananaButton counterLabel;
+    private BananaButton confirmBtn;
     private StackPane overlayPane;
 
     @FunctionalInterface
@@ -246,11 +246,11 @@ public class DiscardDialogController {
         footer.setAlignment(Pos.CENTER);
         footer.setPadding(new Insets(12, 24, 16, 24));
 
-        counterLabel = new DialogButton("0 / " + requiredDiscard + " Selected");
+        counterLabel = new BananaButton("0 / " + requiredDiscard + " Selected");
         counterLabel.setPrefWidth(200);
         counterLabel.setMouseTransparent(true);
 
-        confirmBtn = new DialogButton("CONFIRM DISCARD");
+        confirmBtn = new BananaButton("CONFIRM DISCARD");
         confirmBtn.setPrefWidth(240);
         confirmBtn.setDisable(true);
         confirmBtn.setOnAction(e -> {

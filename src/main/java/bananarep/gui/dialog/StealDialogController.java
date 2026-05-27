@@ -17,7 +17,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javafx.scene.control.ScrollBar;
-import bananarep.gui.components.DialogButton;
+import bananarep.gui.components.BananaButton;
 import java.util.List;
 
 public class StealDialogController {
@@ -278,7 +278,7 @@ public class StealDialogController {
         row.setAlignment(Pos.CENTER);
         row.setPadding(new Insets(4, 0, 0, 0));
 
-        DialogButton cancelBtn = new DialogButton("CANCEL");
+        BananaButton cancelBtn = new BananaButton("CANCEL");
         cancelBtn.setPrefWidth(180);
         cancelBtn.setOnAction(e -> {
             hide();
@@ -286,7 +286,7 @@ public class StealDialogController {
                 onCancel.run();
         });
 
-        DialogButton confirmBtn = new DialogButton("CONFIRM STEAL");
+        BananaButton confirmBtn = new BananaButton("CONFIRM STEAL");
         confirmBtn.setPrefWidth(220);
         confirmBtn.setDisable(true);
         confirmBtn.setOnAction(e -> {
@@ -300,7 +300,7 @@ public class StealDialogController {
         row.setUserData(confirmBtn);
 
         if (noCandidates) {
-            DialogButton okBtn = new DialogButton("OK (SKIP STEAL)");
+            BananaButton okBtn = new BananaButton("OK (SKIP STEAL)");
             okBtn.setPrefWidth(220);
             okBtn.setOnAction(e -> {
                 hide();

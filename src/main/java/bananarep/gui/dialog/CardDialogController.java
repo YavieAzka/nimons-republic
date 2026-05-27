@@ -1,7 +1,6 @@
 package bananarep.gui.dialog;
 
 import bananarep.gui.assets.FontLoader;
-import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
@@ -22,7 +21,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
-import bananarep.gui.components.DialogButton;
+import bananarep.gui.components.BananaButton;
 
 import java.util.List;
 

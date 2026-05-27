@@ -1,7 +1,7 @@
 package bananarep.gui.dialog;
 
 import bananarep.gui.assets.FontLoader;
-import bananarep.gui.components.DialogButton;
+import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.infra.GameFacade;
 import bananarep.plugin.CardPluginLoader;
@@ -157,7 +157,7 @@ public class PluginDialogController {
         statusLabel.setManaged(false);
 
         // Exit button
-        DialogButton exitBtn = new DialogButton("EXIT");
+        BananaButton exitBtn = new BananaButton("EXIT");
         exitBtn.setPrefWidth(180);
         exitBtn.setOnAction(e -> {
             hide();
@@ -202,7 +202,7 @@ public class PluginDialogController {
         label.setMaxWidth(180);
 
         // Button
-        DialogButton btn = new DialogButton(btnText);
+        BananaButton btn = new BananaButton(btnText);
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setOnAction(e -> action.run());
 
@@ -280,10 +280,10 @@ public class PluginDialogController {
         HBox btnRow = new HBox(10);
         btnRow.setAlignment(Pos.CENTER_RIGHT);
 
-        DialogButton cancelBtn = new DialogButton("CANCEL");
+        BananaButton cancelBtn = new BananaButton("CANCEL");
         cancelBtn.setPrefWidth(120);
 
-        DialogButton loadBtn = new DialogButton("LOAD");
+        BananaButton loadBtn = new BananaButton("LOAD");
         loadBtn.setPrefWidth(120);
 
         btnRow.getChildren().addAll(cancelBtn, loadBtn);

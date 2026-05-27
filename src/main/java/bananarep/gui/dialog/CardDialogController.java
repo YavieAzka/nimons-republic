@@ -22,6 +22,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
+import bananarep.gui.components.DialogButton;
 
 import java.util.List;
 
@@ -130,7 +131,7 @@ public class CardDialogController {
         HBox header = new HBox(12);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(18, 24, 14, 24));
-        header.setStyle("-fx-background-color: #FFF0A0;");
+        header.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";");
 
         // Ikon kartu
         Node icon = loadIcon("/assets/icons/others/CardIcon.png", 42);

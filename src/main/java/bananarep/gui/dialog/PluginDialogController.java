@@ -111,7 +111,8 @@ public class PluginDialogController {
         HBox header = new HBox(14);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(16, 24, 14, 24));
-        header.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 13 13 0 0;");
+        header.setStyle(
+                "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
 
         Node icon = loadIcon("/assets/icons/others/SettingsPluginIconHeader.png", 38);
 

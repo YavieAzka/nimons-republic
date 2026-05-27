@@ -17,6 +17,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javafx.scene.control.ScrollBar;
+import bananarep.gui.components.DialogButton;
 import java.util.List;
 
 public class StealDialogController {
@@ -88,7 +89,8 @@ public class StealDialogController {
         HBox header = new HBox(14);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(16, 24, 14, 24));
-        header.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 13 13 0 0;");
+        header.setStyle(
+                "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
 
         Node icon = loadIcon("/assets/icons/others/ResourceTheftHeaderIcon.png", 38);
 
@@ -177,7 +179,7 @@ public class StealDialogController {
         topBox.setAlignment(Pos.CENTER);
         topBox.setPadding(new Insets(14, 10, 12, 10));
         topBox.setMinHeight(180);
-        topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
+        topBox.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 8 8 0 0;");
 
         Node avatar = loadPlayerAvatar(p, 56);
         StackPane avatarBox = new StackPane(avatar);
@@ -249,7 +251,8 @@ public class StealDialogController {
         });
         card.setOnMouseExited(e -> {
             if (selectedVictim != p)
-                topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
+                topBox.setStyle(
+                        "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 8 8 0 0;");
         });
         card.setOnMouseClicked(e -> selectVictim(p, card, topBox));
 
@@ -275,7 +278,7 @@ public class StealDialogController {
         row.setAlignment(Pos.CENTER);
         row.setPadding(new Insets(4, 0, 0, 0));
 
-        javafx.scene.control.Button cancelBtn = makeDialogButton("CANCEL");
+        DialogButton cancelBtn = new DialogButton("CANCEL");
         cancelBtn.setPrefWidth(180);
         cancelBtn.setOnAction(e -> {
             hide();
@@ -283,7 +286,7 @@ public class StealDialogController {
                 onCancel.run();
         });
 
-        javafx.scene.control.Button confirmBtn = makeDialogButton("CONFIRM STEAL");
+        DialogButton confirmBtn = new DialogButton("CONFIRM STEAL");
         confirmBtn.setPrefWidth(220);
         confirmBtn.setDisable(true);
         confirmBtn.setOnAction(e -> {
@@ -297,7 +300,7 @@ public class StealDialogController {
         row.setUserData(confirmBtn);
 
         if (noCandidates) {
-            javafx.scene.control.Button okBtn = makeDialogButton("OK (SKIP STEAL)");
+            DialogButton okBtn = new DialogButton("OK (SKIP STEAL)");
             okBtn.setPrefWidth(220);
             okBtn.setOnAction(e -> {
                 hide();
@@ -311,29 +314,6 @@ public class StealDialogController {
         return row;
     }
 
-    private javafx.scene.control.Button makeDialogButton(String text) {
-        javafx.scene.control.Button btn = new javafx.scene.control.Button(text);
-        btn.setFont(FontLoader.pixel(11));
-        btn.setCursor(javafx.scene.Cursor.HAND);
-        applyBtnStyle(btn, false);
-        btn.setOnMouseEntered(e -> applyBtnStyle(btn, true));
-        btn.setOnMouseExited(e -> applyBtnStyle(btn, false));
-        return btn;
-    }
-
-    private void applyBtnStyle(javafx.scene.control.Button btn, boolean hovered) {
-        String bg = hovered ? BananaTheme.GOLD_HEX : "#FDFAF0";
-        btn.setStyle(
-                "-fx-background-color: " + bg + ";" +
-                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
-                        "-fx-border-width: 2;" +
-                        "-fx-text-fill: " + BananaTheme.BROWN_HEX + ";" +
-                        "-fx-font-family: 'Pixelify Sans';" +
-                        "-fx-font-size: 11px;" +
-                        "-fx-padding: 10 20 10 20;" +
-                        "-fx-cursor: hand;");
-    }
-
     private void selectVictim(Player p, VBox card, VBox topBox) {
         if (overlayPane != null) {
             VBox dialog = (VBox) overlayPane.getChildren().get(0);
@@ -343,14 +323,16 @@ public class StealDialogController {
             for (Node n : row.getChildren()) {
                 if (n instanceof VBox vc && vc.getUserData() instanceof Player pp) {
                     VBox tb = (VBox) vc.getChildren().get(0);
-                    tb.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
+                    tb.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";"
+                            + "-fx-background-radius: 8 8 0 0;");
                 }
             }
         }
 
         if (selectedVictim == p) {
             selectedVictim = null;
-            topBox.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 8 8 0 0;");
+            topBox.setStyle(
+                    "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 8 8 0 0;");
         } else {
             selectedVictim = p;
             topBox.setStyle("-fx-background-color: " + BananaTheme.GOLD_HEX + "; -fx-background-radius: 8 8 0 0;");
@@ -367,15 +349,6 @@ public class StealDialogController {
         HBox buttons = (HBox) body.getChildren().get(2);
         if (buttons.getUserData() instanceof javafx.scene.control.Button btn)
             btn.setDisable(selectedVictim == null);
-    }
-
-    private String buildAvatarBgStyle(Player p, boolean hovered) {
-        String bg = hovered ? BananaTheme.GOLD_HEX : getPlayerBgColor(p);
-        return "-fx-background-color: " + bg + ";" +
-                "-fx-background-radius: 8;" +
-                "-fx-border-color: rgba(160,120,16,0.4);" +
-                "-fx-border-width: 1;" +
-                "-fx-border-radius: 8;";
     }
 
     private String getPlayerBgColor(Player p) {

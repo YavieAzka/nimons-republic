@@ -1,31 +1,33 @@
 package bananarep.model.player;
 
-import bananarep.interfaces.Player;
-
-
+/**
+ * Laboratorium — upgrade dari Watchtower.
+ * Bernilai 2 VP, max 4 per pemain, menghasilkan 2 resource per produksi.
+ */
 public class Laboratory extends Building {
 
-    public Laboratory(Player owner) {
-        super(owner);
+    private final int intersectionId;
+    private final Watchtower sourceWatchtower;
+
+    public Laboratory(PlayerColor ownerColor, Watchtower sourceWatchtower) {
+        super(ownerColor);
+        assert sourceWatchtower != null : "sourceWatchtower tidak boleh null";
+        this.sourceWatchtower = sourceWatchtower;
+        this.intersectionId   = sourceWatchtower.getIntersectionId();
     }
 
-    @Override
-    public int getVictoryPoints() {
-        return 2;
-    }
+    public int getIntersectionId()          { return intersectionId; }
+    public Watchtower getSourceWatchtower() { return sourceWatchtower; }
 
     @Override
-    public int getProductionMultiplier() {
-        return 2;
-    }
+    public int getVictoryPoints() { return 2; }
 
     @Override
-    public String getBuildingName() {
-        return "Laboratorium";
-    }
+    public String getBuildingType() { return "LABORATORY"; }
 
     @Override
-    public boolean isUpgradeable() {
-        return false; 
+    public String toString() {
+        return "Laboratory{owner=" + getOwnerColor()
+                + ", intersectionId=" + intersectionId + "}";
     }
 }

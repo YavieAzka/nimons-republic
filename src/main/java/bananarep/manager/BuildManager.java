@@ -13,7 +13,6 @@ import bananarep.model.board.ResourceType;
 import bananarep.model.build.BuildResult;
 import bananarep.model.build.BuildResult.Type;
 import bananarep.model.build.BuildValidator;
-import bananarep.model.build.LongestRoadCalculator;
 import bananarep.model.player.Laboratory;
 import bananarep.model.player.Road;
 import bananarep.model.player.Watchtower;
@@ -26,10 +25,9 @@ import bananarep.model.player.Watchtower;
  *  - Membangun Pos Pantau (Watchtower)
  *  - Upgrade Pos Pantau -> Laboratorium (Laboratory)
  *  - Membeli Kartu Temuan Dr. Neroifa
- *  - Memeriksa & memperbarui status Kartu Spesial Jalan Terpanjang
  *
  * Validasi didelegasikan ke {@link BuildValidator} (SRP).
- * Kalkulasi jalan terpanjang didelegasikan ke {@link LongestRoadCalculator}.
+ * Update skor dan kartu spesial didelegasikan ke {@link ScoreManager}.
  *
  * === BIAYA PEMBANGUNAN ===
  *  Pipa Transportasi : 1 Kayu + 1 Batu Bata
@@ -59,17 +57,18 @@ public class BuildManager {
     private static final int MAX_SETTLEMENTS = 5;
     private static final int MAX_CITIES      = 4;
 
-    // dependasi
+
+    // dependansi
     private final GameState             gameState;
     private final Board                 board;
     private final BuildValidator        validator;
-    private final LongestRoadCalculator longestRoadCalc;
+    private final ScoreManager          scoreManager;
 
-    public BuildManager(GameState gameState, Board board) {
+    public BuildManager(GameState gameState, Board board, ScoreManager scoreManager) {
         this.gameState      = gameState;
         this.board          = board;
         this.validator      = new BuildValidator();
-        this.longestRoadCalc = new LongestRoadCalculator(board);
+        this.scoreManager   = scoreManager;
     }
 
     // 1. Pipa Transportasi
@@ -88,9 +87,11 @@ public class BuildManager {
         validator.validateRoad(board, player, path);
         if (!freeRoad) chargePlayer(player, ROAD_COST);
 
-        path.setRoad(new Road(player));
+        path.setRoad(new Road(player.getColor(), path.getId()));
         player.incrementRoadCount();
-        updateLongestRoad(player);
+        
+        // Update jalan terpanjang via ScoreManager
+        scoreManager.recalculateLongestRoad();
 
         gameState.logAction(player.getName() + " membangun Pipa Transportasi di jalur " + path.getId() + ".");
         return new BuildResult(Type.ROAD, path.getId(), player.getName());
@@ -112,7 +113,7 @@ public class BuildManager {
                 "Path " + path.getId() + " sudah ditempati.");
         }
 
-        path.setRoad(new Road(player));
+        path.setRoad(new Road(player.getColor(), path.getId()));
         player.incrementRoadCount();
 
         gameState.logAction(player.getName() + " menempatkan Pipa Transportasi (setup) di jalur " + path.getId() + ".");
@@ -135,9 +136,11 @@ public class BuildManager {
         validator.validateSettlement(board, player, intersection, setupPhase);
         if (!setupPhase) chargePlayer(player, SETTLEMENT_COST);
 
-        intersection.setBuilding(new Watchtower(player));
+        intersection.setBuilding(new Watchtower(player.getColor(), intersection.getId()));
         player.incrementSettlementCount();
-        updateAllLongestRoads(); // settlement baru bisa memutus jalan terpanjang pemain lain
+        
+        // Settlement baru bisa memutus jalan terpanjang pemain lain
+        scoreManager.recalculateLongestRoad();
 
         gameState.logAction(player.getName() + " membangun Pos Pantau di persimpangan " + intersection.getId() + ".");
         return new BuildResult(Type.SETTLEMENT, intersection.getId(), player.getName());
@@ -161,7 +164,8 @@ public class BuildManager {
         validator.validateCity(player, intersection);
         chargePlayer(player, CITY_COST);
 
-        intersection.setBuilding(new Laboratory(player));
+        bananarep.model.player.Building oldBuilding = intersection.getBuilding();
+        intersection.setBuilding(new Laboratory(player.getColor(), (Watchtower)oldBuilding));
         player.decrementSettlementCount(); // Watchtower kembali ke supply
         player.incrementCityCount();
 
@@ -210,58 +214,6 @@ public class BuildManager {
 
     public boolean canBuyDevelopmentCard(Player player) {
         return !gameState.isDeckEmpty() && hasResources(player, DEV_CARD_COST);
-    }
-
-    // ================================================================
-    // Longest Road
-    // ================================================================
-
-    private void updateLongestRoad(Player player) {
-        int newLength = longestRoadCalc.calculate(player);
-        player.setLongestRoadLength(newLength);
-
-        Player currentHolder = gameState.getLongestRoadHolder();
-        int currentMax = (currentHolder == null) ? 4 : currentHolder.getLongestRoadLength();
-
-        if (newLength >= 5 && newLength > currentMax) {
-            if (currentHolder != null && !currentHolder.getName().equals(player.getName())) {
-                currentHolder.setHasLongestRoad(false);
-                gameState.logAction(player.getName() + " merebut Jalan Terpanjang dari "
-                    + currentHolder.getName() + "! (panjang: " + newLength + ")");
-            } else {
-                gameState.logAction(player.getName() + " mendapatkan Jalan Terpanjang! (panjang: " + newLength + ")");
-            }
-            player.setHasLongestRoad(true);
-            gameState.setLongestRoadHolder(player);
-        }
-    }
-
-    private void updateAllLongestRoads() {
-        List<Player> allPlayers = gameState.getAllPlayers();
-        for (Player p : allPlayers) {
-            p.setLongestRoadLength(longestRoadCalc.calculate(p));
-        }
-
-        Player holder = gameState.getLongestRoadHolder();
-        if (holder == null) return;
-
-        int holderLength = holder.getLongestRoadLength();
-        if (holderLength < 5) {
-            holder.setHasLongestRoad(false);
-            gameState.setLongestRoadHolder(null);
-            gameState.logAction("Jalan Terpanjang dikembalikan ke bank karena terputus.");
-            return;
-        }
-
-        for (Player p : allPlayers) {
-            if (!p.getName().equals(holder.getName()) && p.getLongestRoadLength() >= holderLength) {
-                holder.setHasLongestRoad(false);
-                gameState.setLongestRoadHolder(null);
-                gameState.logAction("Jalan Terpanjang dikembalikan ke bank (seri antara "
-                    + holder.getName() + " dan " + p.getName() + ").");
-                return;
-            }
-        }
     }
 
     // ================================================================

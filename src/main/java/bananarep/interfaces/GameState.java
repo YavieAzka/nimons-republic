@@ -17,4 +17,8 @@ public interface GameState {
     Player getLongestRoadHolder();
 
     void setLongestRoadHolder(Player player);
-}
+
+    Player getLargestArmyHolder();
+
+    void setLargestArmyHolder(Player player);
+    }

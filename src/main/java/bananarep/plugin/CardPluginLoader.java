@@ -33,6 +33,7 @@ public class CardPluginLoader extends PluginLoader {
      * @return ExperimentCard yang berhasil diload
      * @throws PluginLoadException jika kelas tidak mengimplementasikan ExperimentCard
      */
+    @SuppressWarnings("unchecked")
     @Override
     public ExperimentCard load(String jarPath, String className) throws PluginLoadException {
         Object instance = loadClass(jarPath, className);

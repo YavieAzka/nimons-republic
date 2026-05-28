@@ -4,54 +4,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import bananarep.gui.utils.SoundManager;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.WritableImage;
-import javafx.scene.media.AudioClip;
 import javafx.scene.paint.Color;
 
 /**
  * Firework burst using procedural particles.
+ * Delegating audio logic to SoundManager to follow SRP.
  */
 public class FireworkBurst {
 
     private static final String ROCKET_SHEET = "/assets/fireworks/Rocket_Blue.png-sheet.png";
     private static final String EXPLOSION_SOUND_PATH = "/assets/sounds/Firework.wav";
-    private static final AudioClip EXPLOSION_SOUND;
     private static final Random RNG = new Random();
-
-    static {
-        AudioClip sound = null;
-        try {
-            // Log JavaFX Media status
-            System.out.println("[FireworkBurst] Checking audio system...");
-            
-            var resource = FireworkBurst.class.getResource(EXPLOSION_SOUND_PATH);
-            if (resource != null) {
-                String url = resource.toExternalForm();
-                System.out.println("[FireworkBurst] Attempting to load sound: " + url);
-                sound = new AudioClip(url);
-                System.out.println("[FireworkBurst] Sound loaded successfully.");
-            } else {
-                System.err.println("[FireworkBurst] ERROR: Sound file NOT FOUND at: " + EXPLOSION_SOUND_PATH);
-                System.err.println("[FireworkBurst] Please check if 'src/main/resources" + EXPLOSION_SOUND_PATH + "' exists.");
-            }
-        } catch (Exception e) {
-            System.err.println("[FireworkBurst] ERROR: Could not initialize sound system.");
-            System.err.println("[FireworkBurst] Possible cause: Missing libavcodec/FFmpeg on system or WSL audio issues.");
-            e.printStackTrace();
-        }
-        EXPLOSION_SOUND = sound;
-    }
-
-    private static void playExplosionSound() {
-        if (EXPLOSION_SOUND != null) {
-            try {
-                EXPLOSION_SOUND.play();
-            } catch (Exception e) {
-                System.err.println("[FireworkBurst] Playback failed: " + e.getMessage());
-            }
-        }
-    }
 
     private static final double FPS = 60.0;
     private static final double FRAME_DURATION = 1.0 / FPS;
@@ -109,7 +75,9 @@ public class FireworkBurst {
 
     private void explode() {
         exploded = true;
-        playExplosionSound();
+        
+        // Use SoundManager for explosion sound
+        SoundManager.getInstance().playSfx(EXPLOSION_SOUND_PATH);
 
         int count = 60 + RNG.nextInt(40);
         for (int i = 0; i < count; i++) {

@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.base.BaseScreen;
+import bananarep.gui.utils.SoundManager;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
@@ -63,6 +64,13 @@ public class SceneManager {
         }
 
         final BaseScreen finalScreen = screen;
+
+        // --- Audio Management ---
+        if (screenType == Screen.ENDING) {
+            SoundManager.getInstance().stopBgm();
+        } else {
+            SoundManager.getInstance().playBgm("/assets/sounds/Sand_Between_Toes.mp3");
+        }
 
         // Ambil ukuran stage yang sudah maximize
         // isMaximized() true → gunakan ukuran layar via Screen bounds

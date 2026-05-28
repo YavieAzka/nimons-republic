@@ -132,10 +132,11 @@ public class GameScreen extends AnimatedScreen {
         // Fix: board tidak pernah muncul karena initBoard diset di constructor body
         // setelah super() dipanggil, tapi buildUI() sudah berjalan di super()
         Platform.runLater(() -> {
+            List<Player> playersToUse = initPlayers != null ? initPlayers : new ArrayList<>();
             Board boardToUse = initBoard != null
                 ? initBoard
                 : new StandardMapGenerator().generateBoard();
-            setBoard(players, boardToUse);
+            setBoard(playersToUse, boardToUse);
         });
 
         bottomBar.updateButtonStates(false);

@@ -164,6 +164,16 @@ public class BotPlayer implements Player {
     }
 
     @Override
+    public int getWatchtowerVP() {
+        return settlementCount;
+    }
+
+    @Override
+    public int getLaboratoryVP() {
+        return cityCount * 2;
+    }
+
+    @Override
     public int getSecretVictoryPoints() {
         return secretVictoryPoints;
     }

@@ -90,7 +90,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>bananarep.App</mainClass>
+                            <mainClass>bananarep.BananaRepublicApp</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

@@ -24,6 +24,7 @@ public final class FontLoader {
     public static void init() {
         if (initialized) return;
         load("/assets/fonts/Pixelify_Sans/static/PixelifySans-Regular.ttf", 14);
+        load("/assets/fonts/Pixelify_Sans/static/PixelifySans-Bold.ttf", 14);
         load("/assets/fonts/Inter/static/Inter_18pt-Regular.ttf", 14);
         load("/assets/fonts/Inter/static/Inter_18pt-Bold.ttf", 14);
         initialized = true;
@@ -41,10 +42,12 @@ public final class FontLoader {
 
     /** Convenience: build a pixel font at given size */
     public static Font pixel(double size) {
-        return Font.font(PIXEL, size);
+        return Font.font(PIXEL, javafx.scene.text.FontWeight.NORMAL, size);
     }
 
-    /** Convenience: build a Inter font at given size */
+    public static Font pixelBold(double size) {
+        return Font.font(PIXEL, javafx.scene.text.FontWeight.BOLD, size);
+    }
     public static Font inter(double size) {
         return Font.font(INTER, javafx.scene.text.FontWeight.NORMAL, size);
     }

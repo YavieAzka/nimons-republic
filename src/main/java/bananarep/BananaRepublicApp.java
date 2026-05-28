@@ -4,6 +4,7 @@ import bananarep.gui.SceneManager;
 import bananarep.gui.assets.FontLoader;
 import bananarep.gui.ending.EndingScreen;
 import bananarep.gui.game.GameScreen;
+import bananarep.gui.lobby.LobbyScreen;
 import bananarep.gui.mainmenu.MainMenuScreen;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -26,21 +27,30 @@ public class BananaRepublicApp extends Application {
         try {
             primaryStage.setTitle("Banana Republic");
             primaryStage.setResizable(true);
-            primaryStage.initStyle(javafx.stage.StageStyle.UNDECORATED);
-
-            // Show dan maximize DULU sebelum navigate
-            // agar stage.getWidth()/getHeight() di SceneManager sudah bernilai benar
-            primaryStage.show();
+            primaryStage.initStyle(javafx.stage.StageStyle.DECORATED);
             primaryStage.setMaximized(true);
+            primaryStage.show();
 
-            SceneManager.getInstance().init(primaryStage, screen -> switch (screen) {
-                case MAIN_MENU -> new MainMenuScreen();
-                case ENDING    -> new EndingScreen();
-                case GAME      -> new GameScreen();
-                // TODO (Orang 3): case LOBBY -> new LobbyScreen();
-                default -> null;
+            SceneManager.getInstance().init(primaryStage, screen -> {
+                try {
+                    return switch (screen) {
+                        case MAIN_MENU -> new MainMenuScreen();
+                        case LOBBY     -> new LobbyScreen();
+                        case GAME      -> new GameScreen();
+                        // ENDING is never built by the factory —
+                        // always registered via SceneManager.setScreen()
+                        // from GameScreen when the game ends.
+                        // Fallback to fake data for direct testing only.
+                        case ENDING    -> new EndingScreen();
+                        default -> null;
+                    };
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    return null;
+                }
             });
 
+            // ── Change this to MAIN_MENU for normal flow ──────────────────
             SceneManager.getInstance().navigate(SceneManager.Screen.MAIN_MENU);
 
         } catch (Exception e) {

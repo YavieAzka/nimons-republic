@@ -27,7 +27,7 @@ public class BananaRepublicApp extends Application {
         try {
             primaryStage.setTitle("Banana Republic");
             primaryStage.setResizable(true);
-            primaryStage.initStyle(javafx.stage.StageStyle.DECORATED);
+            primaryStage.initStyle(javafx.stage.StageStyle.UNDECORATED);
             primaryStage.setMaximized(true);
             primaryStage.show();
 

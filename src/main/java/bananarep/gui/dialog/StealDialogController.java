@@ -92,7 +92,7 @@ public class StealDialogController {
         header.setStyle(
                 "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
 
-        Node icon = loadIcon("/assets/icons/others/ResourceTheftHeaderIcon.png", 38);
+        Node icon = loadIcon("/assets/dialog/ResourceTheftHeaderIcon.png", 38);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Resource Theft");
         title.setFont(FontLoader.pixel(26));

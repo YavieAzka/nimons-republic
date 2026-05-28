@@ -133,7 +133,7 @@ public class CardDialogController {
         header.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";");
 
         // Ikon kartu
-        Node icon = loadIcon("/assets/icons/others/CardIcon.png", 42);
+        Node icon = loadIcon("/assets/dialog/CardIcon.png", 42);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Experiment Cards");
         title.setFont(FontLoader.pixel(28));
@@ -485,7 +485,7 @@ public class CardDialogController {
             return "/assets/cards/QuickBuildHeader.png";
         if (card instanceof MonopolyCard)
             return "/assets/cards/MonopolyHeader.png";
-        return "/assets/icons/others/CardIcon.png";
+        return "/assets/dialog/CardIcon.png";
     }
 
     private Node loadIcon(String path, double size) {

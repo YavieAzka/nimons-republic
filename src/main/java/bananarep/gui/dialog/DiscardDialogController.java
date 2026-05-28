@@ -96,7 +96,7 @@ public class DiscardDialogController {
         header.setStyle(
                 "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
 
-        Node warn = loadIcon("/assets/icons/others/HandLimitExceedHeader.png", 38);
+        Node warn = loadIcon("/assets/dialog/HandLimitExceedHeader.png", 38);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Hand Limit Exceeded!");
         title.setFont(FontLoader.pixel(26));

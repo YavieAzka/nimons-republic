@@ -114,7 +114,7 @@ public class PluginDialogController {
         header.setStyle(
                 "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
 
-        Node icon = loadIcon("/assets/icons/others/SettingsPluginIconHeader.png", 38);
+        Node icon = loadIcon("/assets/dialog/SettingsPluginIconHeader.png", 38);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Settings & Plugins");
         title.setFont(FontLoader.pixel(26));
@@ -137,12 +137,12 @@ public class PluginDialogController {
         cardRow.setAlignment(Pos.CENTER);
         cardRow.getChildren().addAll(
                 buildActionCard(
-                        "/assets/icons/others/SaveGameIcon.png",
+                        "/assets/dialog/SaveGameIcon.png",
                         "Save Current\nGame",
                         "SAVE STATE",
                         this::handleSaveGame),
                 buildActionCard(
-                        "/assets/icons/others/LoadPluginIcon.png",
+                        "/assets/dialog/LoadPluginIcon.png",
                         "Load Card\nPlugin (.jar)",
                         "BROWSE FILES",
                         this::handleLoadPlugin));

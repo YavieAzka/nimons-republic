@@ -98,7 +98,7 @@ public class VictoryDialogController {
         header.setPadding(new Insets(16, 24, 14, 24));
         header.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 13 13 0 0;");
 
-        Node icon = loadIcon("/assets/icons/others/VictoryDialogHeader.png", 38);
+        Node icon = loadIcon("/assets/dialog/VictoryDialogHeader.png", 38);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("YOU WON!!!");
         title.setFont(FontLoader.pixel(26));
@@ -230,7 +230,7 @@ public class VictoryDialogController {
                         "-fx-border-width: 1;" +
                         "-fx-border-radius: 10;");
 
-        Node icon = loadIcon("/assets/icons/others/SecretVP.png", 40);
+        Node icon = loadIcon("/assets/dialog/SecretVP.png", 40);
 
         VBox info = new VBox(2);
         Label name = new Label("Secret Victory Point");

@@ -1,10 +1,19 @@
 package bananarep.gui.mainmenu;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 import bananarep.gui.assets.FontLoader;
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
-import javafx.animation.*;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.PauseTransition;
+import javafx.animation.RotateTransition;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -12,26 +21,23 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-
 /**
- * Main Menu Screen.
+ * Main Menu Screen — responsive fullscreen.
  */
 public class MainMenuScreen extends AnimatedScreen {
 
-    private static final int W = 1280, H = 720;
+    // Dipakai sebagai seed ukuran cloud saja, bukan ukuran layout
+    private static final int W = 1920, H = 1080;
 
     private Canvas cloudCanvas;
     private GraphicsContext cloudGc;
-
     private List<CloudParticle> clouds;
     private Random rng;
-
     private MainMenuController controller;
 
     public MainMenuScreen() {
@@ -40,36 +46,44 @@ public class MainMenuScreen extends AnimatedScreen {
 
     @Override
     protected void buildUI() {
-        this.rng = new Random();
-        this.clouds = new ArrayList<>();
+        this.rng        = new Random();
+        this.clouds     = new ArrayList<>();
         this.controller = new MainMenuController(this);
 
         StackPane stack = (StackPane) root;
 
-        // Layer 0 — background image
-        IslandBackground islandBg = new IslandBackground(W, H);
+        // Pastikan StackPane selalu mengisi seluruh ukuran parent/scene
+        stack.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-        // Layer 1 — cloud canvas
+        // Layer 0 — background image (sudah responsive via binding di IslandBackground)
+        IslandBackground islandBg = new IslandBackground(W, H);
+        StackPane.setAlignment(islandBg, Pos.CENTER);
+
+        // Layer 1 — cloud canvas (sudah bind ke stack size)
         cloudCanvas = new Canvas();
         cloudCanvas.widthProperty().bind(stack.widthProperty());
         cloudCanvas.heightProperty().bind(stack.heightProperty());
         cloudGc = cloudCanvas.getGraphicsContext2D();
         initClouds();
 
-        // Layer 2 — UI overlay
+        // Layer 2 — UI overlay (terpusat)
         VBox uiPanel = buildUIPanel();
+        StackPane.setAlignment(uiPanel, Pos.CENTER);
 
         stack.getChildren().addAll(islandBg, cloudCanvas, uiPanel);
     }
 
-    // ── UI Panel ────────────────────────────────────────────────────────────
+    // ── UI Panel ─────────────────────────────────────────────────────────────
 
     private VBox buildUIPanel() {
         VBox panel = new VBox(14);
         panel.setAlignment(Pos.CENTER);
         panel.setPadding(new Insets(0, 0, 80, 0));
+        // Penting: jangan set prefSize agar panel tetap di tengah apapun ukuran layar
+        panel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        panel.setPickOnBounds(false);
 
-        HBox titleRow = buildTitleRow();
+        HBox titleRow  = buildTitleRow();
         Label subtitle = buildSubtitle();
 
         BananaButton newGame  = new BananaButton("New Game");
@@ -83,15 +97,14 @@ public class MainMenuScreen extends AnimatedScreen {
         VBox buttons = new VBox(12, newGame, loadGame, exit);
         buttons.setAlignment(Pos.CENTER);
 
-        // Stagger slide-in animations
-        slideIn(newGame, 300);
+        slideIn(newGame,  300);
         slideIn(loadGame, 450);
-        slideIn(exit, 600);
+        slideIn(exit,     600);
 
         panel.getChildren().addAll(titleRow, subtitle, buttons);
 
-        // Title drop-in
-        panel.setTranslateY(-20);
+        // Title drop-in animation
+        panel.setOpacity(0);
         FadeTransition ft = new FadeTransition(Duration.millis(600), panel);
         ft.setFromValue(0); ft.setToValue(1); ft.play();
         TranslateTransition tt = new TranslateTransition(Duration.millis(700), panel);
@@ -110,23 +123,19 @@ public class MainMenuScreen extends AnimatedScreen {
         } catch (Exception ignored) {}
 
         javafx.scene.Node bananaL, bananaR;
-
         if (bananaImg != null) {
             ImageView ivL = new ImageView(bananaImg);
             ivL.setFitWidth(44); ivL.setFitHeight(44);
-            ivL.setScaleX(-1); // Flip horizontally
+            ivL.setScaleX(-1);
             bananaL = ivL;
-
             ImageView ivR = new ImageView(bananaImg);
             ivR.setFitWidth(44); ivR.setFitHeight(44);
             bananaR = ivR;
         } else {
-            // Fallback to emoji if asset missing
             bananaL = emoji("🍌", 38);
             bananaR = emoji("🍌", 38);
         }
 
-        // Wiggle animation on bananas
         wiggle(bananaL, 0);
         wiggle(bananaR, 400);
 
@@ -155,7 +164,7 @@ public class MainMenuScreen extends AnimatedScreen {
         return l;
     }
 
-    // ── Animations ──────────────────────────────────────────────────────────
+    // ── Animations ────────────────────────────────────────────────────────────
 
     private void wiggle(javafx.scene.Node node, int delayMs) {
         RotateTransition r = new RotateTransition(Duration.millis(900), node);
@@ -178,7 +187,7 @@ public class MainMenuScreen extends AnimatedScreen {
         pause.play();
     }
 
-    // ── Cloud particle system ────────────────────────────────────────────────
+    // ── Cloud particle system ─────────────────────────────────────────────────
 
     private void initClouds() {
         for (int i = 0; i < 8; i++) {
@@ -186,11 +195,11 @@ public class MainMenuScreen extends AnimatedScreen {
         }
     }
 
-    // ── AnimationTimer tick ──────────────────────────────────────────────────
+    // ── AnimationTimer tick ───────────────────────────────────────────────────
 
     @Override
     protected void tick(long now) {
-        drawClouds((int)cloudCanvas.getWidth(), (int)cloudCanvas.getHeight());
+        drawClouds((int) cloudCanvas.getWidth(), (int) cloudCanvas.getHeight());
     }
 
     private void drawClouds(int width, int height) {
@@ -202,6 +211,5 @@ public class MainMenuScreen extends AnimatedScreen {
         }
     }
 
-    // Expose for controller
     MainMenuController getController() { return controller; }
 }

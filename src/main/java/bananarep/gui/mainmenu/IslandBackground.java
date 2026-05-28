@@ -1,53 +1,65 @@
 package bananarep.gui.mainmenu;
 
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
-
-import java.util.Objects;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Ellipse;
+import javafx.scene.shape.Rectangle;
 
 /**
  * Island visual anchored to the bottom-center of the main menu.
- *
- * Tries to load MainMenuScreen.png from resources/assets/background; falls back to a
- * programmatic placeholder so development can proceed without the asset.
+ * Responsive — mengikuti ukuran parent secara dinamis via binding.
  */
 public class IslandBackground extends Pane {
 
     public IslandBackground(int sceneW, int sceneH) {
+        // Ukuran awal dari parameter, tapi langsung di-override oleh binding
         setPrefSize(sceneW, sceneH);
-        setPickOnBounds(false); // clicks pass through
+        setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        setPickOnBounds(false);
 
-        // Sky gradient as underlay/fallback
-        javafx.scene.shape.Rectangle sky = new javafx.scene.shape.Rectangle(sceneW, sceneH);
-        sky.setFill(new javafx.scene.paint.LinearGradient(0, 0, 0, 1, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-            new javafx.scene.paint.Stop(0, javafx.scene.paint.Color.web("#87CEEB")),
-            new javafx.scene.paint.Stop(1, javafx.scene.paint.Color.web("#B0E0FF"))));
+        // Sky gradient background — stretch mengikuti Pane
+        Rectangle sky = new Rectangle();
+        sky.widthProperty().bind(widthProperty());
+        sky.heightProperty().bind(heightProperty());
+        sky.setFill(new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
+            new Stop(0, Color.web("#87CEEB")),
+            new Stop(1, Color.web("#B0E0FF"))));
         getChildren().add(sky);
 
         try {
             var stream = getClass().getResourceAsStream("/assets/background/MainMenuScreen.png");
             if (stream != null) {
                 ImageView iv = new ImageView(new Image(stream));
-                iv.setFitWidth(sceneW);
-                iv.setFitHeight(sceneH);
+                // Binding ke ukuran Pane agar selalu mengisi layar
+                iv.fitWidthProperty().bind(widthProperty());
+                iv.fitHeightProperty().bind(heightProperty());
                 iv.setPreserveRatio(false);
                 getChildren().add(iv);
-                return; // Use image if available
+                return;
             }
         } catch (Exception ignored) {}
-        
-        // draw a simple green ellipse to represent the island (fallback if image missing)
-        javafx.scene.shape.Ellipse island = new javafx.scene.shape.Ellipse(
-            sceneW / 2.0, sceneH * 0.82, 320, 80);
-        island.setFill(javafx.scene.paint.Color.web("#7AB85A"));
-        island.setEffect(new javafx.scene.effect.DropShadow(24,
-            javafx.scene.paint.Color.rgb(0, 180, 80, 0.3)));
 
-        // A second lighter ellipse on top
-        javafx.scene.shape.Ellipse hilite = new javafx.scene.shape.Ellipse(
-            sceneW / 2.0, sceneH * 0.80, 290, 65);
-        hilite.setFill(javafx.scene.paint.Color.web("#ADE88A"));
+        // Fallback: gambar pulau programatik, posisi relatif terhadap ukuran Pane
+        Ellipse island = new Ellipse();
+        island.centerXProperty().bind(widthProperty().divide(2));
+        island.centerYProperty().bind(heightProperty().multiply(0.82));
+        island.radiusXProperty().bind(widthProperty().multiply(0.25));
+        island.radiusYProperty().bind(heightProperty().multiply(0.11));
+        island.setFill(Color.web("#7AB85A"));
+        island.setEffect(new DropShadow(24, Color.rgb(0, 180, 80, 0.3)));
+
+        Ellipse hilite = new Ellipse();
+        hilite.centerXProperty().bind(widthProperty().divide(2));
+        hilite.centerYProperty().bind(heightProperty().multiply(0.80));
+        hilite.radiusXProperty().bind(widthProperty().multiply(0.23));
+        hilite.radiusYProperty().bind(heightProperty().multiply(0.09));
+        hilite.setFill(Color.web("#ADE88A"));
 
         getChildren().addAll(island, hilite);
     }

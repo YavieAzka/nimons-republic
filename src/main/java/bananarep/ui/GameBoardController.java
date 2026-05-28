@@ -562,7 +562,7 @@ public class GameBoardController {
 
     private Color playerColor(Player p) {
         if (p == null) return Color.GRAY;
-        return PLAYER_COLORS.getOrDefault(p.getColor().toUpperCase(), Color.GRAY);
+        return PLAYER_COLORS.getOrDefault(p.getColor(), Color.GRAY);
     }
 
     private Color terrainColor(TerrainType terrain) {

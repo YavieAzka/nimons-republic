@@ -1,0 +1,183 @@
+/* ═══════════════════════════════════════════════
+   Banana Republic — Game Board Stylesheet (Light)
+   ═══════════════════════════════════════════════ */
+
+/* ── Root ── */
+.game-root {
+  -fx-background-color: #f0ead6;
+}
+
+/* ── Top Bar ── */
+.top-bar {
+  -fx-background-color: #7c5c2e;
+  -fx-padding: 10 24 10 24;
+  -fx-border-color: #5a3e1b;
+  -fx-border-width: 0 0 3 0;
+}
+
+.active-player-label {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #fff8e7;
+}
+
+.timer-box {
+  -fx-background-color: #5a3e1b;
+  -fx-padding: 4 14 4 14;
+  -fx-background-radius: 20;
+}
+
+.timer-icon {
+  -fx-font-size: 14px;
+}
+
+.timer-label {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffd966;
+}
+
+.timer-unit {
+  -fx-font-size: 12px;
+  -fx-text-fill: #d4b483;
+}
+
+.phase-label {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffd966;
+  -fx-background-color: #5a3e1b;
+  -fx-padding: 4 14 4 14;
+  -fx-background-radius: 4;
+}
+
+/* ── Left Sidebar ── */
+.sidebar {
+  -fx-background-color: #e8d9b5;
+  -fx-padding: 16;
+  -fx-border-color: #c4a96a;
+  -fx-border-width: 0 2 0 0;
+}
+
+.sidebar-title {
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #7c5c2e;
+  -fx-padding: 0 0 4 0;
+}
+
+.player-card {
+  -fx-background-color: #d4ba88;
+  -fx-padding: 8 12 8 12;
+  -fx-background-radius: 8;
+  -fx-alignment: CENTER_LEFT;
+}
+
+.player-card:hover {
+  -fx-background-color: #c4a96a;
+}
+
+.player-name {
+  -fx-font-size: 13px;
+  -fx-text-fill: #3b2b0f;
+  -fx-font-weight: bold;
+}
+
+/* ── Board Container ── */
+.board-container {
+  -fx-background-color: #a8c5da;
+}
+
+/* ── Right Action Panel ── */
+.action-panel {
+  -fx-background-color: #e8d9b5;
+  -fx-padding: 16;
+  -fx-border-color: #c4a96a;
+  -fx-border-width: 0 0 0 2;
+}
+
+.panel-section-title {
+  -fx-font-size: 10px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #7c5c2e;
+  -fx-letter-spacing: 1px;
+}
+
+.panel-divider {
+  -fx-text-fill: #c4a96a;
+  -fx-font-size: 11px;
+}
+
+/* ── Resource Grid ── */
+.resource-grid {
+  -fx-background-color: #d4ba88;
+  -fx-padding: 10;
+  -fx-background-radius: 8;
+}
+
+.resource-name {
+  -fx-font-size: 12px;
+  -fx-text-fill: #3b2b0f;
+}
+
+.resource-count {
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #7c3b00;
+  -fx-alignment: CENTER_RIGHT;
+}
+
+/* ── Action Buttons ── */
+.action-button {
+  -fx-background-color: #c4a96a;
+  -fx-text-fill: #2b1a00;
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-padding: 8 12 8 12;
+  -fx-background-radius: 6;
+  -fx-cursor: hand;
+  -fx-alignment: CENTER_LEFT;
+  -fx-border-color: #a08040;
+  -fx-border-radius: 6;
+  -fx-border-width: 1;
+}
+
+.action-button:hover {
+  -fx-background-color: #b8983a;
+}
+
+.action-button:disabled {
+  -fx-background-color: #e0d0a8;
+  -fx-text-fill: #b0a080;
+  -fx-cursor: default;
+  -fx-border-color: #d0c090;
+}
+
+.roll-button {
+  -fx-background-color: #2e6b9e;
+  -fx-text-fill: white;
+  -fx-border-color: #1a4f78;
+}
+
+.roll-button:hover {
+  -fx-background-color: #1a5a8a;
+}
+
+.end-turn-button {
+  -fx-background-color: #2e7d32;
+  -fx-text-fill: white;
+  -fx-font-size: 13px;
+  -fx-border-color: #1b5e20;
+}
+
+.end-turn-button:hover {
+  -fx-background-color: #1b5e20;
+}
+
+/* ── Status Label ── */
+.status-label {
+  -fx-font-size: 11px;
+  -fx-text-fill: #7c5c2e;
+  -fx-wrap-text: true;
+  -fx-font-style: italic;
+}

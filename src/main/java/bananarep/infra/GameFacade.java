@@ -1,7 +1,7 @@
 package bananarep.infra;
 
-import bananarep.interfaces.Player;
 import bananarep.infra.GameEvent.EventType;
+import bananarep.interfaces.Player;
 
 public final class GameFacade {
 
@@ -182,5 +182,10 @@ public final class GameFacade {
 
     private int randomDie() {
         return (int)(Math.random() * 6) + 1;
+    }
+
+    public bananarep.interfaces.Player getCurrentPlayer() {
+        // TODO: return turnManager.getCurrentPlayer() setelah TurnManager diinject
+        return null;
     }
 }

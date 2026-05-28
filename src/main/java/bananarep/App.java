@@ -1,12 +1,12 @@
 package bananarep;
 
+import java.util.Objects;
+
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-
-import java.util.Objects;
 
 public class App extends Application {
 
@@ -19,6 +19,7 @@ public class App extends Application {
         primaryStage.setHeight(720);
         primaryStage.setResizable(false);
         primaryStage.setScene(new Scene(root));
+        primaryStage.setMaximized(true);
         primaryStage.show();
     }
 

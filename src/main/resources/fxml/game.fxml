@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="bananarep.ui.GameBoardController"
+            styleClass="game-root"
+            stylesheets="@../css/game-style.css">
+
+    <!-- TOP BAR -->
+    <top>
+        <HBox fx:id="topBar" styleClass="top-bar"
+              alignment="CENTER" spacing="24.0" minHeight="52.0">
+            <Label fx:id="activePlayerLabel" text="Player's Turn" styleClass="active-player-label"/>
+            <HBox HBox.hgrow="ALWAYS"/>
+            <HBox alignment="CENTER" spacing="6.0" styleClass="timer-box">
+                <Label text="⏱" styleClass="timer-icon"/>
+                <Label fx:id="timerLabel" text="90" styleClass="timer-label"/>
+                <Label text="s" styleClass="timer-unit"/>
+            </HBox>
+            <HBox HBox.hgrow="ALWAYS"/>
+            <Label fx:id="phaseLabel" text="SETUP" styleClass="phase-label"/>
+        </HBox>
+    </top>
+
+    <!-- LEFT SIDEBAR -->
+    <left>
+        <VBox styleClass="sidebar" spacing="10.0" minWidth="180.0" maxWidth="180.0">
+            <Label text="PLAYERS" styleClass="sidebar-title"/>
+            <VBox fx:id="playerCardsContainer" spacing="8.0"/>
+        </VBox>
+    </left>
+
+    <!-- CENTER — canvas mengikuti ukuran container -->
+    <center>
+        <StackPane fx:id="boardContainer" styleClass="board-container">
+            <!-- Canvas dibuat programatik agar bisa di-resize -->
+            <Canvas fx:id="boardCanvas"/>
+            <AnchorPane fx:id="boardOverlay"
+                        style="-fx-background-color: transparent;"/>
+        </StackPane>
+    </center>
+
+    <!-- RIGHT PANEL -->
+    <right>
+        <VBox fx:id="actionPanel" styleClass="action-panel"
+              spacing="12.0" minWidth="210.0" maxWidth="210.0">
+
+            <Label text="RESOURCES" styleClass="panel-section-title"/>
+            <GridPane styleClass="resource-grid" hgap="8.0" vgap="5.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="26.0" maxWidth="26.0"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints minWidth="30.0" maxWidth="30.0"/>
+                </columnConstraints>
+                <!-- WOOD -->
+                <ImageView fitWidth="22.0" fitHeight="22.0" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                    <image><Image url="@../assets/icons/resources/Wood.png"/></image>
+                </ImageView>
+                <Label text="Wood" styleClass="resource-name" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Label fx:id="woodCount" text="0" styleClass="resource-count" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                <!-- BRICK -->
+                <ImageView fitWidth="22.0" fitHeight="22.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <image><Image url="@../assets/icons/resources/Brick.png"/></image>
+                </ImageView>
+                <Label text="Brick" styleClass="resource-name" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label fx:id="brickCount" text="0" styleClass="resource-count" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                <!-- WHEAT -->
+                <ImageView fitWidth="22.0" fitHeight="22.0" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                    <image><Image url="@../assets/icons/resources/Wheat.png"/></image>
+                </ImageView>
+                <Label text="Wheat" styleClass="resource-name" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                <Label fx:id="wheatCount" text="0" styleClass="resource-count" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                <!-- ORE -->
+                <ImageView fitWidth="22.0" fitHeight="22.0" GridPane.columnIndex="0" GridPane.rowIndex="3">
+                    <image><Image url="@../assets/icons/resources/Rock.png"/></image>
+                </ImageView>
+                <Label text="Ore" styleClass="resource-name" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                <Label fx:id="oreCount" text="0" styleClass="resource-count" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                <!-- BANANA -->
+                <ImageView fitWidth="22.0" fitHeight="22.0" GridPane.columnIndex="0" GridPane.rowIndex="4">
+                    <image><Image url="@../assets/icons/resources/Banana.png"/></image>
+                </ImageView>
+                <Label text="Banana" styleClass="resource-name" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                <Label fx:id="bananaCount" text="0" styleClass="resource-count" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+            </GridPane>
+
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <ImageView fitWidth="18.0" fitHeight="18.0">
+                    <image><Image url="@../assets/icons/others/CardIcon.png"/></image>
+                </ImageView>
+                <Label text="Cards:" styleClass="panel-section-title"/>
+                <Label fx:id="cardCountLabel" text="0" styleClass="resource-count"/>
+            </HBox>
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <ImageView fitWidth="18.0" fitHeight="18.0">
+                    <image><Image url="@../assets/icons/others/VictoryPoints.png"/></image>
+                </ImageView>
+                <Label text="VP:" styleClass="panel-section-title"/>
+                <Label fx:id="vpLabel" text="0" styleClass="resource-count"/>
+            </HBox>
+
+            <Label styleClass="panel-divider" text="──────────────"/>
+            <Label text="ACTIONS" styleClass="panel-section-title"/>
+
+            <Button fx:id="rollDiceButton" text="🎲  ROLL DICE"
+                    onAction="#handleRollDice"
+                    styleClass="action-button, roll-button" maxWidth="Infinity"/>
+            <Button fx:id="tradeButton" text="🔄  TRADE"
+                    onAction="#handleTrade"
+                    styleClass="action-button" maxWidth="Infinity" disable="true"/>
+            <Button fx:id="buildRoadButton" text="🛣  BUILD ROAD"
+                    onAction="#handleBuildRoad"
+                    styleClass="action-button" maxWidth="Infinity" disable="true"/>
+            <Button fx:id="buildWatchtowerButton" text="🏠  WATCHTOWER"
+                    onAction="#handleBuildWatchtower"
+                    styleClass="action-button" maxWidth="Infinity" disable="true"/>
+            <Button fx:id="upgradeLabButton" text="🏛  UPGRADE LAB"
+                    onAction="#handleUpgradeLab"
+                    styleClass="action-button" maxWidth="Infinity" disable="true"/>
+            <Button fx:id="buyCardButton" text="🃏  BUY CARD"
+                    onAction="#handleBuyCard"
+                    styleClass="action-button" maxWidth="Infinity" disable="true"/>
+
+            <VBox VBox.vgrow="ALWAYS"/>
+
+            <Button fx:id="endTurnButton" text="END TURN  ▶"
+                    onAction="#handleEndTurn"
+                    styleClass="action-button, end-turn-button" maxWidth="Infinity" disable="true"/>
+            <Label fx:id="statusLabel" text="Place your first Watchtower"
+                   styleClass="status-label" wrapText="true"/>
+        </VBox>
+    </right>
+
+</BorderPane>

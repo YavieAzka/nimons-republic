@@ -17,6 +17,8 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -58,12 +60,12 @@ public class DiscardDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        DialogUtils.animateInFromTop(overlayPane);
+        AnimationUtils.animateInFromTop(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null)
-            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
     }
 
     private StackPane buildOverlay() {
@@ -89,7 +91,7 @@ public class DiscardDialogController {
     }
 
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/HandLimitExceedHeader.png", 38, "⚠");
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/HandLimitExceedHeader.png", 38, "⚠");
         return DialogUtils.buildHeader(icon, "Hand Limit Exceeded!");
     }
 
@@ -267,6 +269,6 @@ public class DiscardDialogController {
             case ORE -> "/assets/icons/resources/Rock.png";
             case BANANA -> "/assets/icons/resources/Banana.png";
         };
-        return DialogUtils.loadIcon(getClass(), path, size);
+        return ImageUtils.loadIcon(getClass(), path, size);
     }
 }

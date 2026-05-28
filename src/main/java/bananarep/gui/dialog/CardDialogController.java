@@ -22,6 +22,8 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import bananarep.gui.components.BananaButton;
 import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
 
 import java.util.List;
 
@@ -62,12 +64,12 @@ public class CardDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        DialogUtils.animateIn(overlayPane);
+        AnimationUtils.animateIn(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null) {
-            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
         }
     }
 
@@ -99,7 +101,7 @@ public class CardDialogController {
 
     // Header
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/CardDialogHeader.png", 42);
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/CardDialogHeader.png", 42);
         return DialogUtils.buildHeader(icon, "Experiment Cards", 28);
     }
 

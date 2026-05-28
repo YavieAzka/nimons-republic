@@ -18,6 +18,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -45,12 +47,12 @@ public class VictoryDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        DialogUtils.animateInBounce(overlayPane);
+        AnimationUtils.animateInBounce(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null) {
-            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
         }
     }
 
@@ -81,7 +83,7 @@ public class VictoryDialogController {
 
     // Header
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/VictoryDialogHeader.png", 38, "★");
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/VictoryDialogHeader.png", 38, "★");
         return DialogUtils.buildHeader(icon, "YOU WON!!!");
     }
 
@@ -194,7 +196,7 @@ public class VictoryDialogController {
                         "-fx-border-width: 1;" +
                         "-fx-border-radius: 10;");
 
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/SecretVP.png", 40);
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/SecretVP.png", 40);
 
         VBox info = new VBox(2);
         Label name = new Label("Secret Victory Point");

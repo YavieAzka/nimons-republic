@@ -20,6 +20,8 @@ import javafx.scene.control.ScrollBar;
 import bananarep.gui.components.BananaButton;
 import java.util.List;
 import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
 
 public class StealDialogController {
 
@@ -52,12 +54,12 @@ public class StealDialogController {
         List<Player> candidates = robberManager.getStealCandidates(targetTile, thief);
         overlayPane = buildOverlay(candidates);
         overlayHost.getChildren().add(overlayPane);
-        DialogUtils.animateIn(overlayPane);
+        AnimationUtils.animateIn(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null)
-            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
     }
 
     private StackPane buildOverlay(List<Player> candidates) {
@@ -87,7 +89,7 @@ public class StealDialogController {
     }
 
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/ResourceTheftHeaderIcon.png", 38, "⚔");
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/ResourceTheftHeaderIcon.png", 38, "⚔");
         return DialogUtils.buildHeader(icon, "Resource Theft");
     }
 
@@ -363,6 +365,6 @@ public class StealDialogController {
             case YELLOW -> "/assets/minions/YellowMinion.png";
             default -> "/assets/minions/BlueMinion.png";
         };
-        return DialogUtils.loadIcon(getClass(), path, size);
+        return ImageUtils.loadIcon(getClass(), path, size);
     }
 }

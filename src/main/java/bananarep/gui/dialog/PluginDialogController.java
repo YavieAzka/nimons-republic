@@ -21,6 +21,8 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
 
 import java.io.File;
 
@@ -52,12 +54,12 @@ public class PluginDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        DialogUtils.animateInBounce(overlayPane);
+        AnimationUtils.animateInBounce(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null)
-            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
     }
 
     // Build UI
@@ -93,7 +95,7 @@ public class PluginDialogController {
 
     // Header
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/SettingsPluginIconHeader.png", 38, "⚙");
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/SettingsPluginIconHeader.png", 38, "⚙");
         return DialogUtils.buildHeader(icon, "Settings & Plugins");
     }
 
@@ -154,7 +156,7 @@ public class PluginDialogController {
                         "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 8, 0, 0, 2);");
 
         // Icon
-        Node icon = DialogUtils.loadIcon(getClass(), iconPath, 64);
+        Node icon = ImageUtils.loadIcon(getClass(), iconPath, 64);
         StackPane iconBox = new StackPane(icon);
         iconBox.setPrefSize(80, 80);
 

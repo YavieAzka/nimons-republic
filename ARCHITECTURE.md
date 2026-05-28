@@ -151,7 +151,7 @@ classDiagram
     Laboratory o-- Watchtower : upgrades from
     Player "1" --> "*" Building : owns
 
-    %% Class: GUI Hierarchy
+    %% GUI Hierarchy
     class BaseScreen {
         <<abstract>>
         #root: Parent
@@ -182,6 +182,62 @@ classDiagram
         -buildPodium(List ranked) HBox
         -buildScoreTable(List ranked) VBox
     }
+
+    class BananaButton {
+        -fontSize: int
+        -borderRadius: int
+        -borderColor: String
+        +setFontSize(int size) void
+        +setColors(String normal, String hover, String text) void
+        +applyStyle(boolean hovered) void
+    }
+
+    class CloudParticle {
+        -x: double
+        -y: double
+        -speed: double
+        +update(int sceneW) void
+        +draw(GraphicsContext gc) void
+    }
+
+    class FireworkCanvas {
+        -bursts: List~FireworkBurst~
+        +tick(long now) void
+        +spawnBurst() void
+    }
+
+    %% GUI Utilities
+    class FontLoader {
+        <<singleton>>
+        +init() void
+        +pixelBold(double size) Font
+        +inter(double size) Font
+    }
+
+    class ImageUtils {
+        <<utility>>
+        +loadIcon(Class caller, String path, double size) Node
+        +applyGoldTint(ImageView iv) void
+    }
+
+    class SoundManager {
+        <<singleton>>
+        +playBgm(String path) void
+        +playSfx(String path) void
+    }
+
+    BaseScreen <|-- AnimatedScreen
+    AnimatedScreen <|-- MainMenuScreen
+    AnimatedScreen <|-- EndingScreen
+
+    MainMenuScreen o-- CloudParticle : contains
+    MainMenuScreen o-- BananaButton : uses
+    EndingScreen o-- FireworkCanvas : contains
+    EndingScreen o-- BananaButton : uses
+
+    MainMenuScreen ..> FontLoader : uses
+    EndingScreen ..> SoundManager : uses
+    EndingScreen ..> ImageUtils : uses
 ```
 
 ## Component Descriptions
@@ -191,9 +247,18 @@ The system avoids the "God Class" anti-pattern by distributing responsibilities 
 
 - **Logic Separation:** 
     - `BuildManager` handles construction rules and resource costs.
-    - `ScoreManager` manages Victory Points and special card achievements.
-    - `TurnManager` (not shown) controls game phases.
-- **Data Encapsulation:** `GameState` and `BoardContext` act as data containers with minimal logic, delegating actual operations to the managers.
-- **Player System:** The `Player` interface ensures that both `HumanPlayer` and `BotPlayer` are treated uniformly by the game engine, while the **Strategy Pattern** isolates AI logic from the player state.
-- **GUI Layer:** Screen logic is decoupled into specific classes (`MainMenuScreen`, `EndingScreen`) and coordinated by a `SceneManager`.
+    - `ScoreManager` manages Victory Points and special card achievements (Longest Road, Largest Army).
+    - `TurnManager` (not shown) controls game phases and player rotations.
+- **Data Encapsulation:** `GameState` and `BoardContext` act as data containers with minimal logic, delegating actual operations to the managers to maintain high cohesion.
+- **Player System:** The `Player` interface ensures that both `HumanPlayer` and `BotPlayer` are treated uniformly by the game engine. The **Strategy Pattern** isolates AI logic (`PlayerStrategy`) from the player state.
+- **GUI Layer:** Screen logic is decoupled into specific classes (`MainMenuScreen`, `EndingScreen`) that inherit from `BaseScreen` or `AnimatedScreen`.
 
+### Building Hierarchy
+- **Watchtower:** The primary settlement building. It provides 1 Victory Point.
+- **Laboratory:** An upgraded version of the Watchtower. It provides 2 Victory Points and increased resource production.
+- **Road:** Connecting infrastructure. While it provides no direct Victory Points, it is essential for expanding and competing for the "Longest Road" achievement.
+
+### GUI & Visual Effects
+- **BananaButton:** A customized JavaFX `Button` that provides a consistent "Banana Theme" look and feel across the application.
+- **Particle Systems:** `CloudParticle` and `FireworkCanvas` provide dynamic visual interest to the Main Menu and Ending screens respectively, utilizing the JavaFX `Canvas` API for performance.
+- **Utility Support:** `FontLoader`, `ImageUtils`, and `SoundManager` provide a centralized way to manage assets, ensuring they are loaded efficiently and available globally.

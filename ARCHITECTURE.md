@@ -6,163 +6,194 @@ This document describes the core class structure and relationships of the Banana
 
 ```mermaid
 classDiagram
-    %% Core Interfaces
+    %% Core Relationships
+    Player <|.. HumanPlayer
+    Player <|.. BotPlayer
+    PlayerStrategy <|.. DefaultBotStrategy
+    BotPlayer o-- PlayerStrategy : uses
+    
+    BuildManager o-- ScoreManager : uses
+    BuildManager o-- GameState : uses
+    ScoreManager o-- GameState : uses
+    
+    BaseScreen <|-- AnimatedScreen
+    AnimatedScreen <|-- MainMenuScreen
+    AnimatedScreen <|-- EndingScreen
+    
+    EndingScreen o-- Player : displays
+    MainMenuScreen o-- MainMenuController : uses
+
+    %% Interface: Player
     class Player {
         <<interface>>
         +getName() String
         +getColor() PlayerColor
-        +getScore() int
-        +getBuildings() List~Building~
+        +getRoadCount() int
+        +getSettlementCount() int
+        +getCityCount() int
+        +incrementRoadCount() void
+        +decrementRoadCount() void
+        +incrementSettlementCount() void
+        +incrementCityCount() void
+        +getResourceCount(ResourceType type) int
+        +addResource(ResourceType type, int amount) void
+        +removeResource(ResourceType type, int amount) void
+        +getTotalResourceCount() int
+        +getLongestRoadLength() int
+        +setLongestRoadLength(int length) void
         +hasLongestRoad() boolean
+        +setHasLongestRoad(boolean has) void
         +getKnightCardsPlayed() int
+        +playKnightCard() void
+        +hasLargestArmy() boolean
+        +setHasLargestArmy(boolean has) void
+        +getBuildingVP() int
+        +getSecretVictoryPoints() int
+        +getExperimentCardsInHand() List~ExperimentCard~
+        +addExperimentCardBoughtThisTurn(ExperimentCard card) void
+        +removeExperimentCard(ExperimentCard card) boolean
+        +isBoughtThisTurn(ExperimentCard card) boolean
     }
 
+    %% Class: HumanPlayer
+    class HumanPlayer {
+        -name: String
+        -color: PlayerColor
+        -resources: Map~ResourceType, Integer~
+        -experimentCardsInHand: List~ExperimentCard~
+        -boughtThisTurn: Set~ExperimentCard~
+        -knightCardsPlayed: int
+        -hasLongestRoad: boolean
+        -hasLargestArmy: boolean
+        -secretVictoryPoints: int
+        +addExperimentCard(ExperimentCard card) void
+        +getExperimentCardCount() int
+    }
+
+    %% Class: BotPlayer
+    class BotPlayer {
+        -name: String
+        -color: PlayerColor
+        -strategy: PlayerStrategy
+        -resources: Map~ResourceType, Integer~
+        -experimentCardsInHand: List~ExperimentCard~
+        -knightCardsPlayed: int
+        +executeTurn(GameState state) void
+        +getStrategyName() String
+    }
+
+    %% Interface: PlayerStrategy
     class PlayerStrategy {
         <<interface>>
-        +decideAction(GameState) Action
+        +takeTurn(GameState state, Player player) void
+        +getStrategyName() String
     }
 
-    %% Player Implementation
-    class HumanPlayer {
-        -String name
-        -PlayerColor color
-        +HumanPlayer(name, color)
+    %% Class: BuildManager
+    class BuildManager {
+        -gameState: GameState
+        -board: Board
+        -validator: BuildValidator
+        -scoreManager: ScoreManager
+        +buildRoad(Player p, Path path, boolean free) BuildResult
+        +buildSettlement(Player p, Intersection inter, boolean setup) BuildResult
+        +buildCity(Player p, Intersection inter) BuildResult
+        +buyDevelopmentCard(Player p) BuildResult
+        +canBuildRoad(Player p) boolean
+        +canBuildSettlement(Player p) boolean
+        +canBuildCity(Player p) boolean
+        +canBuyDevelopmentCard(Player p) boolean
     }
 
-    class BotPlayer {
-        -PlayerStrategy strategy
-        +BotPlayer(name, color, strategy)
+    %% Class: ScoreManager
+    class ScoreManager {
+        -gameState: GameState
+        -longestRoadCalc: LongestRoadCalculator
+        +getTotalVP(Player player) int
+        +hasWon(Player player) boolean
+        +updatePlayerLongestRoad(Player player) void
+        +recalculateLongestRoad() void
+        +recalculateLargestArmy() void
     }
 
-    Player <|.. HumanPlayer
-    Player <|.. BotPlayer
-    BotPlayer --> PlayerStrategy : uses
-
-    class DefaultBotStrategy {
-        +decideAction(GameState)
-    }
-    PlayerStrategy <|.. DefaultBotStrategy
-
-    %% Buildings
+    %% Building Hierarchy
     class Building {
         <<abstract>>
-        -Player owner
+        -owner: Player
         +getOwner() Player
         +getVictoryPoints()* int
         +getBuildingType()* String
     }
 
     class Road {
-        -int pathId
+        -pathId: int
         +getPathId() int
     }
 
     class Watchtower {
-        -int intersectionId
+        -intersectionId: int
+        -upgraded: boolean
+        +getIntersectionId() int
+        +markUpgraded() void
+        +isUpgraded() boolean
     }
 
     class Laboratory {
-        -int intersectionId
+        -intersectionId: int
+        -sourceWatchtower: Watchtower
+        +getIntersectionId() int
+        +getSourceWatchtower() Watchtower
     }
 
     Building <|-- Road
     Building <|-- Watchtower
     Building <|-- Laboratory
+    Laboratory o-- Watchtower : upgrades from
     Player "1" --> "*" Building : owns
 
-    %% Logic Managers
-    class ScoreManager {
-        -GameState gameState
-        -LongestRoadCalculator longestRoadCalc
-        +getTotalVP(Player) int
-        +recalculateLongestRoad()
-        +recalculateLargestArmy()
-        +hasWon(Player) boolean
-    }
-
-    class BuildManager {
-        -GameState gameState
-        -Board board
-        -ScoreManager scoreManager
-        -BuildValidator validator
-        +buildRoad(Player, Path, free) BuildResult
-        +buildSettlement(Player, Intersection, setup) BuildResult
-        +buildCity(Player, Intersection) BuildResult
-        +canBuildRoad(Player) boolean
-        -chargePlayer(Player, cost)
-    }
-
-    %% Logic Relationships
-    BuildManager --> ScoreManager : notifies of VP changes
-    BuildManager --> Player : deducts resources
-    ScoreManager --> Player : updates VP/Special Cards
-
-    %% GUI Screens
+    %% Class: GUI Hierarchy
     class BaseScreen {
         <<abstract>>
-        #buildUI()*
+        #root: Parent
+        #buildUI()* void
     }
 
     class AnimatedScreen {
         <<abstract>>
-        +start()
-        +stop()
+        -timer: AnimationTimer
+        +start() void
+        +stop() void
+        #tick(long now)* void
     }
-
-    BaseScreen <|-- AnimatedScreen
 
     class MainMenuScreen {
-        -MainMenuController controller
-        +MainMenuScreen()
+        -controller: MainMenuController
+        -clouds: List~CloudParticle~
+        #buildUI() void
+        #tick(long now) void
     }
 
-    class MainMenuController {
-        +bindPlay(BananaButton)
-        +bindExit(BananaButton)
+    class EndingScreen {
+        -players: List~Player~
+        -oceanPlayer: MediaPlayer
+        -fireworkClip: AudioClip
+        #buildUI() void
+        #tick(long now) void
+        -buildPodium(List ranked) HBox
+        -buildScoreTable(List ranked) VBox
     }
-
-    class LobbyScreen {
-        -LobbyController controller
-        +LobbyScreen()
-    }
-
-    class LobbyController {
-        -MapGeneratorPlugin loadedMapPlugin
-        -PlayerStrategy loadedBotPlugin
-        +handleStartGame()
-        +handleBack()
-        +handleLoadMapPlugin()
-    }
-
-    AnimatedScreen <|-- MainMenuScreen
-    BaseScreen <|-- LobbyScreen
-    
-    MainMenuScreen --> MainMenuController : wires
-    LobbyScreen --> LobbyController : wires
-    
-    %% Navigation & Creation
-    class SceneManager {
-        <<singleton>>
-        +setScreen(Screen, Node)
-        +navigate(Screen)
-    }
-
-    MainMenuController ..> SceneManager : navigates
-    LobbyController ..> SceneManager : navigates
-    LobbyController ..> Player : creates initial players
 ```
 
 ## Component Descriptions
 
-### Core Model
-- **Player Interface:** Defines the shared behavior for both Human and AI players.
-- **Buildings:** A hierarchy representing objects placed on the board. `Roads` provide connectivity, while `Watchtowers` and `Laboratories` provide Victory Points (VP).
-- **Strategy Pattern:** Used by `BotPlayer` to delegate decision-making logic, allowing for easy plugin-based AI extensions.
+### Modular Architecture (No God Class)
+The system avoids the "God Class" anti-pattern by distributing responsibilities across specialized managers and context objects:
 
-### Logic Managers
-- **BuildManager:** Handles the complex rules of construction, resource costs, and building limits. It ensures all placements are valid according to game rules.
-- **ScoreManager:** Tracks the state of the game in terms of progress. It manages the "Longest Road" and "Largest Army" special awards and checks for winning conditions.
+- **Logic Separation:** 
+    - `BuildManager` handles construction rules and resource costs.
+    - `ScoreManager` manages Victory Points and special card achievements.
+    - `TurnManager` (not shown) controls game phases.
+- **Data Encapsulation:** `GameState` and `BoardContext` act as data containers with minimal logic, delegating actual operations to the managers.
+- **Player System:** The `Player` interface ensures that both `HumanPlayer` and `BotPlayer` are treated uniformly by the game engine, while the **Strategy Pattern** isolates AI logic from the player state.
+- **GUI Layer:** Screen logic is decoupled into specific classes (`MainMenuScreen`, `EndingScreen`) and coordinated by a `SceneManager`.
 
-### GUI Layer
-- **SceneManager:** A central hub for managing screen transitions and maintaining the JavaFX Stage.
-- **LobbyController:** The setup phase controller. It handles player naming, color selection, and dynamic loading of JAR plugins for custom maps or bot strategies.

@@ -26,27 +26,27 @@ import java.util.stream.Collectors;
  * Menampilkan public VP, secret card VP, dan daftar kartu VP rahasia.
  *
  * Cara pakai:
- *   VictoryDialogController dialog = new VictoryDialogController(
- *       overlayPane, player, publicVP, onClaimVictory
- *   );
- *   dialog.show();
+ * VictoryDialogController dialog = new VictoryDialogController(
+ * overlayPane, player, publicVP, onClaimVictory
+ * );
+ * dialog.show();
  */
 public class VictoryDialogController {
 
-    private final Pane     overlayHost;
-    private final Player   player;
-    private final int      publicVP;
+    private final Pane overlayHost;
+    private final Player player;
+    private final int publicVP;
     private final Runnable onClaimVictory;
 
     private StackPane overlayPane;
 
     public VictoryDialogController(Pane overlayHost,
-                                   Player player,
-                                   int publicVP,
-                                   Runnable onClaimVictory) {
-        this.overlayHost    = overlayHost;
-        this.player         = player;
-        this.publicVP       = publicVP;
+            Player player,
+            int publicVP,
+            Runnable onClaimVictory) {
+        this.overlayHost = overlayHost;
+        this.player = player;
+        this.publicVP = publicVP;
         this.onClaimVictory = onClaimVictory;
     }
 
@@ -72,20 +72,20 @@ public class VictoryDialogController {
 
         VBox dialog = new VBox(0);
         dialog.setMaxWidth(720);
+        dialog.setMaxHeight(Region.USE_PREF_SIZE);
         dialog.setStyle(
-            "-fx-background-color: #FEFCE8;" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + BananaTheme.GOLD_HEX + ";" +
-            "-fx-border-width: 3;" +
-            "-fx-border-radius: 16;" +
-            "-fx-effect: dropshadow(gaussian, rgba(255,200,0,0.4), 40, 0, 0, 12);"
-        );
+                "-fx-background-color: #FEFCE8;" +
+                        "-fx-background-radius: 16;" +
+                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
+                        "-fx-border-width: 3;" +
+                        "-fx-border-radius: 16;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 28, 0, 0, 8);");
 
         dialog.getChildren().addAll(
-            buildHeader(),
-            buildBody()
-        );
+                buildHeader(),
+                buildBody());
 
+        StackPane.setAlignment(dialog, Pos.CENTER);
         overlay.getChildren().add(dialog);
         return overlay;
     }
@@ -96,20 +96,16 @@ public class VictoryDialogController {
         HBox header = new HBox(14);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(16, 24, 14, 24));
-        header.setStyle(
-            "-fx-background-color: " + BananaTheme.GOLD_HEX + ";" +
-            "-fx-background-radius: 13 13 0 0;"
-        );
+        header.setStyle("-fx-background-color: #FFF0A0; -fx-background-radius: 13 13 0 0;");
 
-        Label star = new Label("★");
-        star.setStyle("-fx-font-size: 30; -fx-text-fill: #8B6914;");
+        Node icon = loadIcon("/assets/icons/others/VictoryDialogHeader.png", 38);
 
-        Label title = new Label("YOU WON!!!");
-        title.setFont(FontLoader.pixel(24));
-        title.setTextFill(Color.web(BananaTheme.BROWN_HEX));
-        title.setStyle("-fx-effect: dropshadow(three-pass-box, #8B6914, 2, 0, 1, 2);");
+        javafx.scene.text.Text title = new javafx.scene.text.Text("YOU WON!!!");
+        title.setFont(FontLoader.pixel(26));
+        title.setFill(Color.web(BananaTheme.GOLD_HEX));
+        title.setStyle("-fx-stroke: #A07810; -fx-stroke-width: 0.8px;");
 
-        header.getChildren().addAll(star, title);
+        header.getChildren().addAll(icon, title);
         return header;
     }
 
@@ -134,22 +130,12 @@ public class VictoryDialogController {
         VBox secretSection = buildSecretCardsSection();
 
         // Claim Victory button
-        BananaButton claimBtn = new BananaButton("Claim Victory");
+        BananaButton claimBtn = new BananaButton("CLAIM VICTORY");
         claimBtn.setPrefWidth(260);
-        claimBtn.setStyle(
-            "-fx-background-color: " + BananaTheme.GOLD_HEX + ";" +
-            "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
-            "-fx-border-width: 2;" +
-            "-fx-border-radius: 8;" +
-            "-fx-background-radius: 8;" +
-            "-fx-text-fill: " + BananaTheme.BROWN_HEX + ";" +
-            "-fx-font-family: 'Pixelify Sans';" +
-            "-fx-font-size: 13px;" +
-            "-fx-padding: 12 28 12 28;"
-        );
         claimBtn.setOnAction(e -> {
             hide();
-            if (onClaimVictory != null) onClaimVictory.run();
+            if (onClaimVictory != null)
+                onClaimVictory.run();
         });
 
         HBox claimRow = new HBox(claimBtn);
@@ -165,8 +151,8 @@ public class VictoryDialogController {
         HBox row = new HBox(16);
         row.setAlignment(Pos.CENTER);
 
-        VBox publicBox  = buildVpBox("PUBLIC POINTS",      publicVP);
-        VBox secretBox  = buildVpBox("SECRET CARD POINTS", player.getSecretVictoryPoints());
+        VBox publicBox = buildVpBox("PUBLIC POINTS", publicVP);
+        VBox secretBox = buildVpBox("SECRET CARD POINTS", player.getSecretVictoryPoints());
 
         row.getChildren().addAll(publicBox, secretBox);
         return row;
@@ -177,13 +163,12 @@ public class VictoryDialogController {
         box.setAlignment(Pos.CENTER);
         box.setPadding(new Insets(16, 28, 16, 28));
         box.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: #D4B870;" +
-            "-fx-border-width: 2;" +
-            "-fx-border-radius: 10;" +
-            "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);"
-        );
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: #D4B870;" +
+                        "-fx-border-width: 2;" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
 
         Label lbl = new Label(label);
         lbl.setFont(FontLoader.pixel(11));
@@ -213,9 +198,9 @@ public class VictoryDialogController {
 
         // Collect VP cards
         List<VictoryPointCard> vpCards = player.getExperimentCardsInHand().stream()
-            .filter(c -> c instanceof VictoryPointCard)
-            .map(c -> (VictoryPointCard) c)
-            .collect(Collectors.toList());
+                .filter(c -> c instanceof VictoryPointCard)
+                .map(c -> (VictoryPointCard) c)
+                .collect(Collectors.toList());
 
         VBox cardList = new VBox(8);
         if (vpCards.isEmpty()) {
@@ -239,14 +224,13 @@ public class VictoryDialogController {
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(12, 16, 12, 16));
         row.setStyle(
-            "-fx-background-color: " + BananaTheme.GOLD_HEX + ";" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: #C8A030;" +
-            "-fx-border-width: 1;" +
-            "-fx-border-radius: 10;"
-        );
+                "-fx-background-color: #FFF0A0;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
+                        "-fx-border-width: 1;" +
+                        "-fx-border-radius: 10;");
 
-        Node icon = loadIcon("/assets/cards/SecretVP.png", 40);
+        Node icon = loadIcon("/assets/icons/others/SecretVP.png", 40);
 
         VBox info = new VBox(2);
         Label name = new Label("Secret Victory Point");
@@ -271,7 +255,8 @@ public class VictoryDialogController {
         PauseTransition delay = new PauseTransition(Duration.millis(300 + 100 * index));
         delay.setOnFinished(e -> {
             FadeTransition ft = new FadeTransition(Duration.millis(300), row);
-            ft.setToValue(1); ft.play();
+            ft.setToValue(1);
+            ft.play();
         });
         delay.play();
 
@@ -285,11 +270,13 @@ public class VictoryDialogController {
             var stream = getClass().getResourceAsStream(path);
             if (stream != null) {
                 ImageView iv = new ImageView(new Image(stream));
-                iv.setFitWidth(size); iv.setFitHeight(size);
+                iv.setFitWidth(size);
+                iv.setFitHeight(size);
                 iv.setPreserveRatio(true);
                 return iv;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         Label fb = new Label("🏆");
         fb.setStyle("-fx-font-size: " + size * 0.7 + ";");
         return fb;
@@ -300,12 +287,15 @@ public class VictoryDialogController {
     private void animateIn(StackPane overlay) {
         overlay.setOpacity(0);
         FadeTransition ft = new FadeTransition(Duration.millis(250), overlay);
-        ft.setToValue(1); ft.play();
+        ft.setToValue(1);
+        ft.play();
 
         VBox dialog = (VBox) overlay.getChildren().get(0);
-        dialog.setScaleX(0.88); dialog.setScaleY(0.88);
+        dialog.setScaleX(0.88);
+        dialog.setScaleY(0.88);
         ScaleTransition st = new ScaleTransition(Duration.millis(350), dialog);
-        st.setToX(1); st.setToY(1);
+        st.setToX(1);
+        st.setToY(1);
         st.setInterpolator(Interpolator.SPLINE(0.34, 1.56, 0.64, 1.0)); // slight bounce
         st.play();
     }
@@ -313,7 +303,10 @@ public class VictoryDialogController {
     private void animateOut(StackPane overlay, Runnable after) {
         FadeTransition ft = new FadeTransition(Duration.millis(180), overlay);
         ft.setToValue(0);
-        ft.setOnFinished(e -> { if (after != null) after.run(); });
+        ft.setOnFinished(e -> {
+            if (after != null)
+                after.run();
+        });
         ft.play();
     }
 }

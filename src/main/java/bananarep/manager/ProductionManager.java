@@ -14,27 +14,28 @@ import java.util.*;
  * Mendistribusikan sumber daya ke semua pemain setelah dadu dilempar.
  *
  * Alur:
- *  1. Cari semua tile yang token-nya = hasil dadu dan bisa berproduksi (isProducing())
- *  2. Untuk setiap tile, cek semua intersection di sekitarnya
- *  3. Jika ada bangunan di intersection, berikan sumber daya ke pemiliknya
- *     (1 untuk Watchtower, 2 untuk Laboratory)
- *  4. Terapkan aturan bank finite:
- *     - Jika bank kurang dan lebih dari 1 pemain terpengaruh → tidak ada yang dapat
- *     - Jika bank kurang dan hanya 1 pemain terpengaruh → dia dapat sisanya
+ * 1. Cari semua tile yang token-nya = hasil dadu dan bisa berproduksi
+ * (isProducing())
+ * 2. Untuk setiap tile, cek semua intersection di sekitarnya
+ * 3. Jika ada bangunan di intersection, berikan sumber daya ke pemiliknya
+ * (1 untuk Watchtower, 2 untuk Laboratory)
+ * 4. Terapkan aturan bank finite:
+ * - Jika bank kurang dan lebih dari 1 pemain terpengaruh → tidak ada yang dapat
+ * - Jika bank kurang dan hanya 1 pemain terpengaruh → dia dapat sisanya
  */
 public class ProductionManager {
 
-    private final Board          board;
+    private final Board board;
     private final EconomyContext economyContext;
-    private final PlayerContext  playerContext;
-    private final GameEventBus   bus = GameEventBus.getInstance();
+    private final PlayerContext playerContext;
+    private final GameEventBus bus = GameEventBus.getInstance();
 
     public ProductionManager(Board board,
-                             EconomyContext economyContext,
-                             PlayerContext playerContext) {
-        this.board          = board;
+            EconomyContext economyContext,
+            PlayerContext playerContext) {
+        this.board = board;
         this.economyContext = economyContext;
-        this.playerContext  = playerContext;
+        this.playerContext = playerContext;
     }
 
     // ---------------------------------------------------------------
@@ -43,6 +44,7 @@ public class ProductionManager {
 
     /**
      * Distribusikan sumber daya berdasarkan hasil dadu.
+     * 
      * @param diceTotal hasil lemparan dadu (2–12, bukan 7)
      */
     public void produce(int diceTotal) {
@@ -58,11 +60,13 @@ public class ProductionManager {
 
         for (HexTile tile : activeTiles) {
             ResourceType resource = tile.produceResource();
-            if (resource == null) continue;
+            if (resource == null)
+                continue;
 
             List<Intersection> intersections = board.getIntersectionsOfTile(tile);
             for (Intersection intersection : intersections) {
-                if (intersection.isEmpty()) continue;
+                if (intersection.isEmpty())
+                    continue;
 
                 bananarep.model.player.Building building = intersection.getBuilding();
                 Player owner = building.getOwner();
@@ -71,7 +75,7 @@ public class ProductionManager {
                 // Watchtower punya 1 VP → dapat 1 resource
 
                 demands.computeIfAbsent(resource, k -> new LinkedHashMap<>())
-                       .merge(owner, amount, Integer::sum);
+                        .merge(owner, amount, Integer::sum);
             }
         }
 
@@ -81,7 +85,7 @@ public class ProductionManager {
             Map<Player, Integer> recipients = entry.getValue();
 
             int totalNeeded = recipients.values().stream().mapToInt(Integer::intValue).sum();
-            int available   = economyContext.getBankAmount(resource);
+            int available = economyContext.getBankAmount(resource);
 
             // Cek shortage SEBELUM skip, agar BANK_SHORTAGE ter-publish meski bank = 0
             if (available < totalNeeded) {
@@ -98,7 +102,8 @@ public class ProductionManager {
                     continue;
                 }
             }
-            if (available <= 0) continue;
+            if (available <= 0)
+                continue;
 
             // Bank cukup → distribusikan normal
             for (Map.Entry<Player, Integer> r : recipients.entrySet()) {
@@ -109,19 +114,22 @@ public class ProductionManager {
 
     /**
      * Distribusikan sumber daya awal setelah setup (Putaran Kedua).
-     * Setiap pemain dapat 1 sumber daya dari setiap tile di sekitar Watchtower keduanya.
+     * Setiap pemain dapat 1 sumber daya dari setiap tile di sekitar Watchtower
+     * keduanya.
      *
-     * @param player          pemain yang menerima sumber daya awal
-     * @param intersectionId  ID intersection tempat Watchtower kedua diletakkan
+     * @param player         pemain yang menerima sumber daya awal
+     * @param intersectionId ID intersection tempat Watchtower kedua diletakkan
      */
     public void giveInitialResources(Player player, int intersectionId) {
         Intersection intersection = board.getIntersectionById(intersectionId);
-        if (intersection == null) return;
+        if (intersection == null)
+            return;
 
         List<HexTile> adjacentTiles = board.getTilesOfIntersection(intersection);
         for (HexTile tile : adjacentTiles) {
             ResourceType resource = tile.produceResource();
-            if (resource == null) continue; // desert tidak menghasilkan apa-apa
+            if (resource == null)
+                continue; // desert tidak menghasilkan apa-apa
 
             int available = economyContext.getBankAmount(resource);
             if (available > 0) {

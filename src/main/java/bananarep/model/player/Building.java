@@ -2,16 +2,20 @@ package bananarep.model.player;
 
 import bananarep.interfaces.Player;
 
-public class Building {
-    protected Player owner;
-    protected int victoryPoints;
-    //TODO: Implements building, ini biar board bisa dicompile, bisa disesuain lagi
-    public Player getOwner(){
-        return this.owner;
-    }   
+public abstract class Building {
 
-    public int getVictoryPoints(){
-        return this.victoryPoints;
+    private final Player owner;
+
+    public Building(Player owner) {
+        assert owner != null : "owner tidak boleh null";
+        this.owner = owner;
     }
 
+    public Player getOwner() {
+        return owner;
+    }
+
+    public abstract int getVictoryPoints();
+
+    public abstract String getBuildingType();
 }

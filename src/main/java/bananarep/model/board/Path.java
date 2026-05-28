@@ -40,10 +40,10 @@ public class Path {
         return road == null;
     }
 
-    /** Mengembalikan pemain pemilik road, atau null jika kosong. */
-    public bananarep.interfaces.Player getOwner() {
-        return road == null ? null : road.getOwner();
-    }
+    // /** Mengembalikan warna pemain pemilik road, atau null jika kosong. */
+    // public bananarep.model.player.PlayerColor getOwnerColor() {
+    // return road == null ? null : road.getOwnerColor();
+    // }
 
     @Override
     public String toString() {
@@ -52,13 +52,19 @@ public class Path {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Path)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Path))
+            return false;
         return id == ((Path) o).id;
     }
 
     @Override
     public int hashCode() {
         return Integer.hashCode(id);
+    }
+
+    public bananarep.interfaces.Player getOwner() {
+        return road == null ? null : road.getOwner();
     }
 }

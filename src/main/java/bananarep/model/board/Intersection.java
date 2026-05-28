@@ -27,7 +27,8 @@ public class Intersection {
 
     /**
      * Menempatkan bangunan di intersection ini.
-     * Validasi (distance rule, konektivitas, dsb.) dilakukan di BuildManager — bukan di sini.
+     * Validasi (distance rule, konektivitas, dsb.) dilakukan di BuildManager —
+     * bukan di sini.
      */
     public void setBuilding(Building building) {
         this.building = building;
@@ -37,6 +38,11 @@ public class Intersection {
         return building == null;
     }
 
+    // /** Mengembalikan warna pemain pemilik bangunan, atau null jika kosong. */
+    // public bananarep.model.player.PlayerColor getOwnerColor() {
+    // return building == null ? null : building.getOwnerColor();
+    // }
+
     @Override
     public String toString() {
         return "Intersection{id=" + id + ", building=" + (building == null ? "none" : building) + "}";
@@ -44,13 +50,19 @@ public class Intersection {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Intersection)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Intersection))
+            return false;
         return id == ((Intersection) o).id;
     }
 
     @Override
     public int hashCode() {
         return Integer.hashCode(id);
+    }
+
+    public bananarep.interfaces.Player getOwner() {
+        return building == null ? null : building.getOwner();
     }
 }

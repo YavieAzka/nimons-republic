@@ -1,0 +1,230 @@
+package bananarep.gui.dialog;
+
+import bananarep.gui.assets.FontLoader;
+import bananarep.gui.components.BananaButton;
+import bananarep.gui.theme.BananaTheme;
+import bananarep.interfaces.Player;
+import bananarep.model.card.VictoryPointCard;
+import bananarep.interfaces.ExperimentCard;
+import javafx.animation.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+import bananarep.gui.dialog.DialogUtils;
+import bananarep.gui.utils.AnimationUtils;
+import bananarep.gui.utils.ImageUtils;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class VictoryDialogController {
+
+    private final Pane overlayHost;
+    private final Player player;
+    private final int publicVP;
+    private final Runnable onClaimVictory;
+
+    private StackPane overlayPane;
+
+    public VictoryDialogController(Pane overlayHost,
+            Player player,
+            int publicVP,
+            Runnable onClaimVictory) {
+        this.overlayHost = overlayHost;
+        this.player = player;
+        this.publicVP = publicVP;
+        this.onClaimVictory = onClaimVictory;
+    }
+
+    // Public API
+    public void show() {
+        overlayPane = buildOverlay();
+        overlayHost.getChildren().add(overlayPane);
+        AnimationUtils.animateInBounce(overlayPane);
+    }
+
+    public void hide() {
+        if (overlayPane != null) {
+            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+        }
+    }
+
+    // Build UI
+    private StackPane buildOverlay() {
+        StackPane overlay = new StackPane();
+        overlay.setStyle("-fx-background-color: rgba(0,0,0,0.65);");
+
+        VBox dialog = new VBox(0);
+        dialog.setMaxWidth(720);
+        dialog.setMaxHeight(Region.USE_PREF_SIZE);
+        dialog.setStyle(
+                "-fx-background-color: #FEFCE8;" +
+                        "-fx-background-radius: 16;" +
+                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
+                        "-fx-border-width: 3;" +
+                        "-fx-border-radius: 16;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 28, 0, 0, 8);");
+
+        dialog.getChildren().addAll(
+                buildHeader(),
+                buildBody());
+
+        StackPane.setAlignment(dialog, Pos.CENTER);
+        overlay.getChildren().add(dialog);
+        return overlay;
+    }
+
+    // Header
+    private HBox buildHeader() {
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/VictoryDialogHeader.png", 38, "★");
+        return DialogUtils.buildHeader(icon, "YOU WON!!!");
+    }
+
+    // Body
+    private VBox buildBody() {
+        VBox body = new VBox(20);
+        body.setPadding(new Insets(24, 28, 28, 28));
+
+        int totalVP = publicVP + player.getSecretVictoryPoints();
+        Label subtitle = new Label("You have reached " + totalVP + " Victory Points!");
+        subtitle.setFont(FontLoader.interBold(16));
+        subtitle.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+        subtitle.setAlignment(Pos.CENTER);
+        subtitle.setMaxWidth(Double.MAX_VALUE);
+        HBox vpRow = buildVpBreakdown();
+
+        VBox secretSection = buildSecretCardsSection();
+
+        BananaButton claimBtn = new BananaButton("CLAIM VICTORY");
+        claimBtn.setPrefWidth(260);
+        claimBtn.setOnAction(e -> {
+            hide();
+            if (onClaimVictory != null)
+                onClaimVictory.run();
+        });
+
+        HBox claimRow = new HBox(claimBtn);
+        claimRow.setAlignment(Pos.CENTER_RIGHT);
+
+        body.getChildren().addAll(subtitle, vpRow, secretSection, claimRow);
+        return body;
+    }
+
+    private HBox buildVpBreakdown() {
+        HBox row = new HBox(16);
+        row.setAlignment(Pos.CENTER);
+
+        VBox publicBox = buildVpBox("PUBLIC POINTS", publicVP);
+        VBox secretBox = buildVpBox("SECRET CARD POINTS", player.getSecretVictoryPoints());
+
+        row.getChildren().addAll(publicBox, secretBox);
+        return row;
+    }
+
+    private VBox buildVpBox(String label, int value) {
+        VBox box = new VBox(6);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(16, 28, 16, 28));
+        box.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: #D4B870;" +
+                        "-fx-border-width: 2;" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
+
+        Label lbl = new Label(label);
+        lbl.setFont(FontLoader.pixel(11));
+        lbl.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        Label val = new Label(String.valueOf(value));
+        val.setFont(FontLoader.pixel(42));
+        val.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        box.getChildren().addAll(lbl, val);
+        return box;
+    }
+
+    private VBox buildSecretCardsSection() {
+        VBox section = new VBox(10);
+
+        Label header = new Label("REVEAL SECRET CARDS");
+        header.setFont(FontLoader.pixel(11));
+        header.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        Region divider = new Region();
+        divider.setMinHeight(1);
+        divider.setStyle("-fx-background-color: #D4B870;");
+
+        List<VictoryPointCard> vpCards = player.getExperimentCardsInHand().stream()
+                .filter(c -> c instanceof VictoryPointCard)
+                .map(c -> (VictoryPointCard) c)
+                .collect(Collectors.toList());
+
+        VBox cardList = new VBox(8);
+        if (vpCards.isEmpty()) {
+            Label none = new Label("(Tidak ada kartu VP rahasia)");
+            none.setFont(FontLoader.inter(12));
+            none.setTextFill(Color.web("#9A8060"));
+            cardList.getChildren().add(none);
+        } else {
+            int totalSecretVP = vpCards.size(); // tiap VictoryPointCard = +1 VP
+            for (int i = 0; i < vpCards.size(); i++) {
+                cardList.getChildren().add(buildSecretCardRow(vpCards.get(i), totalSecretVP, i));
+            }
+        }
+
+        section.getChildren().addAll(header, divider, cardList);
+        return section;
+    }
+
+    private HBox buildSecretCardRow(VictoryPointCard card, int totalVP, int index) {
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(12, 16, 12, 16));
+        row.setStyle(
+                "-fx-background-color: #FFF0A0;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
+                        "-fx-border-width: 1;" +
+                        "-fx-border-radius: 10;");
+
+        Node icon = ImageUtils.loadIcon(getClass(), "/assets/dialog/SecretVP.png", 40);
+
+        VBox info = new VBox(2);
+        Label name = new Label("Secret Victory Point");
+        name.setFont(FontLoader.interBold(13));
+        name.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+        Label desc = new Label("You have a total of " + totalVP + " additional VP");
+        desc.setFont(FontLoader.inter(11));
+        desc.setTextFill(Color.web("#7A6030"));
+        info.getChildren().addAll(name, desc);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label vpLabel = new Label("+" + totalVP);
+        vpLabel.setFont(FontLoader.pixel(22));
+        vpLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        row.getChildren().addAll(icon, info, spacer, vpLabel);
+
+        row.setOpacity(0);
+        PauseTransition delay = new PauseTransition(Duration.millis(300 + 100 * index));
+        delay.setOnFinished(e -> {
+            FadeTransition ft = new FadeTransition(Duration.millis(300), row);
+            ft.setToValue(1);
+            ft.play();
+        });
+        delay.play();
+
+        return row;
+    }
+}

@@ -29,26 +29,8 @@ import javafx.stage.Stage;
 import java.util.List;
 import java.util.Map;
 
-/**
- * ════════════════════════════════════════════════════════════
- * DIALOG TEST LAUNCHER — Orang 4
- * ════════════════════════════════════════════════════════════
- *
- * Run class ini untuk preview semua dialog tanpa perlu game berjalan.
- *
- * Cara run di terminal:
- * mvn javafx:run -Djavafx.mainClass=bananarep.gui.dialog.DialogTestLauncher
- *
- * Atau di IntelliJ:
- * Klik kanan DialogTestLauncher.java → Run 'DialogTestLauncher.main()'
- * (pastikan module-info / VM options JavaFX sudah ter-set)
- *
- * Tampilan: 4 tombol untuk preview masing-masing dialog.
- */
 public class DialogTestLauncher extends Application {
     private Stage stage;
-
-    // ── Dummy objects untuk testing ───────────────────────────────────────────
 
     private static HumanPlayer makePlayer(String name, PlayerColor color) {
         HumanPlayer p = new HumanPlayer(name, color);
@@ -62,30 +44,20 @@ public class DialogTestLauncher extends Application {
 
     private static HumanPlayer makePlayerWithCards(String name, PlayerColor color) {
         HumanPlayer p = makePlayer(name, color);
-        // Kartu baru dibeli (tidak bisa langsung dimainkan)
         p.addExperimentCardBoughtThisTurn(new KnightCard());
-        // Kartu lama (bisa dimainkan) — pakai addExperimentCardBoughtThisTurn lalu
-        // clear flag
         p.addExperimentCardBoughtThisTurn(new VictoryPointCard());
         p.addExperimentCardBoughtThisTurn(new RoadBuildingCard());
         p.addExperimentCardBoughtThisTurn(new MonopolyCard());
-        // Clear flag beli giliran ini supaya kartu-kartu di atas bisa dimainkan
-        // (kecuali KnightCard pertama)
-        // Simulasi: hanya KnightCard yg baru dibeli, sisanya sudah dari giliran
-        // sebelumnya
-        // Cara paling simpel: clear semua lalu tandai ulang hanya Knight
         p.clearBoughtThisTurnFlags();
-        p.addExperimentCardBoughtThisTurn(new KnightCard()); // ini yang baru dibeli
+        p.addExperimentCardBoughtThisTurn(new KnightCard());
         p.addSecretVP(2);
         return p;
     }
 
-    // ── Dummy HexTile ─────────────────────────────────────────────────────────
     private static HexTile makeTile(int id) {
         return new HexTile(id, 5, TerrainType.FIELD, false);
     }
 
-    // ── Dummy CardManager (override canPlayCard) ───────────────────────────────
     private static CardManager makeDummyCardManager(HumanPlayer player) {
         CardContext cardCtx = new CardContext(List.of());
         PlayerContext pCtx = new PlayerContext(List.of(player));

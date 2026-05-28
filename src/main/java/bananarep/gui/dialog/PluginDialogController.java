@@ -23,18 +23,6 @@ import javafx.util.Duration;
 
 import java.io.File;
 
-/**
- * Dialog "Settings & Plugins" — muncul saat pemain klik tombol gear di game
- * board.
- *
- * Fitur:
- * - Save Current Game → panggil GameFacade.saveGame()
- * - Load Card Plugin → buka file chooser .jar, load via CardPluginLoader
- *
- * Cara pakai:
- * new PluginDialogController(overlayPane, gameFacade, deck,
- * ownerWindow).show();
- */
 public class PluginDialogController {
 
     private final Pane overlayHost;
@@ -45,7 +33,6 @@ public class PluginDialogController {
 
     private StackPane overlayPane;
 
-    // Status label untuk feedback
     private Label statusLabel;
 
     public PluginDialogController(Pane overlayHost,
@@ -60,8 +47,7 @@ public class PluginDialogController {
         this.onClose = onClose;
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
+    // Public API
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
@@ -73,8 +59,7 @@ public class PluginDialogController {
             animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
     }
 
-    // ── Build UI ──────────────────────────────────────────────────────────────
-
+    // Build UI
     private StackPane buildOverlay() {
         StackPane overlay = new StackPane();
         overlay.setStyle("-fx-background-color: rgba(0,0,0,0.55);");
@@ -105,8 +90,7 @@ public class PluginDialogController {
         return overlay;
     }
 
-    // ── Header ────────────────────────────────────────────────────────────────
-
+    // Header
     private HBox buildHeader() {
         HBox header = new HBox(14);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -125,14 +109,12 @@ public class PluginDialogController {
         return header;
     }
 
-    // ── Body ──────────────────────────────────────────────────────────────────
-
+    // Body
     private VBox buildBody() {
         VBox body = new VBox(20);
         body.setPadding(new Insets(24, 28, 24, 28));
         body.setAlignment(Pos.CENTER);
 
-        // Dua card di baris tengah
         HBox cardRow = new HBox(20);
         cardRow.setAlignment(Pos.CENTER);
         cardRow.getChildren().addAll(
@@ -146,8 +128,6 @@ public class PluginDialogController {
                         "Load Card\nPlugin (.jar)",
                         "BROWSE FILES",
                         this::handleLoadPlugin));
-
-        // Status label — feedback setelah aksi
         statusLabel = new Label("");
         statusLabel.setFont(FontLoader.inter(11));
         statusLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
@@ -155,8 +135,6 @@ public class PluginDialogController {
         statusLabel.setMaxWidth(Double.MAX_VALUE);
         statusLabel.setVisible(false);
         statusLabel.setManaged(false);
-
-        // Exit button
         BananaButton exitBtn = new BananaButton("EXIT");
         exitBtn.setPrefWidth(180);
         exitBtn.setOnAction(e -> {
@@ -172,8 +150,7 @@ public class PluginDialogController {
         return body;
     }
 
-    // ── Action Card ───────────────────────────────────────────────────────────
-
+    // Action Card
     private VBox buildActionCard(String iconPath, String labelText, String btnText, Runnable action) {
         VBox card = new VBox(14);
         card.setAlignment(Pos.CENTER);
@@ -210,8 +187,6 @@ public class PluginDialogController {
         return card;
     }
 
-    // ── Action Handlers ───────────────────────────────────────────────────────
-
     private void handleSaveGame() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Save Game");
@@ -244,7 +219,6 @@ public class PluginDialogController {
     }
 
     private void showClassNameInput(File jarFile) {
-        // Overlay kedua — input nama kelas
         VBox inputDialog = new VBox(14);
         inputDialog.setMaxWidth(420);
         inputDialog.setMaxHeight(Region.USE_PREF_SIZE);
@@ -289,11 +263,9 @@ public class PluginDialogController {
         btnRow.getChildren().addAll(cancelBtn, loadBtn);
         inputDialog.getChildren().addAll(fileLabel, prompt, classInput, btnRow);
 
-        // Tambah ke overlay yang sama
         StackPane.setAlignment(inputDialog, Pos.CENTER);
         overlayPane.getChildren().add(inputDialog);
 
-        // Animasi masuk
         inputDialog.setOpacity(0);
         inputDialog.setScaleX(0.92);
         inputDialog.setScaleY(0.92);
@@ -329,8 +301,7 @@ public class PluginDialogController {
         });
     }
 
-    // ── Status Feedback ───────────────────────────────────────────────────────
-
+    // Status Feedback
     private void showStatus(String msg, boolean isError) {
         if (statusLabel == null)
             return;
@@ -339,7 +310,6 @@ public class PluginDialogController {
         statusLabel.setVisible(true);
         statusLabel.setManaged(true);
 
-        // Auto-hide setelah 3 detik
         PauseTransition pause = new PauseTransition(Duration.seconds(3));
         pause.setOnFinished(e -> {
             statusLabel.setVisible(false);
@@ -348,8 +318,7 @@ public class PluginDialogController {
         pause.play();
     }
 
-    // ── Image Helpers ─────────────────────────────────────────────────────────
-
+    // Image Helper
     private Node loadIcon(String path, double size) {
         try {
             var stream = getClass().getResourceAsStream(path);
@@ -362,7 +331,6 @@ public class PluginDialogController {
             }
         } catch (Exception ignored) {
         }
-        // Fallback text icon
         Label fb = new Label(getFallbackIcon(path));
         fb.setStyle("-fx-font-size: " + (size * 0.65) + ";");
         return fb;
@@ -376,8 +344,7 @@ public class PluginDialogController {
         return "⚙";
     }
 
-    // ── Animations ────────────────────────────────────────────────────────────
-
+    // Animation
     private void animateIn(StackPane overlay) {
         overlay.setOpacity(0);
         FadeTransition ft = new FadeTransition(Duration.millis(180), overlay);

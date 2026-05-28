@@ -174,7 +174,6 @@ public class StealDialogController {
                         "-fx-border-radius: 10;" +
                         "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 6, 0, 0, 2);");
 
-        // ── TOP: gold — avatar kecil di tengah + nama + resource
         VBox topBox = new VBox(6);
         topBox.setAlignment(Pos.CENTER);
         topBox.setPadding(new Insets(14, 10, 12, 10));
@@ -209,12 +208,10 @@ public class StealDialogController {
 
         topBox.getChildren().addAll(avatarBox, name, resCount);
 
-        // ── DIVIDER
         Region divider = new Region();
         divider.setMinHeight(1);
         divider.setStyle("-fx-background-color: " + BananaTheme.GOLD_DARK_HEX + ";");
 
-        // ── BOTTOM: cream — ? box + RANDOM ITEM
         VBox bottomBox = new VBox(6);
         bottomBox.setAlignment(Pos.CENTER);
         bottomBox.setPadding(new Insets(12, 10, 14, 10));
@@ -244,7 +241,6 @@ public class StealDialogController {
         bottomBox.getChildren().addAll(questionBox, randomLabel);
         card.getChildren().addAll(topBox, divider, bottomBox);
 
-        // Hover — hanya avatarBox bg yang berubah
         card.setOnMouseEntered(e -> {
             if (selectedVictim != p)
                 topBox.setStyle("-fx-background-color: " + BananaTheme.GOLD_HEX + "; -fx-background-radius: 8 8 0 0;");

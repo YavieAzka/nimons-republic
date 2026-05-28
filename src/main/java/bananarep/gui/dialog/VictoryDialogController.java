@@ -21,16 +21,6 @@ import javafx.util.Duration;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Dialog "YOU WON!!!" — muncul saat pemain mencapai 10 VP.
- * Menampilkan public VP, secret card VP, dan daftar kartu VP rahasia.
- *
- * Cara pakai:
- * VictoryDialogController dialog = new VictoryDialogController(
- * overlayPane, player, publicVP, onClaimVictory
- * );
- * dialog.show();
- */
 public class VictoryDialogController {
 
     private final Pane overlayHost;
@@ -50,8 +40,7 @@ public class VictoryDialogController {
         this.onClaimVictory = onClaimVictory;
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
+    // Public API
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
@@ -64,8 +53,7 @@ public class VictoryDialogController {
         }
     }
 
-    // ── Build UI ──────────────────────────────────────────────────────────────
-
+    // Build UI
     private StackPane buildOverlay() {
         StackPane overlay = new StackPane();
         overlay.setStyle("-fx-background-color: rgba(0,0,0,0.65);");
@@ -90,8 +78,7 @@ public class VictoryDialogController {
         return overlay;
     }
 
-    // ── Header ────────────────────────────────────────────────────────────────
-
+    // Header
     private HBox buildHeader() {
         HBox header = new HBox(14);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -109,27 +96,21 @@ public class VictoryDialogController {
         return header;
     }
 
-    // ── Body ──────────────────────────────────────────────────────────────────
-
+    // Body
     private VBox buildBody() {
         VBox body = new VBox(20);
         body.setPadding(new Insets(24, 28, 28, 28));
 
-        // "You have reached 10 VP"
         int totalVP = publicVP + player.getSecretVictoryPoints();
         Label subtitle = new Label("You have reached " + totalVP + " Victory Points!");
         subtitle.setFont(FontLoader.interBold(16));
         subtitle.setTextFill(Color.web(BananaTheme.BROWN_HEX));
         subtitle.setAlignment(Pos.CENTER);
         subtitle.setMaxWidth(Double.MAX_VALUE);
-
-        // VP breakdown row
         HBox vpRow = buildVpBreakdown();
 
-        // Secret cards section
         VBox secretSection = buildSecretCardsSection();
 
-        // Claim Victory button
         BananaButton claimBtn = new BananaButton("CLAIM VICTORY");
         claimBtn.setPrefWidth(260);
         claimBtn.setOnAction(e -> {
@@ -144,8 +125,6 @@ public class VictoryDialogController {
         body.getChildren().addAll(subtitle, vpRow, secretSection, claimRow);
         return body;
     }
-
-    // ── VP Breakdown ──────────────────────────────────────────────────────────
 
     private HBox buildVpBreakdown() {
         HBox row = new HBox(16);
@@ -182,8 +161,6 @@ public class VictoryDialogController {
         return box;
     }
 
-    // ── Secret Cards Section ──────────────────────────────────────────────────
-
     private VBox buildSecretCardsSection() {
         VBox section = new VBox(10);
 
@@ -191,12 +168,10 @@ public class VictoryDialogController {
         header.setFont(FontLoader.pixel(11));
         header.setTextFill(Color.web(BananaTheme.BROWN_HEX));
 
-        // Divider
         Region divider = new Region();
         divider.setMinHeight(1);
         divider.setStyle("-fx-background-color: #D4B870;");
 
-        // Collect VP cards
         List<VictoryPointCard> vpCards = player.getExperimentCardsInHand().stream()
                 .filter(c -> c instanceof VictoryPointCard)
                 .map(c -> (VictoryPointCard) c)
@@ -250,7 +225,6 @@ public class VictoryDialogController {
 
         row.getChildren().addAll(icon, info, spacer, vpLabel);
 
-        // Entrance animation
         row.setOpacity(0);
         PauseTransition delay = new PauseTransition(Duration.millis(300 + 100 * index));
         delay.setOnFinished(e -> {
@@ -263,8 +237,7 @@ public class VictoryDialogController {
         return row;
     }
 
-    // ── Image Helpers ─────────────────────────────────────────────────────────
-
+    // Image helper
     private Node loadIcon(String path, double size) {
         try {
             var stream = getClass().getResourceAsStream(path);
@@ -282,8 +255,7 @@ public class VictoryDialogController {
         return fb;
     }
 
-    // ── Animations ────────────────────────────────────────────────────────────
-
+    // Animations
     private void animateIn(StackPane overlay) {
         overlay.setOpacity(0);
         FadeTransition ft = new FadeTransition(Duration.millis(250), overlay);

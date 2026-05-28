@@ -19,40 +19,23 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import bananarep.gui.components.BananaButton;
 
 import java.util.List;
 
-/**
- * Dialog untuk menampilkan dan memainkan Experiment Cards di tangan pemain.
- * Dipanggil saat pemain klik tombol "Cards" di GameBoardController.
- *
- * Cara pakai:
- * CardDialogController dialog = new CardDialogController(
- * overlayPane, cardManager, currentPlayer,
- * onBuy, onPlay, onCancel
- * );
- * dialog.show();
- */
 public class CardDialogController {
-
-    // ── Dependencies ──────────────────────────────────────────────────────────
-    private final Pane overlayHost; // StackPane dari GameBoardController
+    private final Pane overlayHost;
     private final CardManager cardManager;
     private final Player player;
 
-    // ── Callbacks ─────────────────────────────────────────────────────────────
     private final Runnable onBuyCard;
     private final CardPlayCallback onPlayCard;
     private final Runnable onCancel;
 
-    // ── State ─────────────────────────────────────────────────────────────────
     private ExperimentCard selectedCard = null;
     private StackPane overlayPane;
 
-    // ── Label dinamis ─────────────────────────────────────────────────────────
     private Label playBtn_label;
 
     @FunctionalInterface
@@ -60,7 +43,6 @@ public class CardDialogController {
         void onPlay(ExperimentCard card);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
     public CardDialogController(Pane overlayHost,
             CardManager cardManager,
             Player player,
@@ -75,8 +57,7 @@ public class CardDialogController {
         this.onCancel = onCancel;
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
+    // Public API
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
@@ -89,15 +70,12 @@ public class CardDialogController {
         }
     }
 
-    // ── Build UI ──────────────────────────────────────────────────────────────
-
+    // Build GUI
     private StackPane buildOverlay() {
-        // Semi-transparent backdrop
         StackPane overlay = new StackPane();
         overlay.setStyle("-fx-background-color: rgba(0,0,0,0.55);");
         StackPane.setAlignment(overlay, Pos.CENTER);
 
-        // Dialog box — ukuran mengacu desain (lebar ~900, tinggi auto)
         VBox dialog = new VBox(0);
         dialog.setMaxWidth(920);
         dialog.setMaxHeight(620);
@@ -113,7 +91,6 @@ public class CardDialogController {
                 buildFooter());
 
         overlay.getChildren().add(dialog);
-        // Klik backdrop untuk tutup
         overlay.setOnMouseClicked(e -> {
             if (e.getTarget() == overlay) {
                 hide();
@@ -124,15 +101,13 @@ public class CardDialogController {
         return overlay;
     }
 
-    // ── Header ────────────────────────────────────────────────────────────────
-
+    // Header
     private HBox buildHeader() {
         HBox header = new HBox(12);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(18, 24, 14, 24));
         header.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";");
 
-        // Ikon kartu
         Node icon = loadIcon("/assets/dialog/CardIcon.png", 42);
 
         javafx.scene.text.Text title = new javafx.scene.text.Text("Experiment Cards");
@@ -146,8 +121,7 @@ public class CardDialogController {
         return header;
     }
 
-    // ── Card Scroll Area ──────────────────────────────────────────────────────
-
+    // Card Scroll Area
     private VBox buildCardArea() {
         HBox cardRow = new HBox(14);
         cardRow.setPadding(new Insets(16, 8, 8, 8));
@@ -208,8 +182,7 @@ public class CardDialogController {
         return area;
     }
 
-    // ── Single Card Tile ──────────────────────────────────────────────────────
-
+    // Single Card Tile
     private Node buildCardTile(ExperimentCard card, boolean playable, int index) {
         VBox tile = new VBox(0);
         tile.setMinWidth(160);
@@ -218,7 +191,6 @@ public class CardDialogController {
         tile.setCursor(javafx.scene.Cursor.HAND);
         tile.setStyle(buildCardStyle(card, false));
 
-        // Asset kartu langsung — tidak perlu wrapper, PNG sudah full card
         String imgPath = getCardImagePath(card);
         StackPane header = new StackPane();
         header.setPrefHeight(70);
@@ -236,7 +208,6 @@ public class CardDialogController {
         } catch (Exception ignored) {
         }
 
-        // Body — nama + deskripsi
         VBox body = new VBox(6);
         body.setPadding(new Insets(10, 10, 8, 10));
         body.setStyle(
@@ -262,7 +233,6 @@ public class CardDialogController {
 
         body.getChildren().addAll(name, desc);
 
-        // Badge
         Label badge = new Label(getCardBadge(card, playable));
         badge.setFont(FontLoader.pixel(8));
         badge.setMaxWidth(Double.MAX_VALUE);
@@ -276,7 +246,6 @@ public class CardDialogController {
 
         tile.getChildren().addAll(header, body, badge);
 
-        // Hover + selection logic
         tile.setOnMouseEntered(e -> {
             if (selectedCard != card)
                 tile.setStyle(buildCardStyle(card, true));
@@ -287,7 +256,6 @@ public class CardDialogController {
         });
         tile.setOnMouseClicked(e -> selectCard(card, tile));
 
-        // Stagger entrance animation
         tile.setOpacity(0);
         tile.setTranslateY(20);
         PauseTransition delay = new PauseTransition(Duration.millis(60 * index));
@@ -304,8 +272,7 @@ public class CardDialogController {
         return tile;
     }
 
-    // ── Footer (buttons) ──────────────────────────────────────────────────────
-
+    // Buttons
     private HBox buildFooter() {
         HBox footer = new HBox(12);
         footer.setAlignment(Pos.CENTER);
@@ -371,12 +338,10 @@ public class CardDialogController {
                         "-fx-cursor: hand;");
     }
 
-    // ── Selection Logic ───────────────────────────────────────────────────────
-
+    // Selection Logic
     private void selectCard(ExperimentCard card, VBox tile) {
-        // Deselect semua tile dulu
         VBox cardArea = (VBox) tile.getParent().getParent().getParent().getParent();
-        // Reset semua tile via parent scroll
+
         Node scrollNode = tile.getParent().getParent();
         if (scrollNode instanceof ScrollPane scroll) {
             HBox row = (HBox) scroll.getContent();
@@ -390,7 +355,6 @@ public class CardDialogController {
             }
         }
 
-        // Toggle selection
         if (selectedCard == card) {
             selectedCard = null;
             tile.setStyle(buildCardStyle(card, false));
@@ -400,9 +364,8 @@ public class CardDialogController {
             tile.setStyle(buildCardStyle(card, true) +
                     "-fx-border-color: #FFD966; -fx-border-width: 3;");
         }
-        tile.setUserData(card); // pastikan data tersimpan
+        tile.setUserData(card);
 
-        // Update tombol Play Card
         updatePlayButton();
     }
 
@@ -420,8 +383,7 @@ public class CardDialogController {
         applyDialogBtnStyle(playBtn, true, false);
     }
 
-    // ── Styling Helpers ───────────────────────────────────────────────────────
-
+    // Styling
     private String buildCardStyle(ExperimentCard card, boolean hovered) {
         String bg = getCardBgColor(card);
         String bgActual = bg;
@@ -469,8 +431,7 @@ public class CardDialogController {
         return playable ? "PLAYABLE" : "TIDAK BISA DIMAINKAN";
     }
 
-    // ── Image Helpers ─────────────────────────────────────────────────────────
-
+    // Image helper
     private Node loadCardImage(ExperimentCard card, double size) {
         String path = getCardImagePath(card);
         return loadIcon(path, size);
@@ -500,13 +461,10 @@ public class CardDialogController {
             }
         } catch (Exception ignored) {
         }
-        // Fallback emoji label
         Label fallback = new Label("🃏");
         fallback.setStyle("-fx-font-size: " + size * 0.8 + ";");
         return fallback;
     }
-
-    // ── Entrance / Exit Animations ────────────────────────────────────────────
 
     private void animateIn(StackPane overlay) {
         overlay.setOpacity(0);

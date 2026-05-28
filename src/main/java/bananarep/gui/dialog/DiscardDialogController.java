@@ -71,7 +71,6 @@ public class DiscardDialogController {
 
         VBox dialog = new VBox(0);
         dialog.setMaxWidth(780);
-        // Kunci: dialog hanya sebesar kontennya, tidak stretch ke parent
         dialog.setMaxHeight(Region.USE_PREF_SIZE);
         dialog.setStyle(
                 "-fx-background-color: #FEFCE8;" +
@@ -84,7 +83,6 @@ public class DiscardDialogController {
         dialog.getChildren().addAll(buildHeader(), buildBody(), buildFooter());
 
         StackPane.setAlignment(dialog, Pos.CENTER);
-        // StackPane.setMargin(dialog, new Insets(20, 0, 20, 0));
         overlay.getChildren().add(dialog);
         return overlay;
     }

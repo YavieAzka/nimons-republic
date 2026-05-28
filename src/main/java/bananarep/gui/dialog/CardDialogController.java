@@ -80,12 +80,7 @@ public class CardDialogController {
         VBox dialog = new VBox(0);
         dialog.setMaxWidth(920);
         dialog.setMaxHeight(620);
-        dialog.setStyle(
-                "-fx-background-color: #FDFAF0;" +
-                        "-fx-border-color: " + BananaTheme.GOLD_HEX + ";" +
-                        "-fx-border-width: 3;" +
-                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 32, 0, 0, 10);");
-
+        DialogUtils.applyDialogStyle(dialog);
         dialog.getChildren().addAll(
                 buildHeader(),
                 buildCardArea(),
@@ -104,7 +99,7 @@ public class CardDialogController {
 
     // Header
     private HBox buildHeader() {
-        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/CardIcon.png", 42);
+        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/CardDialogHeader.png", 42);
         return DialogUtils.buildHeader(icon, "Experiment Cards", 28);
     }
 
@@ -264,7 +259,7 @@ public class CardDialogController {
         HBox footer = new HBox(12);
         footer.setAlignment(Pos.CENTER);
         footer.setPadding(new Insets(16, 24, 20, 24));
-        footer.setStyle("-fx-background-color: #FDFAF0;");
+        footer.setStyle("-fx-background-color: #FDFAF0; -fx-background-radius: 0 0 13 13;");
 
         javafx.scene.control.Button buyBtn = makeDialogButton("BUY CARD FROM BANK", false, false);
         buyBtn.setPrefWidth(240);

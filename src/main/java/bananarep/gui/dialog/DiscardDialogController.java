@@ -16,6 +16,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
+import bananarep.gui.dialog.DialogUtils;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -57,12 +58,12 @@ public class DiscardDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        animateIn(overlayPane);
+        DialogUtils.animateInFromTop(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null)
-            animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
     }
 
     private StackPane buildOverlay() {
@@ -88,21 +89,8 @@ public class DiscardDialogController {
     }
 
     private HBox buildHeader() {
-        HBox header = new HBox(14);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(16, 24, 14, 24));
-        header.setStyle(
-                "-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";" + "-fx-background-radius: 13 13 0 0;");
-
-        Node warn = loadIcon("/assets/dialog/HandLimitExceedHeader.png", 38);
-
-        javafx.scene.text.Text title = new javafx.scene.text.Text("Hand Limit Exceeded!");
-        title.setFont(FontLoader.pixel(26));
-        title.setFill(Color.web(BananaTheme.GOLD_HEX));
-        title.setStyle("-fx-stroke: #A07810; -fx-stroke-width: 0.8px;");
-
-        header.getChildren().addAll(warn, title);
-        return header;
+        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/HandLimitExceedHeader.png", 38, "⚠");
+        return DialogUtils.buildHeader(icon, "Hand Limit Exceeded!");
     }
 
     private VBox buildBody() {
@@ -279,46 +267,6 @@ public class DiscardDialogController {
             case ORE -> "/assets/icons/resources/Rock.png";
             case BANANA -> "/assets/icons/resources/Banana.png";
         };
-        return loadIcon(path, size);
-    }
-
-    private Node loadIcon(String path, double size) {
-        try {
-            var stream = getClass().getResourceAsStream(path);
-            if (stream != null) {
-                ImageView iv = new ImageView(new Image(stream));
-                iv.setFitWidth(size);
-                iv.setFitHeight(size);
-                iv.setPreserveRatio(true);
-                return iv;
-            }
-        } catch (Exception ignored) {
-        }
-        Label fb = new Label("📦");
-        fb.setStyle("-fx-font-size: " + size * 0.7 + ";");
-        return fb;
-    }
-
-    private void animateIn(StackPane overlay) {
-        overlay.setOpacity(0);
-        FadeTransition ft = new FadeTransition(Duration.millis(200), overlay);
-        ft.setToValue(1);
-        ft.play();
-        VBox dialog = (VBox) overlay.getChildren().get(0);
-        dialog.setTranslateY(-15);
-        TranslateTransition tt = new TranslateTransition(Duration.millis(250), dialog);
-        tt.setToY(0);
-        tt.setInterpolator(Interpolator.SPLINE(0.34, 1.0, 0.64, 1.0));
-        tt.play();
-    }
-
-    private void animateOut(StackPane overlay, Runnable after) {
-        FadeTransition ft = new FadeTransition(Duration.millis(150), overlay);
-        ft.setToValue(0);
-        ft.setOnFinished(e -> {
-            if (after != null)
-                after.run();
-        });
-        ft.play();
+        return DialogUtils.loadIcon(getClass(), path, size);
     }
 }

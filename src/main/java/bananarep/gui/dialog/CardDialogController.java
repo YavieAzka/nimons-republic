@@ -21,6 +21,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import bananarep.gui.components.BananaButton;
+import bananarep.gui.dialog.DialogUtils;
 
 import java.util.List;
 
@@ -61,12 +62,12 @@ public class CardDialogController {
     public void show() {
         overlayPane = buildOverlay();
         overlayHost.getChildren().add(overlayPane);
-        animateIn(overlayPane);
+        DialogUtils.animateIn(overlayPane);
     }
 
     public void hide() {
         if (overlayPane != null) {
-            animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            DialogUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
         }
     }
 
@@ -103,22 +104,8 @@ public class CardDialogController {
 
     // Header
     private HBox buildHeader() {
-        HBox header = new HBox(12);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(18, 24, 14, 24));
-        header.setStyle("-fx-background-color: " + BananaTheme.HEADER_BG_HEX + ";");
-
-        Node icon = loadIcon("/assets/dialog/CardIcon.png", 42);
-
-        javafx.scene.text.Text title = new javafx.scene.text.Text("Experiment Cards");
-        title.setFont(FontLoader.pixel(28));
-        title.setFill(Color.web(BananaTheme.GOLD_HEX));
-        title.setStyle(
-                "-fx-stroke: #A07810;" +
-                        "-fx-stroke-width: 0.8px;");
-
-        header.getChildren().addAll(icon, title);
-        return header;
+        Node icon = DialogUtils.loadIcon(getClass(), "/assets/dialog/CardIcon.png", 42);
+        return DialogUtils.buildHeader(icon, "Experiment Cards", 28);
     }
 
     // Card Scroll Area
@@ -398,16 +385,6 @@ public class CardDialogController {
                 shadow;
     }
 
-    private String darken(String hex) {
-        return switch (hex) {
-            case "#EDE8FF" -> "#D8D0F5";
-            case "#FFF8DC" -> "#F0E8B0";
-            case "#F5E8D8" -> "#E0CEBC";
-            case "#E8F0F8" -> "#CCDAEE";
-            default -> "#E0D8CC";
-        };
-    }
-
     private String getCardBgColor(ExperimentCard card) {
         if (card instanceof KnightCard)
             return "#EDE8FF";
@@ -420,21 +397,10 @@ public class CardDialogController {
         return "#F5F0E8";
     }
 
-    private String buildCardImageBg(ExperimentCard card) {
-        String color = getCardBgColor(card);
-        return "-fx-background-color: " + color + "; -fx-background-radius: 10 10 0 0;";
-    }
-
     private String getCardBadge(ExperimentCard card, boolean playable) {
         if (card instanceof VictoryPointCard)
             return "PASIF";
         return playable ? "PLAYABLE" : "TIDAK BISA DIMAINKAN";
-    }
-
-    // Image helper
-    private Node loadCardImage(ExperimentCard card, double size) {
-        String path = getCardImagePath(card);
-        return loadIcon(path, size);
     }
 
     private String getCardImagePath(ExperimentCard card) {
@@ -449,46 +415,4 @@ public class CardDialogController {
         return "/assets/dialog/CardIcon.png";
     }
 
-    private Node loadIcon(String path, double size) {
-        try {
-            var stream = getClass().getResourceAsStream(path);
-            if (stream != null) {
-                ImageView iv = new ImageView(new Image(stream));
-                iv.setFitWidth(size);
-                iv.setFitHeight(size);
-                iv.setPreserveRatio(true);
-                return iv;
-            }
-        } catch (Exception ignored) {
-        }
-        Label fallback = new Label("🃏");
-        fallback.setStyle("-fx-font-size: " + size * 0.8 + ";");
-        return fallback;
-    }
-
-    private void animateIn(StackPane overlay) {
-        overlay.setOpacity(0);
-        FadeTransition ft = new FadeTransition(Duration.millis(180), overlay);
-        ft.setToValue(1);
-        ft.play();
-
-        VBox dialog = (VBox) overlay.getChildren().get(0);
-        dialog.setScaleX(0.92);
-        dialog.setScaleY(0.92);
-        ScaleTransition st = new ScaleTransition(Duration.millis(200), dialog);
-        st.setToX(1);
-        st.setToY(1);
-        st.setInterpolator(Interpolator.SPLINE(0.34, 1.0, 0.64, 1.0));
-        st.play();
-    }
-
-    private void animateOut(StackPane overlay, Runnable after) {
-        FadeTransition ft = new FadeTransition(Duration.millis(140), overlay);
-        ft.setToValue(0);
-        ft.setOnFinished(e -> {
-            if (after != null)
-                after.run();
-        });
-        ft.play();
-    }
 }

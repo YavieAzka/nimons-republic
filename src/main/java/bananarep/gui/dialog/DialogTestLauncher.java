@@ -25,6 +25,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import bananarep.gui.dialog.DialogUtils;
 
 import java.util.List;
 import java.util.Map;

@@ -9,6 +9,8 @@ public interface Player {
     String getName();
 
     PlayerColor getColor();
+    
+    PlayerColor getPlayerColor();
 
     // Hitung bangunan
     int getRoadCount();
@@ -58,6 +60,10 @@ public interface Player {
 
     // VP
     int getBuildingVP();
+    
+    int getWatchtowerVP();
+    
+    int getLaboratoryVP();
 
     int getSecretVictoryPoints();
 

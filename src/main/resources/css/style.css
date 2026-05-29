@@ -67,9 +67,75 @@
     -fx-background-radius: 12;
 }
 
-/* ── Lobby / dialog card ── */
-.card-panel {
-    -fx-background-color: rgba(255, 255, 255, 0.95);
-    -fx-background-radius: 16;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 24, 0, 0, 8);
+/* ── Lobby Screen ── */
+.lobby-root {
+    -fx-background-color: linear-gradient(to bottom, #1a2744, #2c3e50);
+}
+
+.lobby-panel {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-padding: 30;
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 217, 102, 0.3);
+    -fx-border-width: 2;
+    -fx-min-width: 450;
+}
+
+.panel-title {
+    -fx-text-fill: #FFD966;
+    -fx-font-family: "Pixelify Sans";
+    -fx-font-size: 28px;
+    -fx-padding: 0 0 20 0;
+}
+
+.field-label {
+    -fx-text-fill: rgba(255, 255, 255, 0.8);
+    -fx-font-family: "Pixelify Sans";
+    -fx-font-size: 14px;
+}
+
+.lobby-combo, .color-combo {
+    -fx-background-color: #FDF6E3;
+    -fx-border-color: #C8A83A;
+    -fx-border-width: 2;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-pref-width: 200;
+}
+
+.name-field {
+    -fx-background-color: #FDF6E3;
+    -fx-border-color: #C8A83A;
+    -fx-border-width: 2;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-pref-width: 250;
+    -fx-font-family: "Pixelify Sans";
+}
+
+.start-button {
+    -fx-background-color: #FFD966;
+    -fx-text-fill: #5A3C00;
+    -fx-font-family: "Pixelify Sans";
+    -fx-font-size: 20px;
+    -fx-padding: 15 40;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+
+.start-button:hover {
+    -fx-background-color: #F0C840;
+}
+
+.lobby-back-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: rgba(255, 255, 255, 0.6);
+    -fx-border-color: rgba(255, 255, 255, 0.3);
+    -fx-border-radius: 5;
+    -fx-cursor: hand;
+}
+
+.lobby-back-button:hover {
+    -fx-text-fill: white;
+    -fx-border-color: white;
 }

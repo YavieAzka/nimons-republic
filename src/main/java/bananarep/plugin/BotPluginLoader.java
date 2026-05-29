@@ -23,6 +23,7 @@ public class BotPluginLoader extends PluginLoader {
      * @return PlayerStrategy yang berhasil diload — diserahkan ke BotPlayer
      * @throws PluginLoadException jika kelas tidak mengimplementasikan PlayerStrategy
      */
+    @SuppressWarnings("unchecked")
     @Override
     public PlayerStrategy load(String jarPath, String className) throws PluginLoadException {
         Object instance = loadClass(jarPath, className);

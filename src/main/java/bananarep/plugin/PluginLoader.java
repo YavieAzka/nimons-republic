@@ -63,11 +63,5 @@ public abstract class PluginLoader {
      * @param jarPath   path ke file .jar
      * @param className nama kelas yang diload
      */
-    public abstract Object load(String jarPath, String className) throws PluginLoadException;
-
-    /** Exception khusus plugin agar mudah ditangkap caller. */
-    public static class PluginLoadException extends Exception {
-        public PluginLoadException(String message) { super(message); }
-        public PluginLoadException(String message, Throwable cause) { super(message, cause); }
-    }
+    public abstract <T> T load(String jarPath, String className) throws PluginLoadException;
 }

@@ -19,11 +19,16 @@ import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.StrokeType;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 /**
@@ -76,34 +81,39 @@ public class MainMenuScreen extends AnimatedScreen {
     // ── UI Panel ─────────────────────────────────────────────────────────────
 
     private VBox buildUIPanel() {
-        VBox panel = new VBox(14);
-        panel.setAlignment(Pos.CENTER);
-        panel.setPadding(new Insets(0, 0, 80, 0));
-        // Penting: jangan set prefSize agar panel tetap di tengah apapun ukuran layar
+        VBox panel = new VBox(30);
+        panel.setAlignment(Pos.TOP_CENTER);
+        panel.setPadding(new Insets(50, 0, 0, 0)); 
         panel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         panel.setPickOnBounds(false);
 
         HBox titleRow  = buildTitleRow();
         Label subtitle = buildSubtitle();
+        VBox titleGroup = new VBox(2, titleRow, subtitle);
+        titleGroup.setAlignment(Pos.CENTER);
 
-        BananaButton newGame  = new BananaButton("New Game");
-        BananaButton loadGame = new BananaButton("Load Game");
-        BananaButton exit     = new BananaButton("Exit");
+        BananaButton newGame  = new BananaButton("NEW GAME", 480, 110, 20, 4);
+        BananaButton loadGame = new BananaButton("LOAD GAME", 480, 110, 20, 4);
+        BananaButton exit     = new BananaButton("EXIT", 480, 110, 20, 4);
+
+        newGame.setFontSize(32);
+        loadGame.setFontSize(32);
+        exit.setFontSize(32);
 
         controller.bindNewGame(newGame);
         controller.bindLoadGame(loadGame);
         controller.bindExit(exit);
 
-        VBox buttons = new VBox(12, newGame, loadGame, exit);
+        VBox buttons = new VBox(20, newGame, loadGame, exit);
         buttons.setAlignment(Pos.CENTER);
+        VBox.setMargin(buttons, new Insets(60, 0, 0, 0));
 
         slideIn(newGame,  300);
         slideIn(loadGame, 450);
         slideIn(exit,     600);
 
-        panel.getChildren().addAll(titleRow, subtitle, buttons);
+        panel.getChildren().addAll(titleGroup, buttons);
 
-        // Title drop-in animation
         panel.setOpacity(0);
         FadeTransition ft = new FadeTransition(Duration.millis(600), panel);
         ft.setFromValue(0); ft.setToValue(1); ft.play();
@@ -118,35 +128,36 @@ public class MainMenuScreen extends AnimatedScreen {
     private HBox buildTitleRow() {
         Image bananaImg = null;
         try {
-            var stream = getClass().getResourceAsStream("/assets/icons/resources/Banana.png");
+            var stream = getClass().getResourceAsStream("/assets/icons/others/BananaTitle.png");
             if (stream != null) bananaImg = new Image(stream);
         } catch (Exception ignored) {}
 
         javafx.scene.Node bananaL, bananaR;
         if (bananaImg != null) {
             ImageView ivL = new ImageView(bananaImg);
-            ivL.setFitWidth(44); ivL.setFitHeight(44);
+            ivL.setFitWidth(110); ivL.setFitHeight(110); 
             ivL.setScaleX(-1);
             bananaL = ivL;
             ImageView ivR = new ImageView(bananaImg);
-            ivR.setFitWidth(44); ivR.setFitHeight(44);
+            ivR.setFitWidth(110); ivR.setFitHeight(110); 
             bananaR = ivR;
         } else {
-            bananaL = emoji("🍌", 38);
-            bananaR = emoji("🍌", 38);
+            bananaL = emoji("🍌", 80);
+            bananaR = emoji("🍌", 80);
         }
 
         wiggle(bananaL, 0);
         wiggle(bananaR, 400);
 
-        Label title = new Label("BANANA REPUBLIC");
-        title.setFont(FontLoader.pixel(BananaTheme.FONT_TITLE));
-        title.setStyle(
-            "-fx-text-fill: #FFD966;" +
-            "-fx-effect: dropshadow(three-pass-box, #8B6914, 4, 0, 3, 3);"
-        );
+        Text title = new Text("BANANA REPUBLIC");
+        title.setFont(FontLoader.pixelBold(90));
+        title.setFill(Color.web("#FFD966"));
+        title.setStroke(Color.web("#D4A017"));
+        title.setStrokeWidth(4);
+        title.setStrokeType(StrokeType.OUTSIDE);
+        title.setEffect(new DropShadow(BlurType.THREE_PASS_BOX, Color.web("#8B6914"), 6, 0, 4, 4));
 
-        HBox row = new HBox(18, bananaL, title, bananaR);
+        HBox row = new HBox(25, bananaL, title, bananaR);
         row.setAlignment(Pos.CENTER);
         return row;
     }

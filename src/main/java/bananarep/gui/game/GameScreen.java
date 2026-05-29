@@ -148,38 +148,52 @@ public class GameScreen extends AnimatedScreen {
         // Fix: board tidak pernah muncul karena initBoard diset di constructor body
         // setelah super() dipanggil, tapi buildUI() sudah berjalan di super()
         Platform.runLater(() -> {
-            List<Player> playersToUse = initPlayers != null ? initPlayers : new ArrayList<>();
-            Board boardToUse = initBoard != null
-                ? initBoard
-                : new StandardMapGenerator().generateBoard();
-            setBoard(playersToUse, boardToUse);
+            if (facade.getTurnManager() == null) {
+                List<Player> playersToUse = initPlayers != null ? initPlayers : new ArrayList<>();
+                Board boardToUse = initBoard != null
+                    ? initBoard
+                    : new StandardMapGenerator().generateBoard();
+                setBoard(playersToUse, boardToUse);
 
-            // ── TAMBAHKAN KODE INI UNTUK INISIALISASI BACKEND PERMAINAN ──
-            bananarep.context.TurnContext turnContext = new bananarep.context.TurnContext(playersToUse);
-            DiceService diceService = new DiceService();
-            TimerService timerService = new TimerService(); // Menggunakan TimerService milik Orang 2
+                // ── TAMBAHKAN KODE INI UNTUK INISIALISASI BACKEND PERMAINAN ──
+                bananarep.context.TurnContext turnContext = new bananarep.context.TurnContext(playersToUse);
+                DiceService diceService = new DiceService();
+                TimerService timerService = new TimerService(); // Menggunakan TimerService milik Orang 2
 
-            // Instansiasi Context pendukung milik Orang 1 yang dibutuhkan ProductionManager
-            bananarep.context.EconomyContext economyContext = new bananarep.context.EconomyContext();
-            bananarep.context.PlayerContext playerContext = new bananarep.context.PlayerContext(playersToUse);
+                // Instansiasi Context pendukung milik Orang 1 yang dibutuhkan ProductionManager
+                bananarep.context.EconomyContext economyContext = new bananarep.context.EconomyContext();
+                bananarep.context.PlayerContext playerContext = new bananarep.context.PlayerContext(playersToUse);
 
-            // Buat instance manager Anda
-            TurnManager turnManager = new TurnManager(turnContext, diceService, timerService);
-            ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext);
+                // Buat instance manager Anda
+                TurnManager turnManager = new TurnManager(turnContext, diceService, timerService);
+                ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext);
 
-            // Sambungkan ke Facade utama
-            facade.init(turnManager, prodManager, diceService, boardToUse);
+                // Sambungkan ke Facade utama
+                facade.init(turnManager, prodManager, diceService, boardToUse);
 
-            // ── MEMULAI ALUR GILIRAN PERMAINAN ──
-            // Pilihan untuk Testing/Demo: 
-            // Jika ingin langsung menguji lemparan dadu & pertambahan resource (melewati fase setup):
-            // turnManager.startNormalPlay();
-            
-            // Jika ingin menjalankan alur resmi dari fase peletakan bangunan awal:
-            turnManager.startGame();
+                // ── MEMULAI ALUR GILIRAN PERMAINAN ──
+                // Pilihan untuk Testing/Demo: 
+                // Jika ingin langsung menguji lemparan dadu & pertambahan resource (melewati fase setup):
+                // turnManager.startNormalPlay();
+                
+                // Jika ingin menjalankan alur resmi dari fase peletakan bangunan awal:
+                turnManager.startGame();
 
-            // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
-            bus.publish(new GameEvent(EventType.TURN_STARTED, turnManager.getCurrentPlayer().getName()));
+                // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
+                bus.publish(new GameEvent(EventType.TURN_STARTED, turnManager.getCurrentPlayer().getName()));
+            } else {
+                // Game loaded! Reuse the existing board and players from facade.
+                this.board = facade.getBoard();
+                this.players = facade.getAllPlayers();
+                setBoard(this.players, this.board);
+
+                // Update bottom resource bar and right player list
+                bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+                rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
+
+                // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
+                bus.publish(new GameEvent(EventType.TURN_STARTED, facade.getTurnManager().getCurrentPlayer().getName()));
+            }
         });
 
         bottomBar.updateButtonStates(false);

@@ -46,6 +46,10 @@ public class GameBoardRenderer {
     // ── Assets ─────────────────────────────────────────────
     private final Map<TerrainType, Image> terrainImages = new EnumMap<>(TerrainType.class);
     private final Map<String, Image>      minionImages  = new java.util.HashMap<>();
+    private final Map<String, Image>      watchtowerImages = new java.util.HashMap<>();
+    private int hoveredIntersectionId = -1;
+    private int hoveredPathId         = -1;
+    
 
     // ── Warna pemain ───────────────────────────────────────
     private static final Map<String, Color> PLAYER_COLORS = new java.util.LinkedHashMap<>();
@@ -55,6 +59,8 @@ public class GameBoardRenderer {
         PLAYER_COLORS.put("GREEN",  BananaTheme.PLAYER_GREEN);
         PLAYER_COLORS.put("YELLOW", BananaTheme.PLAYER_YELLOW);
     }
+
+    private final Map<Integer, double[]> intersectionCoords = new java.util.HashMap<>();
 
     // ================================================================
     // Constructor
@@ -112,6 +118,111 @@ public class GameBoardRenderer {
     // Koordinat — dipakai GameScreen untuk klik handling
     // ================================================================
 
+    private void calculateIntersectionPixels() {
+        intersectionCoords.clear();
+        if (board == null) return;
+
+        // 1. Kumpulkan semua titik sudut geometri unik dari seluruh HexTile
+        List<double[]> allPoints = new java.util.ArrayList<>();
+        for (HexTile tile : board.getAllTiles()) {
+            double[] center = tileToPixel(tile);
+            for (int i = 0; i < 6; i++) {
+                double angle = Math.toRadians(30 + 60 * i);
+                double px = center[0] + hexSize * Math.cos(angle);
+                double py = center[1] + hexSize * Math.sin(angle);
+                
+                boolean exists = false;
+                for (double[] pt : allPoints) {
+                    if (Math.hypot(pt[0] - px, pt[1] - py) < 5.0) {
+                        exists = true; break;
+                    }
+                }
+                if (!exists) allPoints.add(new double[]{px, py});
+            }
+        }
+
+        // 2. Petakan setiap Intersection ke titik geometri tersebut berdasarkan jarak (Cascading dari dalam ke luar)
+        List<Intersection> unassigned = new java.util.ArrayList<>(board.getAllIntersections());
+        
+        // Tahap A: Assign titik di area dalam (menempel pada >= 3 tile) yang posisinya mutlak
+        for (Intersection i : new java.util.ArrayList<>(unassigned)) {
+            List<HexTile> myTiles = board.getTilesOfIntersection(i);
+            if (myTiles.size() >= 3) {
+                double[] bestPt = null;
+                for (double[] pt : allPoints) {
+                    if (isPointValidForTiles(pt, myTiles)) {
+                        bestPt = pt; break;
+                    }
+                }
+                if (bestPt != null) {
+                    intersectionCoords.put(i.getId(), bestPt);
+                    unassigned.remove(i);
+                    allPoints.remove(bestPt);
+                }
+            }
+        }
+        
+        // Tahap B: Assign titik tepi dengan memastikan jaraknya 1 rusuk (hexSize) dari tetangga yang sudah pasti
+        boolean changed = true;
+        while (changed && !unassigned.isEmpty()) {
+            changed = false;
+            for (Intersection i : new java.util.ArrayList<>(unassigned)) {
+                List<HexTile> myTiles = board.getTilesOfIntersection(i);
+                
+                // Cari tetangga graph yang posisinya sudah dikunci
+                double[] knownNeighborPixel = null;
+                for (Path p : board.getPathsFromIntersection(i)) {
+                    for (Intersection adj : board.getIntersectionsOfPath(p)) {
+                        if (adj.getId() != i.getId() && intersectionCoords.containsKey(adj.getId())) {
+                            knownNeighborPixel = intersectionCoords.get(adj.getId());
+                            break;
+                        }
+                    }
+                    if (knownNeighborPixel != null) break;
+                }
+                
+                if (knownNeighborPixel != null) {
+                    double[] bestPt = null;
+                    for (double[] pt : allPoints) {
+                        if (isPointValidForTiles(pt, myTiles)) {
+                            double distToNeighbor = Math.hypot(pt[0] - knownNeighborPixel[0], pt[1] - knownNeighborPixel[1]);
+                            if (Math.abs(distToNeighbor - hexSize) < 5.0) {
+                                bestPt = pt; break;
+                            }
+                        }
+                    }
+                    if (bestPt != null) {
+                        intersectionCoords.put(i.getId(), bestPt);
+                        unassigned.remove(i);
+                        allPoints.remove(bestPt);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        
+        // Tahap C: Fallback keamanan untuk intersection terisolasi
+        for (Intersection i : unassigned) {
+            for (double[] pt : allPoints) {
+                if (isPointValidForTiles(pt, board.getTilesOfIntersection(i))) {
+                    intersectionCoords.put(i.getId(), pt);
+                    allPoints.remove(pt);
+                    break;
+                }
+            }
+        }
+    }
+    
+    private boolean isPointValidForTiles(double[] pt, List<HexTile> tiles) {
+        for (HexTile t : tiles) {
+            double[] tc = tileToPixel(t);
+            double dist = Math.hypot(tc[0] - pt[0], tc[1] - pt[1]);
+            // Sudut yang benar pasti berjarak tepat 1 hexSize dari titik tengah tiap tile
+            if (Math.abs(dist - hexSize) > 5.0) return false;
+        }
+        return true;
+    }
+
     public double[] tileToPixel(HexTile tile) {
         int[] cube = board.getCubeCoordinates(tile);
         if (cube == null) return new double[]{boardOriginX, boardOriginY};
@@ -121,11 +232,7 @@ public class GameBoardRenderer {
     }
 
     public double[] intersectionToPixel(Intersection intersection) {
-        List<HexTile> tiles = board.getTilesOfIntersection(intersection);
-        if (tiles.isEmpty()) return new double[]{boardOriginX, boardOriginY};
-        double sx = 0, sy = 0;
-        for (HexTile t : tiles) { double[] p = tileToPixel(t); sx += p[0]; sy += p[1]; }
-        return new double[]{sx / tiles.size(), sy / tiles.size()};
+        return intersectionCoords.getOrDefault(intersection.getId(), new double[]{boardOriginX, boardOriginY});
     }
 
     public double[] pathMidpointPixel(Path path) {
@@ -157,6 +264,9 @@ public class GameBoardRenderer {
         );
         boardOriginX = w / 2.0;
         boardOriginY = h / 2.0;
+        
+        // Panggil algoritma pemetaan setelah ukuran berubah
+        calculateIntersectionPixels();
     }
 
     // ================================================================
@@ -228,36 +338,66 @@ public class GameBoardRenderer {
         List<Intersection> ends = board.getIntersectionsOfPath(path);
         if (ends.size() < 2) return;
         double[] a = intersectionToPixel(ends.get(0)), b = intersectionToPixel(ends.get(1));
+        
+        // Cek apakah path kosong ini sedang di-hover
+        boolean isHovered = (path.getId() == hoveredPathId);
+
         if (path.isEmpty()) {
-            gc.setStroke(Color.rgb(255, 255, 255, 0.15));
-            gc.setLineWidth(1.5);
+            if (isHovered) {
+                // HIGHLIGHT: Gambar garis putih terang dan tebal untuk menunjukkan jalur valid
+                gc.setStroke(Color.rgb(255, 255, 255, 0.6));
+                gc.setLineWidth(Math.max(4.5, hexSize * 0.09));
+            } else {
+                // Jalur kosong normal: Garis tipis samar
+                gc.setStroke(Color.rgb(255, 255, 255, 0.15));
+                gc.setLineWidth(1.5);
+            }
+            gc.strokeLine(a[0], a[1], b[0], b[1]);
         } else {
+            // Jalur yang sudah terisi pipa milik pemain
             Color col = playerColor(path.getRoad().getOwner());
             gc.setStroke(Color.rgb(0, 0, 0, 0.3));
             gc.setLineWidth(Math.max(5.0, hexSize * 0.11) + 2);
             gc.strokeLine(a[0], a[1], b[0], b[1]);
             gc.setStroke(col);
             gc.setLineWidth(Math.max(5.0, hexSize * 0.11));
+            gc.strokeLine(a[0], a[1], b[0], b[1]);
         }
-        gc.strokeLine(a[0], a[1], b[0], b[1]);
     }
 
     private void renderIntersection(GraphicsContext gc, Intersection intersection) {
         double[] px = intersectionToPixel(intersection);
         double cx = px[0], cy = px[1];
+        
+        // Cek apakah intersection ini sedang disorot mouse
+        boolean isHovered = (intersection.getId() == hoveredIntersectionId);
+
         if (intersection.isEmpty()) {
-            gc.setFill(Color.rgb(255, 255, 255, 0.25));
-            double r = hexSize * 0.08;
-            gc.fillOval(cx - r, cy - r, r * 2, r * 2);
+            if (isHovered) {
+                // Efek Hover: Lingkaran lebih besar, terang, dan memiliki border putih
+                gc.setFill(Color.rgb(255, 255, 255, 0.7)); 
+                double r = hexSize * 0.15;
+                gc.fillOval(cx - r, cy - r, r * 2, r * 2);
+                gc.setStroke(Color.WHITE);
+                gc.setLineWidth(2.0);
+                gc.strokeOval(cx - r, cy - r, r * 2, r * 2);
+            } else {
+                // Normal: Lingkaran kecil transparan
+                gc.setFill(Color.rgb(255, 255, 255, 0.25));
+                double r = hexSize * 0.08;
+                gc.fillOval(cx - r, cy - r, r * 2, r * 2);
+            }
         } else {
             var building = intersection.getBuilding();
             Color col = playerColor(building.getOwner());
             boolean isLab = building.getVictoryPoints() >= 2;
             double r = hexSize * (isLab ? 0.20 : 0.15);
-            gc.setFill(Color.rgb(0, 0, 0, 0.3));
-            if (isLab) gc.fillRoundRect(cx-r+2, cy-r+2, r*2, r*2, 4, 4);
-            else gc.fillOval(cx-r+2, cy-r+2, r*2, r*2);
+            
             if (isLab) {
+                // TODO: Jika Anda punya gambar Lab nanti, ganti blok ini.
+                // Sementara tetap gunakan gambar kotak default untuk Lab.
+                gc.setFill(Color.rgb(0, 0, 0, 0.3));
+                gc.fillRoundRect(cx-r+2, cy-r+2, r*2, r*2, 4, 4);
                 gc.setFill(col); gc.fillRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
                 gc.setStroke(Color.WHITE); gc.setLineWidth(2.0);
                 gc.strokeRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
@@ -266,9 +406,25 @@ public class GameBoardRenderer {
                 gc.setTextAlign(TextAlignment.CENTER); gc.setTextBaseline(VPos.CENTER);
                 gc.fillText("L", cx, cy);
             } else {
-                gc.setFill(col); gc.fillOval(cx-r, cy-r, r*2, r*2);
-                gc.setStroke(Color.WHITE); gc.setLineWidth(2.0);
-                gc.strokeOval(cx-r, cy-r, r*2, r*2);
+                // GUNAKAN ASET GAMBAR UNTUK WATCHTOWER
+                String pColor = building.getOwner().getColor().name();
+                Image img = watchtowerImages.get(pColor);
+                
+                if (img != null) {
+                    double size = hexSize * 0.55; // Sesuaikan skala besar gambar
+                    // Gambar bayangan kecil di bawah bangunan (opsional, agar pop-up)
+                    gc.setFill(Color.rgb(0,0,0,0.3));
+                    gc.fillOval(cx - size*0.4, cy + size*0.2, size*0.8, size*0.3);
+                    // Gambar bangunan
+                    gc.drawImage(img, cx - size/2, cy - size/2, size, size);
+                } else {
+                    // Fallback jika gambar gagal dimuat
+                    gc.setFill(Color.rgb(0, 0, 0, 0.3));
+                    gc.fillOval(cx-r+2, cy-r+2, r*2, r*2);
+                    gc.setFill(col); gc.fillOval(cx-r, cy-r, r*2, r*2);
+                    gc.setStroke(Color.WHITE); gc.setLineWidth(2.0);
+                    gc.strokeOval(cx-r, cy-r, r*2, r*2);
+                }
             }
         }
     }
@@ -320,7 +476,29 @@ public class GameBoardRenderer {
                 if (s != null) minionImages.put(color, new Image(s));
             } catch (Exception ignored) {}
         });
+
+        Map<String, String> towerPaths = Map.of(
+            "RED",    "/assets/buildings/watchtower/RedWatchtower.png",
+            "BLUE",   "/assets/buildings/watchtower/BlueWatchtower.png",
+            "GREEN",  "/assets/buildings/watchtower/GreenWatchtower.png",
+            "YELLOW", "/assets/buildings/watchtower/YellowWatchtower.png"
+        );
+        towerPaths.forEach((color, path) -> {
+            try {
+                var s = GameBoardRenderer.class.getResourceAsStream(path);
+                if (s != null) watchtowerImages.put(color, new Image(s));
+            } catch (Exception ignored) {
+                System.out.println("Gagal memuat: " + path);
+            }
+        });
     }
 
     public Map<String, Image> getMinionImages() { return minionImages; }
+
+    public int getHoveredIntersectionId() { return hoveredIntersectionId; }
+    
+    public void setHoveredIntersectionId(int id) { this.hoveredIntersectionId = id; }
+
+    public int getHoveredPathId() { return hoveredPathId; }
+    public void setHoveredPathId(int id) { this.hoveredPathId = id; }
 }

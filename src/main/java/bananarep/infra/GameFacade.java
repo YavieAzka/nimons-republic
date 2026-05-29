@@ -2,11 +2,17 @@ package bananarep.infra;
 
 import bananarep.infra.GameEvent.EventType;
 import bananarep.interfaces.Player;
+import bananarep.manager.ProductionManager;
+import bananarep.manager.TurnManager;
 
 public final class GameFacade {
 
     private static volatile GameFacade instance;
     private GameFacade() {}
+    private TurnManager turnManager;
+    private ProductionManager productionManager;
+    private DiceService diceService;
+    private bananarep.model.board.Board board;
 
     public static GameFacade getInstance() {
         if (instance == null) {
@@ -30,24 +36,44 @@ public final class GameFacade {
 
     private final GameEventBus bus = GameEventBus.getInstance();
 
-    public void init(/* inject Manager setelah dibuat */) {
-        // TODO: assign semua manager
+    public void init(TurnManager turnManager, ProductionManager productionManager, 
+                     bananarep.infra.DiceService diceService, bananarep.model.board.Board board) {
+        this.turnManager = turnManager;
+        this.productionManager = productionManager;
+        this.diceService = diceService;
+        this.board = board;
+
+        this.turnManager.setOnProduction(() -> {
+            int diceTotal = this.turnManager.getLastDiceTotal();
+            this.productionManager.produce(diceTotal);
+        });
+
+        // Tangkap event pemberian resource awal dari putaran kedua Setup
+        bus.subscribe(EventType.RESOURCE_PRODUCED, e -> {
+            if (e.getPayload() instanceof String payload && payload.startsWith("initial:")) {
+                String interId = payload.split(":")[1];
+                try {
+                    Player p = turnManager.getCurrentPlayer();
+                    this.productionManager.giveInitialResources(p, Integer.parseInt(interId));
+                } catch (Exception ex) {
+                    System.err.println("Gagal memberikan resource awal: " + ex.getMessage());
+                }
+            }
+        });
     }
 
+    
 
     public void rollDice(Player player, int die1, int die2) {
-        int d1 = (die1 < 1 || die1 > 6) ? randomDie() : die1;
-        int d2 = (die2 < 1 || die2 > 6) ? randomDie() : die2;
-        int total = d1 + d2;
-        // TODO: validasi giliran (turnManager)
-        // TODO: jika bukan 7 → productionManager.produce(total)
-        // TODO: jika 7       → activateRobber(player); timerService.start()
-        if (total == 7) {
-            bus.publish(new GameEvent(EventType.DICE_SEVEN_ROLLED, player.getName(), total));
-            activateRobber(player);
-        } else {
-            bus.publish(new GameEvent(EventType.DICE_ROLLED, player.getName(), total));
+        if (turnManager == null) return;
+
+        // Jika ada nilai dadu manual dari UI pengujian, set ke DiceService terlebih dahulu
+        if (die1 >= 1 && die1 <= 6 && die2 >= 1 && die2 <= 6) {
+            diceService.setManualRoll(die1, die2);
         }
+
+        // Panggil logika lempar dadu utama Anda
+        turnManager.rollDice();
     }
 
     public void activateRobber(Player player) {
@@ -76,18 +102,52 @@ public final class GameFacade {
 
 
     public void buildRoad(Player player, String pathId) {
-        // TODO: validasi resource (1 WOOD + 1 BRICK) via productionManager
-        // TODO: buildManager.placeRoad(player, pathId)
-        // TODO: scoreManager.checkLongestRoad()
-        bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
+        if (turnManager != null && turnManager.isSetupPhase()) {
+            bananarep.model.board.Path path = board.getAllPaths().stream()
+                .filter(p -> String.valueOf(p.getId()).equals(pathId))
+                .findFirst().orElse(null);
+
+            if (path != null && path.isEmpty()) {
+                
+                // ── VALIDASI KONEKTIVITAS POS PANTAU ──
+                String pendingNodeId = turnManager.getPendingSetupIntersectionId();
+                if (pendingNodeId != null) {
+                    // Cek apakah jalur ini bersentuhan dengan Pos Pantau yang baru diletakkan
+                    boolean isConnected = board.getIntersectionsOfPath(path).stream()
+                            .anyMatch(i -> String.valueOf(i.getId()).equals(pendingNodeId));
+                            
+                    if (!isConnected) {
+                        System.out.println("[Validasi] Pipa harus terhubung ke Pos Pantau yang baru dibangun!");
+                        return; // Tolak aksi klik ini
+                    }
+                }
+                // ──────────────────────────────────────
+                
+                path.setRoad(new bananarep.model.player.Road(player, path.getId()));
+                turnManager.handleSetupBuildRoad(pathId);
+            }
+        } else {
+             // TODO: Nanti ini akan dilempar ke BuildManager milik Orang 3
+        }
     }
 
     public void buildSettlement(Player player, String intersectionId) {
-        // TODO: validasi resource (1 WOOD + 1 BRICK + 1 BANANA + 1 WHEAT)
-        // TODO: buildManager.placeSettlement(player, intersectionId)
-        // TODO: scoreManager.addVP(player, 1)
-        bus.publish(new GameEvent(EventType.SETTLEMENT_BUILT, player.getName(), intersectionId));
+        if (turnManager != null && turnManager.isSetupPhase()) {
+            // Cari persimpangan yang diklik
+            bananarep.model.board.Intersection inter = board.getAllIntersections().stream()
+                .filter(i -> String.valueOf(i.getId()).equals(intersectionId))
+                .findFirst().orElse(null);
+
+            // Jika valid dan masih kosong, bangun Pos Pantau!
+            if (inter != null && inter.getBuilding() == null) {
+                inter.setBuilding(new bananarep.model.player.Watchtower(player, inter.getId()));
+                turnManager.handleSetupBuildSettlement(intersectionId);
+            }
+        } else {
+            // TODO: Nanti ini akan dilempar ke BuildManager milik Orang 3
+        }
     }
+
 
     public void buildCity(Player player, String intersectionId) {
         // TODO: validasi resource (3 ORE + 2 WHEAT)
@@ -149,10 +209,9 @@ public final class GameFacade {
 
 
     public void endTurn(Player player) {
-        // TODO: timerService.stop()
-        // TODO: scoreManager.checkWin(player)
-        // TODO: turnManager.nextTurn()
-        bus.publish(new GameEvent(EventType.TURN_ENDED, player.getName(), null));
+        if (turnManager != null) {
+            turnManager.endTurn();
+        }
     }
 
 
@@ -185,7 +244,14 @@ public final class GameFacade {
     }
 
     public bananarep.interfaces.Player getCurrentPlayer() {
-        // TODO: return turnManager.getCurrentPlayer() setelah TurnManager diinject
-        return null;
+        return turnManager != null ? turnManager.getCurrentPlayer() : null;
+    }
+
+    public boolean isSetupPhase() {
+        return turnManager != null && turnManager.isSetupPhase();
+    }
+
+    public String getPendingSetupIntersectionId() {
+        return turnManager != null ? turnManager.getPendingSetupIntersectionId() : null;
     }
 }

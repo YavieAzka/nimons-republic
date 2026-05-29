@@ -154,13 +154,13 @@
 }
 
 .roll-button {
-  -fx-background-color: #2e6b9e;
-  -fx-text-fill: white;
-  -fx-border-color: #1a4f78;
+  -fx-background-color: #f7f3c8;
+  -fx-text-fill: black;
+  -fx-border-color: #e4b612;
 }
 
 .roll-button:hover {
-  -fx-background-color: #1a5a8a;
+  -fx-background-color: #b8983a;
 }
 
 .end-turn-button {

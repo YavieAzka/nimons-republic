@@ -160,13 +160,14 @@ public class GameBottomBar {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_RIGHT);
 
-        rollDiceButton        = actionBtn("🎲", "ROLL",     BananaTheme.GOLD_HEX, TEXT_DARK, true);
-        tradeButton           = actionBtn("🔄", "TRADE",    PANEL_BG,             TEXT_DARK, false);
-        buildRoadButton       = actionBtn("🛣", "ROAD",     PANEL_BG,             TEXT_DARK, false);
-        buildWatchtowerButton = actionBtn("🏠", "WATCH",    PANEL_BG,             TEXT_DARK, false);
-        upgradeLabButton      = actionBtn("🏛", "LAB",      PANEL_BG,             TEXT_DARK, false);
-        buyCardButton         = actionBtn("🃏", "CARD",     PANEL_BG,             TEXT_DARK, false);
-        endTurnButton         = actionBtn("▶", "END TURN", "#2E7D32",            "white",   false);
+        // Alih-alih mengirim warna HEX, kita kirimkan nama class spesifiknya
+        rollDiceButton        = actionBtn("🎲", "ROLL",     "roll-button", true);
+        tradeButton           = actionBtn("🔄", "TRADE",    "trade-button", false);
+        buildRoadButton       = actionBtn("🛣", "ROAD",     "road-button", false);
+        buildWatchtowerButton = actionBtn("🏠", "WATCH",    "watch-button", false);
+        upgradeLabButton      = actionBtn("🏛", "LAB",      "lab-button", false);
+        buyCardButton         = actionBtn("🃏", "CARD",     "card-button", false);
+        endTurnButton         = actionBtn("▶", "END TURN", "end-turn-button", false);
 
         box.getChildren().addAll(
             rollDiceButton, tradeButton, buildRoadButton,
@@ -176,20 +177,15 @@ public class GameBottomBar {
         return box;
     }
 
-    private Button actionBtn(String icon, String text, String bg, String fg, boolean enabled) {
+    private Button actionBtn(String icon, String text, String specificClass, boolean enabled) {
         Button btn = new Button(icon + "\n" + text);
         btn.setFont(FontLoader.pixel(8));
         btn.setDisable(!enabled);
         btn.setPrefSize(62, 56);
-        btn.setStyle(
-            "-fx-background-color: " + bg + ";" +
-            "-fx-border-color: " + BORDER_COL + ";" +
-            "-fx-border-width: 1.5;" +
-            "-fx-background-radius: 8;" +
-            "-fx-border-radius: 8;" +
-            "-fx-cursor: hand;" +
-            "-fx-text-fill: " + fg + ";"
-        );
+        
+        // Memasukkan class dari CSS Anda (TIDAK ADA SET STYLE DI SINI)
+        btn.getStyleClass().addAll("action-button", specificClass);
+        
         return btn;
     }
 
@@ -250,5 +246,15 @@ public class GameBottomBar {
             }
         } catch (Exception ignored) {}
         return new ImageView();
+    }
+
+    public void disableAllActionButtons() {
+        rollDiceButton.setDisable(true);
+        tradeButton.setDisable(true);
+        buildRoadButton.setDisable(true);
+        buildWatchtowerButton.setDisable(true);
+        upgradeLabButton.setDisable(true);
+        buyCardButton.setDisable(true);
+        endTurnButton.setDisable(true);
     }
 }

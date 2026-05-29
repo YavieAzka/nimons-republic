@@ -6,6 +6,7 @@ import java.util.Map;
 import bananarep.gui.assets.FontLoader;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.Player;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -33,6 +34,10 @@ public class GameRightPanel {
     private VBox activityLog;
     private VBox playerCardsContainer;
 
+
+    private Label stateInstructionLabel;
+    private Label stateDiceLabel;
+
     public GameRightPanel() {
         root = new VBox(12);
         root.setPrefWidth(380);
@@ -40,6 +45,9 @@ public class GameRightPanel {
         root.setMaxWidth(420);
         root.setPadding(new Insets(16));
         root.setStyle("-fx-background-color: " + PANEL_DARK + ";");
+
+        // 1. Buat Kartu Indikator State Dadu
+        VBox stateBox = buildGameStateCard();
 
         VBox logBox   = buildCard("ACTIVITY LOG", buildActivityLog());
         VBox bankBox  = buildCard("BANK", buildBankPanel());
@@ -49,11 +57,13 @@ public class GameRightPanel {
         VBox spacer = new VBox();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        root.getChildren().addAll(logBox, bankBox, playersTitle, playerCardsContainer, spacer);
+        // 2. PASTIKAN stateBox DIMASUKKAN KE DALAM root PALING AWAL
+        root.getChildren().addAll(stateBox, logBox, bankBox, playersTitle, playerCardsContainer, spacer);
     }
 
     public VBox getRoot() { return root; }
 
+    
     // ── Activity Log ──────────────────────────────────────
 
     private VBox buildActivityLog() {
@@ -76,11 +86,21 @@ public class GameRightPanel {
     public void addLog(String text, Color color) {
         Label l = new Label("• " + text);
         l.setFont(FontLoader.inter(10));
-        l.setTextFill(color);
+            
+        String hexColor = String.format("#%02X%02X%02X",
+            (int) (color.getRed() * 255),
+            (int) (color.getGreen() * 255),
+            (int) (color.getBlue() * 255));
+            
+        // Paksa warna menggunakan setStyle agar tidak tertimpa CSS global yang membuatnya putih
+        l.setStyle("-fx-text-fill: " + hexColor + "; -fx-font-weight: bold;");
         l.setWrapText(true);
-        activityLog.getChildren().add(0, l);
-        if (activityLog.getChildren().size() > 20)
-            activityLog.getChildren().remove(20, activityLog.getChildren().size());
+        
+        Platform.runLater(() -> {
+            activityLog.getChildren().add(0, l);
+            if (activityLog.getChildren().size() > 20)
+                activityLog.getChildren().remove(20, activityLog.getChildren().size());
+        });
     }
 
     // ── Bank ──────────────────────────────────────────────
@@ -112,28 +132,45 @@ public class GameRightPanel {
 
     // ── Player Cards ──────────────────────────────────────
 
-    public void updatePlayerCards(List<Player> players, Map<String, Image> minionImages,
+    public void updatePlayerCards(List<Player> players, Player activePlayer, Map<String, Image> minionImages,
                                    GameBoardRenderer renderer) {
         playerCardsContainer.getChildren().clear();
         for (Player p : players) {
             playerCardsContainer.getChildren().add(
-                buildPlayerCard(p, minionImages, renderer)
+                buildPlayerCard(p, activePlayer, minionImages, renderer)
             );
         }
     }
 
-    private HBox buildPlayerCard(Player p, Map<String, Image> minionImages,
+    private HBox buildPlayerCard(Player p, Player activePlayer, Map<String, Image> minionImages,
                                   GameBoardRenderer renderer) {
         HBox card = new HBox(10);
         card.setPadding(new Insets(8, 12, 8, 12));
         card.setAlignment(Pos.CENTER_LEFT);
-        card.setStyle(
-            "-fx-background-color: " + PANEL_BG + ";" +
-            "-fx-background-radius: 8;" +
-            "-fx-border-color: " + BORDER_COL + ";" +
-            "-fx-border-radius: 8;" +
-            "-fx-border-width: 1.5;"
-        );
+        
+        // Cek apakah pemain ini adalah pemain yang sedang mendapat giliran
+        boolean isActive = (activePlayer != null && activePlayer.getName().equals(p.getName()));
+
+        if (isActive) {
+            // Gaya untuk pemain aktif (Di-highlight Oranye/Kuning Terang)
+            card.setStyle(
+                "-fx-background-color: #FFF2C0;" +
+                "-fx-background-radius: 8;" +
+                "-fx-border-color: #E67E22;" + // Oranye terang
+                "-fx-border-radius: 8;" +
+                "-fx-border-width: 2.5;" + // Border lebih tebal
+                "-fx-effect: dropshadow(three-pass-box, rgba(230,126,34,0.4), 8, 0, 0, 0);" // Efek glow
+            );
+        } else {
+            // Gaya normal (Default)
+            card.setStyle(
+                "-fx-background-color: " + PANEL_BG + ";" +
+                "-fx-background-radius: 8;" +
+                "-fx-border-color: " + BORDER_COL + ";" +
+                "-fx-border-radius: 8;" +
+                "-fx-border-width: 1.5;"
+            );
+        }
 
         javafx.scene.Node avatar;
         Image minionImg = minionImages != null ? minionImages.get(p.getColor().name()) : null;
@@ -148,7 +185,9 @@ public class GameRightPanel {
         VBox info = new VBox(2);
         Label name = new Label(p.getName());
         name.setFont(FontLoader.pixel(10));
-        name.setTextFill(Color.web(TEXT_DARK));
+        // Jika aktif, teks nama juga dibuat lebih mencolok
+        name.setTextFill(Color.web(isActive ? "#E67E22" : TEXT_DARK));
+        if (isActive) name.setStyle("-fx-font-weight: bold;");
 
         HBox vpRow = new HBox(4);
         vpRow.setAlignment(Pos.CENTER_LEFT);
@@ -196,5 +235,38 @@ public class GameRightPanel {
             }
         } catch (Exception ignored) {}
         return new ImageView();
+    }
+
+    private VBox buildGameStateCard() {
+        stateInstructionLabel = new Label("Menunggu permainan dimulai...");
+        stateInstructionLabel.setFont(FontLoader.interBold(12));
+        // Paksa warna dengan CSS inline agar tidak jadi putih
+        stateInstructionLabel.setStyle("-fx-text-fill: " + TEXT_DARK + ";");
+        stateInstructionLabel.setWrapText(true);
+
+        stateDiceLabel = new Label("");
+        stateDiceLabel.setFont(FontLoader.pixel(28)); 
+        // Warna dadu oranye terang
+        stateDiceLabel.setStyle("-fx-text-fill: #E67E22; -fx-font-weight: bold;"); 
+        stateDiceLabel.setAlignment(Pos.CENTER);
+        stateDiceLabel.setMaxWidth(Double.MAX_VALUE);
+
+        VBox content = new VBox(8);
+        content.setAlignment(Pos.CENTER);
+        content.getChildren().addAll(stateInstructionLabel, stateDiceLabel);
+
+        return buildCard("CURRENT STATE", content);
+    }
+
+    public void setGameInstruction(String text) {
+        if (stateInstructionLabel != null) {
+            Platform.runLater(() -> stateInstructionLabel.setText(text));
+        }
+    }
+
+    public void setDiceAnimation(String text) {
+        if (stateDiceLabel != null) {
+            Platform.runLater(() -> stateDiceLabel.setText(text));
+        }
     }
 }

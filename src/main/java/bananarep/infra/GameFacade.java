@@ -1,18 +1,29 @@
 package bananarep.infra;
 
+import bananarep.context.*;
 import bananarep.infra.GameEvent.EventType;
+import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
-import bananarep.manager.ProductionManager;
-import bananarep.manager.TurnManager;
+import bananarep.manager.*;
+import bananarep.model.board.Board;
+import bananarep.model.board.Harbor;
+import bananarep.model.board.HexTile;
+import bananarep.model.board.Intersection;
+import bananarep.model.board.Path;
+import bananarep.model.board.ResourceType;
+import bananarep.model.card.Deck;
+import bananarep.plugin.CardPluginLoader;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 public final class GameFacade {
 
     private static volatile GameFacade instance;
-    private GameFacade() {}
-    private TurnManager turnManager;
-    private ProductionManager productionManager;
-    private DiceService diceService;
-    private bananarep.model.board.Board board;
+    private GameFacade() {
+        this.saveLoadService = new SaveLoadService();
+    }
 
     public static GameFacade getInstance() {
         if (instance == null) {
@@ -23,38 +34,159 @@ public final class GameFacade {
         return instance;
     }
 
-    // Manager fields — diisi via init() setelah masing-masing Manager selesai dibuat
-    // private TurnManager     turnManager;
-    // private ProductionManager productionManager;
-    // private BuildManager    buildManager;
-    // private CardManager     cardManager;
-    // private RobberManager   robberManager;
-    // private TradeManager    tradeManager;
-    // private ScoreManager    scoreManager;
-    // private TimerService    timerService;
-    // private SaveLoadService saveLoadService;
+    // ── Manager fields ─────────────────────────────────────────────────
+    private TurnManager       turnManager;
+    private ProductionManager productionManager;
+    private BuildManager      buildManager;
+    private CardManager       cardManager;
+    private RobberManager     robberManager;
+    private TradeManager      tradeManager;
+    private ScoreManager      scoreManager;
+    private DiceService       diceService;
+    private TimerService      timerService;
+    private Board             board;
+    private SaveLoadService   saveLoadService;
+
+    // ── Context fields ─────────────────────────────────────────────────
+    private Deck              deck;
+    private TurnContext       turnContext;
+    private BoardContext      boardContext;
+    private PlayerContext     playerContext;
+    private EconomyContext    economyContext;
+    private CardContext       cardContext;
+    private CardPluginLoader  cardPluginLoader;
 
     private final GameEventBus bus = GameEventBus.getInstance();
 
-    public void init(TurnManager turnManager, ProductionManager productionManager, 
-                     bananarep.infra.DiceService diceService, bananarep.model.board.Board board) {
-        this.turnManager = turnManager;
+    /**
+     * Inisialisasi lengkap dengan semua manager.
+     * Dipanggil dari LobbyController setelah semua komponen dikonstruksi.
+     */
+    public void init(TurnManager turnManager,
+                     ProductionManager productionManager,
+                     BuildManager buildManager,
+                     CardManager cardManager,
+                     RobberManager robberManager,
+                     TradeManager tradeManager,
+                     ScoreManager scoreManager,
+                     DiceService diceService,
+                     TimerService timerService,
+                     Board board,
+                     Deck deck,
+                     TurnContext turnContext,
+                     BoardContext boardContext,
+                     PlayerContext playerContext,
+                     EconomyContext economyContext,
+                     CardContext cardContext) {
+        this.turnManager       = turnManager;
         this.productionManager = productionManager;
-        this.diceService = diceService;
-        this.board = board;
+        this.buildManager      = buildManager;
+        this.cardManager       = cardManager;
+        this.robberManager     = robberManager;
+        this.tradeManager      = tradeManager;
+        this.scoreManager      = scoreManager;
+        this.diceService       = diceService;
+        this.timerService      = timerService;
+        this.board             = board;
+        this.deck              = deck;
+        this.turnContext       = turnContext;
+        this.boardContext       = boardContext;
+        this.playerContext     = playerContext;
+        this.economyContext    = economyContext;
+        this.cardContext       = cardContext;
 
-        this.turnManager.setOnProduction(() -> {
-            int diceTotal = this.turnManager.getLastDiceTotal();
-            this.productionManager.produce(diceTotal);
-        });
+        if (deck != null) {
+            this.cardPluginLoader = new CardPluginLoader(deck);
+        }
 
-        // Tangkap event pemberian resource awal dari putaran kedua Setup
+        wireCallbacks();
+    }
+
+    /**
+     * Inisialisasi lengkap tanpa context (legacy — context diambil dari manager).
+     */
+    public void init(TurnManager turnManager,
+                     ProductionManager productionManager,
+                     BuildManager buildManager,
+                     CardManager cardManager,
+                     RobberManager robberManager,
+                     TradeManager tradeManager,
+                     ScoreManager scoreManager,
+                     DiceService diceService,
+                     Board board) {
+        this.turnManager       = turnManager;
+        this.productionManager = productionManager;
+        this.buildManager      = buildManager;
+        this.cardManager       = cardManager;
+        this.robberManager     = robberManager;
+        this.tradeManager      = tradeManager;
+        this.scoreManager      = scoreManager;
+        this.diceService       = diceService;
+        this.board             = board;
+
+        wireCallbacks();
+    }
+
+    /**
+     * Inisialisasi minimal — dipakai saat testing atau saat Manager lain belum tersedia.
+     * Cocok dipanggil dari GameScreen saat hanya TurnManager dan ProductionManager
+     * yang sudah diinisialisasi.
+     */
+    public void init(TurnManager turnManager,
+                     ProductionManager productionManager,
+                     DiceService diceService,
+                     Board board) {
+        this.turnManager       = turnManager;
+        this.productionManager = productionManager;
+        this.diceService       = diceService;
+        this.board             = board;
+
+        wireCallbacks();
+    }
+
+    /**
+     * Wire semua callback antar-manager setelah init.
+     */
+    private void wireCallbacks() {
+        if (turnManager == null) return;
+
+        // Callback: setelah dadu non-7, jalankan produksi
+        if (productionManager != null) {
+            turnManager.setOnProduction(() ->
+                productionManager.produce(turnManager.getLastDiceTotal())
+            );
+        }
+
+        // Callback: dadu 7, aktifkan robber
+        if (robberManager != null) {
+            turnManager.setOnRobberActivated(() ->
+                handleRobberActivation(turnManager.getCurrentPlayer())
+            );
+        }
+
+        // Callback: cek kemenangan setelah end turn
+        if (scoreManager != null && productionManager != null) {
+            turnManager.setOnCheckVictory(() -> {
+                PlayerContext pCtx = productionManager.getPlayerContext();
+                if (pCtx == null) return;
+                for (Player p : pCtx.getAllPlayers()) {
+                    if (scoreManager.hasWon(p)) {
+                        declareVictory(p);
+                        return;
+                    }
+                }
+            });
+        }
+
+        // Callback: resource awal setelah setup putaran kedua
         bus.subscribe(EventType.RESOURCE_PRODUCED, e -> {
             if (e.getPayload() instanceof String payload && payload.startsWith("initial:")) {
                 String interId = payload.split(":")[1];
                 try {
                     Player p = turnManager.getCurrentPlayer();
-                    this.productionManager.giveInitialResources(p, Integer.parseInt(interId));
+                    if (productionManager != null) {
+                        productionManager.giveInitialResources(p, Integer.parseInt(interId));
+                    }
                 } catch (Exception ex) {
                     System.err.println("Gagal memberikan resource awal: " + ex.getMessage());
                 }
@@ -62,196 +194,731 @@ public final class GameFacade {
         });
     }
 
-    
+    public void setBuildManager(BuildManager buildManager) {
+        this.buildManager = buildManager;
+    }
 
+    public void setCardManager(CardManager cardManager) {
+        this.cardManager = cardManager;
+    }
+
+    public void setRobberManager(RobberManager robberManager) {
+        this.robberManager = robberManager;
+        // Re-wire callback setelah robberManager tersedia
+        if (turnManager != null) {
+            turnManager.setOnRobberActivated(() ->
+                handleRobberActivation(turnManager.getCurrentPlayer())
+            );
+        }
+    }
+
+    public void setTradeManager(TradeManager tradeManager) {
+        this.tradeManager = tradeManager;
+    }
+
+    public void setScoreManager(ScoreManager scoreManager) {
+        this.scoreManager = scoreManager;
+        // Re-wire callback kemenangan
+        if (turnManager != null && productionManager != null) {
+            turnManager.setOnCheckVictory(() -> {
+                PlayerContext pCtx = productionManager.getPlayerContext();
+                if (pCtx == null) return;
+                for (Player p : pCtx.getAllPlayers()) {
+                    if (scoreManager.hasWon(p)) {
+                        declareVictory(p);
+                        return;
+                    }
+                }
+            });
+        }
+    }
+
+    public void setTimerService(TimerService timerService) {
+        this.timerService = timerService;
+    }
+
+    public void setDeck(Deck deck) {
+        this.deck = deck;
+        if (deck != null) {
+            this.cardPluginLoader = new CardPluginLoader(deck);
+        }
+    }
+
+    public void setContexts(TurnContext turnContext,
+                             BoardContext boardContext,
+                             PlayerContext playerContext,
+                             EconomyContext economyContext,
+                             CardContext cardContext) {
+        this.turnContext    = turnContext;
+        this.boardContext   = boardContext;
+        this.playerContext  = playerContext;
+        this.economyContext = economyContext;
+        this.cardContext    = cardContext;
+    }
+
+    public void setProductionManager(ProductionManager productionManager) {
+        this.productionManager = productionManager;
+    }
+
+    public void setTurnManager(TurnManager turnManager) {
+        this.turnManager = turnManager;
+    }
+
+    public void setDiceService(DiceService diceService) {
+        this.diceService = diceService;
+    }
+
+    public void setBoard(Board board) {
+        this.board = board;
+    }
+
+    public void setSaveLoadService(SaveLoadService saveLoadService) {
+        this.saveLoadService = saveLoadService;
+    }
+
+    public ProductionManager getProductionManager() { return productionManager; }
+    public BuildManager getBuildManager() { return buildManager; }
+    public CardManager getCardManager() { return cardManager; }
+    public RobberManager getRobberManager() { return robberManager; }
+    public TradeManager getTradeManager() { return tradeManager; }
+    public SaveLoadService getSaveLoadService() { return saveLoadService; }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Game Lifecycle
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Mulai game — masuk ke SetupPhase.
+     * Dipanggil setelah semua pemain siap (dari LobbyController).
+     */
+    public void startGame() {
+        if (turnManager != null) {
+            turnManager.startGame();
+        }
+    }
+
+    /**
+     * Langsung masuk ke mode normal play (melewati setup).
+     * Berguna untuk testing/demo.
+     */
+    public void startNormalPlay() {
+        if (turnManager != null) {
+            turnManager.startNormalPlay();
+        }
+    }
+
+    /**
+     * Reset facade untuk game baru.
+     * Dipanggil sebelum memulai game baru dari MainMenu.
+     */
+    public void reset() {
+        if (timerService != null) {
+            timerService.shutdown();
+        }
+        turnManager       = null;
+        productionManager = null;
+        buildManager      = null;
+        cardManager       = null;
+        robberManager     = null;
+        tradeManager      = null;
+        scoreManager      = null;
+        diceService       = null;
+        timerService      = null;
+        board             = null;
+        deck              = null;
+        cardPluginLoader  = null;
+        turnContext       = null;
+        boardContext       = null;
+        playerContext     = null;
+        economyContext    = null;
+        cardContext       = null;
+        bus.clearAll();
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Resource Gathering — Dadu & Produksi
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Lempar dadu untuk pemain aktif.
+     * Jika die1 dan die2 valid (1-6), gunakan mode manual; jika 0, gunakan RNG.
+     */
     public void rollDice(Player player, int die1, int die2) {
         if (turnManager == null) return;
-
-        // Jika ada nilai dadu manual dari UI pengujian, set ke DiceService terlebih dahulu
         if (die1 >= 1 && die1 <= 6 && die2 >= 1 && die2 <= 6) {
             diceService.setManualRoll(die1, die2);
         }
-
-        // Panggil logika lempar dadu utama Anda
         turnManager.rollDice();
     }
 
-    public void activateRobber(Player player) {
-        // TODO: cek pemain >7 kartu → DiscardDialog
-        // TODO: minta pemain pilih hex tujuan Nimon Ungu
+    // ══════════════════════════════════════════════════════════════════
+    // Robber — Dadu 7
+    // ══════════════════════════════════════════════════════════════════
+
+    private void handleRobberActivation(Player activePlayer) {
+        if (robberManager == null) return;
+
+        // Discard pemain yang >7 kartu
+        Map<Player, Integer> discardReqs = robberManager.getDiscardRequirements();
+        for (Map.Entry<Player, Integer> entry : discardReqs.entrySet()) {
+            bus.publish(new GameEvent(EventType.RESOURCE_DISCARDED,
+                    entry.getKey().getName(), entry.getValue()));
+        }
+        // UI perlu tampilkan DiscardDialog lalu panggil executeDiscard()
+        // lalu tampilkan MoveRobberDialog dan panggil moveRobber()
+        bus.publish(new GameEvent(EventType.DICE_SEVEN_ROLLED, activePlayer.getName(), 7));
     }
 
-    public void moveRobber(Player player, String hexId) {
-        // TODO: validasi hex berbeda dari posisi saat ini (boardManager)
-        // TODO: boardManager.moveRobber(hexId)
-        bus.publish(new GameEvent(EventType.ROBBER_MOVED, player.getName(), hexId));
+    /**
+     * Pindahkan robber ke tile target (int ID).
+     */
+    public void moveRobber(Player player, int targetHexId) {
+        if (robberManager == null || board == null) return;
+        HexTile target = board.getTileById(targetHexId);
+        if (target == null) return;
+        robberManager.moveRobber(target);
+        // Setelah pindah, UI tampilkan StealDialog jika ada kandidat
+        List<Player> candidates = robberManager.getStealCandidates(target, player);
+        if (!candidates.isEmpty()) {
+            bus.publish(new GameEvent(EventType.ROBBER_MOVED,
+                    player.getName(), candidates));
+        } else {
+            bus.publish(new GameEvent(EventType.ROBBER_MOVED,
+                    player.getName(), String.valueOf(targetHexId)));
+        }
     }
 
+    /**
+     * Pindahkan robber ke tile target (String ID — dipanggil dari UI).
+     */
+    public void moveRobber(Player player, String targetHexId) {
+        try {
+            moveRobber(player, Integer.parseInt(targetHexId));
+        } catch (NumberFormatException e) {
+            System.err.println("[GameFacade] Invalid hex ID: " + targetHexId);
+        }
+    }
+
+    /**
+     * Curi resource acak dari victim setelah robber dipindahkan.
+     */
     public void stealResource(Player thief, Player victim) {
-        // TODO: validasi victim punya bangunan di sekitar hex Nimon Ungu baru
-        // TODO: robberManager.stealRandom(thief, victim)
+        if (robberManager == null) return;
+        robberManager.stealRandom(thief, victim);
     }
 
-    public void discardResources(Player player, java.util.Map<String, Integer> discardMap) {
-        // TODO: validasi jumlah discard = floor(total/2)
-        // TODO: robberManager.discard(player, discardMap)
-        int total = discardMap.values().stream().mapToInt(Integer::intValue).sum();
-        bus.publish(new GameEvent(EventType.RESOURCE_DISCARDED, player.getName(),
-                new GameEvent.ResourceDiscardedPayload(player.getName(), total)));
+    /**
+     * Eksekusi discard resource saat dadu 7 (pemain >7 kartu).
+     */
+    public void executeDiscard(Player player, Map<ResourceType, Integer> toDiscard) {
+        if (robberManager == null) return;
+        robberManager.executeDiscard(player, toDiscard);
     }
 
+    /**
+     * Ambil daftar pemain yang harus discard beserta jumlahnya.
+     */
+    public Map<Player, Integer> getDiscardRequirements() {
+        if (robberManager == null) return Collections.emptyMap();
+        return robberManager.getDiscardRequirements();
+    }
 
+    /**
+     * Ambil kandidat pemain yang bisa dicuri di tile tertentu.
+     */
+    public List<Player> getStealCandidates(int hexId, Player thief) {
+        if (robberManager == null || board == null) return Collections.emptyList();
+        HexTile target = board.getTileById(hexId);
+        if (target == null) return Collections.emptyList();
+        return robberManager.getStealCandidates(target, thief);
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Build — Bangunan & Road
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Bangun road di path (int ID).
+     */
+    public void buildRoad(Player player, int pathId, boolean freeRoad) {
+        if (turnManager == null || buildManager == null || board == null) return;
+        Path path = board.getPathById(pathId);
+        if (path == null) return;
+
+        if (turnManager.isSetupPhase()) {
+            String pendingId = turnManager.getPendingSetupIntersectionId();
+            Intersection pending = pendingId != null
+                    ? board.getIntersectionById(Integer.parseInt(pendingId)) : null;
+            buildManager.buildRoadSetup(player, path, pending);
+            turnManager.handleSetupBuildRoad(String.valueOf(pathId));
+        } else {
+            buildManager.buildRoad(player, path, freeRoad);
+        }
+        bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
+    }
+
+    /**
+     * Bangun road di path (String ID — dipanggil dari UI).
+     * Default: bukan free road.
+     */
     public void buildRoad(Player player, String pathId) {
-        if (turnManager != null && turnManager.isSetupPhase()) {
-            bananarep.model.board.Path path = board.getAllPaths().stream()
-                .filter(p -> String.valueOf(p.getId()).equals(pathId))
-                .findFirst().orElse(null);
-
-            if (path != null && path.isEmpty()) {
-                
-                // ── VALIDASI KONEKTIVITAS POS PANTAU ──
-                String pendingNodeId = turnManager.getPendingSetupIntersectionId();
-                if (pendingNodeId != null) {
-                    // Cek apakah jalur ini bersentuhan dengan Pos Pantau yang baru diletakkan
-                    boolean isConnected = board.getIntersectionsOfPath(path).stream()
-                            .anyMatch(i -> String.valueOf(i.getId()).equals(pendingNodeId));
-                            
-                    if (!isConnected) {
-                        System.out.println("[Validasi] Pipa harus terhubung ke Pos Pantau yang baru dibangun!");
-                        return; // Tolak aksi klik ini
-                    }
-                }
-                // ──────────────────────────────────────
-                
-                path.setRoad(new bananarep.model.player.Road(player, path.getId()));
-                turnManager.handleSetupBuildRoad(pathId);
-            }
-        } else {
-             // TODO: Nanti ini akan dilempar ke BuildManager milik Orang 3
+        try {
+            buildRoad(player, Integer.parseInt(pathId), false);
+        } catch (NumberFormatException e) {
+            System.err.println("[GameFacade] Invalid path ID: " + pathId);
         }
     }
 
+    /**
+     * Bangun settlement/watchtower di intersection (int ID).
+     */
+    public void buildSettlement(Player player, int intersectionId) {
+        if (turnManager == null || buildManager == null || board == null) return;
+        Intersection inter = board.getIntersectionById(intersectionId);
+        if (inter == null) return;
+        boolean isSetup = turnManager.isSetupPhase();
+
+        buildManager.buildSettlement(player, inter, isSetup);
+
+        if (isSetup) {
+            turnManager.handleSetupBuildSettlement(String.valueOf(intersectionId));
+        }
+        bus.publish(new GameEvent(EventType.SETTLEMENT_BUILT, player.getName(), intersectionId));
+    }
+
+    /**
+     * Bangun settlement/watchtower di intersection (String ID — dipanggil dari UI).
+     */
     public void buildSettlement(Player player, String intersectionId) {
-        if (turnManager != null && turnManager.isSetupPhase()) {
-            // Cari persimpangan yang diklik
-            bananarep.model.board.Intersection inter = board.getAllIntersections().stream()
-                .filter(i -> String.valueOf(i.getId()).equals(intersectionId))
-                .findFirst().orElse(null);
-
-            // Jika valid dan masih kosong, bangun Pos Pantau!
-            if (inter != null && inter.getBuilding() == null) {
-                inter.setBuilding(new bananarep.model.player.Watchtower(player, inter.getId()));
-                turnManager.handleSetupBuildSettlement(intersectionId);
-            }
-        } else {
-            // TODO: Nanti ini akan dilempar ke BuildManager milik Orang 3
+        try {
+            buildSettlement(player, Integer.parseInt(intersectionId));
+        } catch (NumberFormatException e) {
+            System.err.println("[GameFacade] Invalid intersection ID: " + intersectionId);
         }
     }
 
-
-    public void buildCity(Player player, String intersectionId) {
-        // TODO: validasi resource (3 ORE + 2 WHEAT)
-        // TODO: buildManager.upgradeToCity(player, intersectionId)
-        // TODO: scoreManager.addVP(player, 1)
+    /**
+     * Upgrade watchtower ke laboratorium di intersection (int ID).
+     */
+    public void buildCity(Player player, int intersectionId) {
+        if (buildManager == null || board == null) return;
+        Intersection inter = board.getIntersectionById(intersectionId);
+        if (inter == null) return;
+        buildManager.buildCity(player, inter);
         bus.publish(new GameEvent(EventType.CITY_BUILT, player.getName(), intersectionId));
     }
 
-    public void buyDevelopmentCard(Player player) {
-        // TODO: validasi resource (1 ORE + 1 BANANA + 1 WHEAT)
-        // TODO: cardManager.drawCard(player)
-        bus.publish(new GameEvent(EventType.DEV_CARD_BOUGHT, player.getName(), null));
-    }
-
-
-    public void playKnightCard(Player player, String targetHex) {
-        // TODO: cardManager.playKnight(player)
-        // TODO: moveRobber(player, targetHex)
-        // TODO: scoreManager.checkLargestArmy(player)
-        bus.publish(new GameEvent(EventType.KNIGHT_PLAYED, player.getName(),
-                new GameEvent.KnightPlayedPayload(player.getName(), targetHex, null)));
-    }
-
-    public void playRoadBuilding(Player player, String pathId1, String pathId2) {
-        // TODO: buildManager.placeRoad gratis x2
-        // TODO: cardManager.discardCard(player, ROAD_BUILDING)
-        bus.publish(new GameEvent(EventType.ROAD_BUILDING_PLAYED, player.getName(), null));
-    }
-
-    public void playMonopoly(Player player, String resourceType) {
-        // TODO: robberManager.monopoly(player, resourceType)
-        // TODO: cardManager.discardCard(player, MONOPOLY)
-        bus.publish(new GameEvent(EventType.MONOPOLY_PLAYED, player.getName(), resourceType));
-    }
-
-
-    public void proposeTrade(Player player, Object offer) {
-        // TODO: validasi player punya resource yang ditawarkan
-        // TODO: tradeManager.propose(offer)
-        bus.publish(new GameEvent(EventType.TRADE_PROPOSED, player.getName(), offer));
-    }
-
-    public void respondToTrade(Player responder, String response, Object counterOffer) {
-        // TODO: tradeManager.respond(responder, response, counterOffer)
-        switch (response.toUpperCase()) {
-            case "ACCEPT" -> bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, responder.getName(), null));
-            case "REJECT" -> bus.publish(new GameEvent(EventType.TRADE_REJECTED, responder.getName(), null));
-            case "COUNTER" -> bus.publish(new GameEvent(EventType.TRADE_COUNTER, responder.getName(), counterOffer));
-            default -> throw new IllegalArgumentException("Response tidak valid: " + response);
+    /**
+     * Upgrade watchtower ke laboratorium (String ID — dipanggil dari UI).
+     */
+    public void buildCity(Player player, String intersectionId) {
+        try {
+            buildCity(player, Integer.parseInt(intersectionId));
+        } catch (NumberFormatException e) {
+            System.err.println("[GameFacade] Invalid intersection ID: " + intersectionId);
         }
     }
 
-    public void maritimeTrade(Player player, String giveType, int giveAmount, String receiveType) {
-        // TODO: validasi rasio (4:1 default, 3:1 umum, 2:1 khusus)
-        // TODO: tradeManager.maritimeTrade(player, giveType, giveAmount, receiveType)
+    /**
+     * Beli kartu temuan Dr. Neroifa dari deck.
+     */
+    public void buyDevelopmentCard(Player player) {
+        if (buildManager == null) return;
+        buildManager.buyDevelopmentCard(player);
+        bus.publish(new GameEvent(EventType.DEV_CARD_BOUGHT, player.getName(), null));
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Play Cards — Kartu Temuan
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Mainkan Knight Card — pindahkan robber ke target hex.
+     */
+    public void playKnightCard(Player player, int targetHexId) {
+        if (robberManager == null || board == null) return;
+        HexTile target = board.getTileById(targetHexId);
+        if (target == null) return;
+        robberManager.handleKnightCard(player, target);
+        if (scoreManager != null) {
+            scoreManager.recalculateLargestArmy();
+        }
+        bus.publish(new GameEvent(EventType.KNIGHT_PLAYED, player.getName(),
+                new GameEvent.KnightPlayedPayload(
+                        player.getName(), String.valueOf(targetHexId), null)));
+    }
+
+    /**
+     * Mainkan Road Building Card — bangun 2 road gratis.
+     */
+    public void playRoadBuilding(Player player, int pathId1, int pathId2) {
+        buildRoad(player, pathId1, true);
+        buildRoad(player, pathId2, true);
+        bus.publish(new GameEvent(EventType.ROAD_BUILDING_PLAYED, player.getName(), null));
+    }
+
+    /**
+     * Mainkan Monopoly Card — ambil semua resource jenis tertentu dari semua pemain lain.
+     */
+    public void playMonopoly(Player player, ResourceType resourceType) {
+        PlayerContext pCtx = getPlayerContext();
+        if (pCtx == null) return;
+        for (Player other : pCtx.getAllPlayers()) {
+            if (other.equals(player)) continue;
+            int amount = other.getResourceCount(resourceType);
+            if (amount > 0) {
+                other.removeResource(resourceType, amount);
+                player.addResource(resourceType, amount);
+            }
+        }
+        bus.publish(new GameEvent(EventType.MONOPOLY_PLAYED, player.getName(), resourceType.name()));
+    }
+
+    /**
+     * Mainkan kartu temuan generik via CardManager.
+     * Untuk kartu seperti KnightCard, RoadBuildingCard, dsb., CardManager
+     * akan memanggil applyEffect() yang isinya memanggil kembali ke facade.
+     */
+    public void playCard(Player player, ExperimentCard card) {
+        if (cardManager == null) return;
+        if (!cardManager.canPlayCard(player, card)) {
+            System.err.println("[GameFacade] Kartu tidak bisa dimainkan: " + card.getCardName());
+            return;
+        }
+        cardManager.playCard(player, card);
+        bus.publish(new GameEvent(EventType.DEV_CARD_PLAYED, player.getName(), card.getCardName()));
+    }
+
+    /**
+     * Beli kartu temuan via CardManager (draw dari deck).
+     */
+    public ExperimentCard drawCard(Player player) {
+        if (cardManager == null) return null;
+        return cardManager.drawCard(player);
+    }
+
+    /**
+     * Cek apakah kartu bisa dimainkan.
+     */
+    public boolean canPlayCard(Player player, ExperimentCard card) {
+        if (cardManager == null) return false;
+        return cardManager.canPlayCard(player, card);
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Trade — Perdagangan
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Cari pemain yang bisa jadi target trade.
+     */
+    public List<Player> getEligibleTradeTargets(Player player,
+                                                 Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null) return Collections.emptyList();
+        PlayerContext pCtx = getPlayerContext();
+        if (pCtx == null) return Collections.emptyList();
+        return tradeManager.getEligibleTradeTargets(player, pCtx.getAllPlayers(), requestMap);
+    }
+
+    /**
+     * Eksekusi player-to-player trade setelah kedua pihak setuju.
+     */
+    public void acceptPlayerTrade(Player offeringPlayer,
+                                   Player requestedPlayer,
+                                   Map<ResourceType, Integer> offerMap,
+                                   Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null) return;
+        tradeManager.acceptPlayerTrade(offeringPlayer, requestedPlayer, offerMap, requestMap);
+        bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), null));
+    }
+
+    /**
+     * Eksekusi bank/maritime trade.
+     */
+    public void maritimeTrade(Player player,
+                               ResourceType giveType,
+                               int giveAmount,
+                               ResourceType receiveType,
+                               int receiveAmount) {
+        if (tradeManager == null) return;
+        int ratio = tradeManager.getBestPortRatio(player, giveType);
+        tradeManager.doMaritimeTrade(player, giveType, giveAmount, receiveType, receiveAmount, ratio);
         bus.publish(new GameEvent(EventType.MARITIME_TRADE_DONE, player.getName(),
                 giveType + ":" + giveAmount + "->" + receiveType));
     }
 
-
-    public void endTurn(Player player) {
-        if (turnManager != null) {
-            turnManager.endTurn();
-        }
+    /**
+     * Cek apakah pemain bisa melakukan maritime trade.
+     */
+    public boolean canDoMaritimeTrade(Player player,
+                                       ResourceType offerResource,
+                                       ResourceType receiveResource) {
+        if (tradeManager == null) return false;
+        return tradeManager.canDoMaritimeTrade(player, offerResource, receiveResource);
     }
 
+    /**
+     * Validasi aturan bisnis untuk penawaran trade.
+     */
+    public void validateTradeOffer(Map<ResourceType, Integer> offerMap,
+                                    Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null) return;
+        tradeManager.validateTradeOffer(offerMap, requestMap);
+    }
 
+    // ══════════════════════════════════════════════════════════════════
+    // End Turn
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Akhiri giliran pemain aktif.
+     */
+    public void endTurn(Player player) {
+        if (turnManager == null) return;
+        if (cardManager != null) {
+            cardManager.onTurnEnd();
+        }
+        turnManager.endTurn();
+        bus.publish(new GameEvent(EventType.TURN_ENDED, player.getName(), null));
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // Victory
+    // ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Deklarasikan pemenang — dipanggil saat VP >= 10.
+     */
     public void declareVictory(Player player) {
-        // TODO: scoreManager.revealAll()
-        // TODO: timerService.stopAll()
+        if (timerService != null) {
+            timerService.stop();
+        }
         bus.publish(new GameEvent(EventType.VICTORY_DECLARED, player.getName(), player.getName()));
     }
 
+    // ══════════════════════════════════════════════════════════════════
+    // Save / Load
+    // ══════════════════════════════════════════════════════════════════
 
+    /**
+     * Simpan state game ke file JSON.
+     */
     public void saveGame(String filePath) {
-        // TODO: saveLoadService.save(filePath)
+        if (saveLoadService != null) {
+            saveLoadService.save(filePath, turnContext, boardContext,
+                playerContext, economyContext, cardContext, board, deck);
+        }
         bus.publish(new GameEvent(EventType.GAME_SAVED, "SYSTEM", filePath));
+        System.out.println("[GameFacade] Game saved to: " + filePath);
     }
 
+    /**
+     * Load state game dari file JSON.
+     */
     public void loadGame(String filePath) {
-        // TODO: saveLoadService.load(filePath)
+        if (saveLoadService != null) {
+            saveLoadService.load(filePath);
+        }
         bus.publish(new GameEvent(EventType.GAME_LOADED, "SYSTEM", filePath));
+        System.out.println("[GameFacade] Game loaded from: " + filePath);
     }
 
+    // ══════════════════════════════════════════════════════════════════
+    // Plugin — Load kartu dari .jar
+    // ══════════════════════════════════════════════════════════════════
 
+    /**
+     * Load ExperimentCard plugin dari file .jar.
+     * Bisa dipanggil saat game berjalan (dari PluginDialogController).
+     *
+     * @param jarPath   path ke file .jar
+     * @param className fully-qualified class name (e.g., "com.plugin.MyCard")
+     */
+    public void loadCardPlugin(String jarPath, String className) {
+        if (cardPluginLoader == null) {
+            System.err.println("[GameFacade] CardPluginLoader belum diinisialisasi (deck null?)");
+            return;
+        }
+        try {
+            ExperimentCard card = (ExperimentCard) cardPluginLoader.load(jarPath, className);
+            bus.publish(new GameEvent(EventType.PLUGIN_LOADED, "SYSTEM",
+                    card.getCardName() + " dari " + jarPath));
+        } catch (Exception e) {
+            System.err.println("[GameFacade] Gagal load plugin: " + e.getMessage());
+            throw new RuntimeException("Plugin load failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Load kartu plugin (legacy — hanya jarPath, className akan diminta dari UI).
+     */
     public void loadCardPlugin(String jarPath) {
-        // TODO: pluginManager.loadCardJar(jarPath)
         bus.publish(new GameEvent(EventType.PLUGIN_LOADED, "SYSTEM", jarPath));
+        System.out.println("[GameFacade] Plugin loaded from: " + jarPath);
     }
 
+    // ══════════════════════════════════════════════════════════════════
+    // Query helper untuk UI — State & Player
+    // ══════════════════════════════════════════════════════════════════
 
-    private int randomDie() {
-        return (int)(Math.random() * 6) + 1;
-    }
-
-    public bananarep.interfaces.Player getCurrentPlayer() {
+    /** Pemain yang sedang aktif (giliran saat ini). */
+    public Player getCurrentPlayer() {
         return turnManager != null ? turnManager.getCurrentPlayer() : null;
     }
 
+    /** Apakah game sedang di SetupPhase? */
     public boolean isSetupPhase() {
         return turnManager != null && turnManager.isSetupPhase();
     }
 
+    /** ID intersection yang baru ditempatkan saat setup (untuk validasi road placement). */
     public String getPendingSetupIntersectionId() {
         return turnManager != null ? turnManager.getPendingSetupIntersectionId() : null;
+    }
+
+    /** Apakah pemain sudah roll dadu di giliran ini? */
+    public boolean hasRolledThisTurn() {
+        return turnManager != null && turnManager.hasRolledThisTurn();
+    }
+
+    /** Total dadu terakhir. */
+    public int getLastDiceTotal() {
+        return turnManager != null ? turnManager.getLastDiceTotal() : 0;
+    }
+
+    /** Hasil dadu 1 terakhir. */
+    public int getLastDie1() {
+        return diceService != null ? diceService.getLastDie1() : 0;
+    }
+
+    /** Hasil dadu 2 terakhir. */
+    public int getLastDie2() {
+        return diceService != null ? diceService.getLastDie2() : 0;
+    }
+
+
+    public boolean canBuildRoad(Player player) {
+        return buildManager != null && buildManager.canBuildRoad(player);
+    }
+
+    public boolean canBuildSettlement(Player player) {
+        return buildManager != null && buildManager.canBuildSettlement(player);
+    }
+
+    public boolean canBuildCity(Player player) {
+        return buildManager != null && buildManager.canBuildCity(player);
+    }
+
+    public boolean canBuyDevelopmentCard(Player player) {
+        return buildManager != null && buildManager.canBuyDevelopmentCard(player);
+    }
+
+
+    /** Total VP pemain (termasuk kartu spesial & rahasia). */
+    public int getTotalVP(Player player) {
+        return scoreManager != null ? scoreManager.getTotalVP(player) : 0;
+    }
+
+    /** Cek apakah pemain sudah menang. */
+    public boolean hasWon(Player player) {
+        return scoreManager != null && scoreManager.hasWon(player);
+    }
+
+    /** Rangkuman VP semua pemain. */
+    public Map<String, Integer> getAllVPSummary() {
+        if (scoreManager == null) return Collections.emptyMap();
+        return scoreManager.getAllVPSummary();
+    }
+
+
+    /** Rasio port terbaik yang dimiliki pemain untuk resource tertentu. */
+    public int getBestPortRatio(Player player, ResourceType resourceType) {
+        return tradeManager != null ? tradeManager.getBestPortRatio(player, resourceType) : 4;
+    }
+
+
+    /** Sisa waktu timer (detik). */
+    public int getTimerSecondsLeft() {
+        return timerService != null ? timerService.getSecondsLeft() : 0;
+    }
+
+    /** Apakah timer sedang berjalan? */
+    public boolean isTimerRunning() {
+        return timerService != null && timerService.isRunning();
+    }
+
+
+    /** Jumlah kartu Knight yang sudah dimainkan pemain. */
+    public int getKnightCount(Player player) {
+        return cardManager != null ? cardManager.getKnightCount(player) : 0;
+    }
+
+    /** Apakah pemain sudah memainkan kartu di giliran ini? */
+    public boolean isCardPlayedThisTurn() {
+        return cardManager != null && cardManager.isCardPlayedThisTurn();
+    }
+
+    /** Sisa kartu di deck. */
+    public int getDeckSize() {
+        return deck != null ? deck.size() : 0;
+    }
+
+    /** Apakah deck kosong? */
+    public boolean isDeckEmpty() {
+        return deck == null || deck.isEmpty();
+    }
+
+
+    /** Akses Board (read-only) — dipakai renderer. */
+    public Board getBoard() {
+        return board;
+    }
+
+    /** Semua pemain. */
+    public List<Player> getAllPlayers() {
+        PlayerContext pCtx = getPlayerContext();
+        return pCtx != null ? pCtx.getAllPlayers() : Collections.emptyList();
+    }
+
+    /** Cari pemain berdasarkan nama. */
+    public Player getPlayerByName(String name) {
+        PlayerContext pCtx = getPlayerContext();
+        return pCtx != null ? pCtx.getPlayerByName(name) : null;
+    }
+
+    /** Jumlah pemain. */
+    public int getPlayerCount() {
+        PlayerContext pCtx = getPlayerContext();
+        return pCtx != null ? pCtx.getPlayerCount() : 0;
+    }
+
+    /** Stok bank untuk resource tertentu. */
+    public int getBankStock(ResourceType type) {
+        return economyContext != null ? economyContext.getBankAmount(type) : 0;
+    }
+
+    /** Snapshot seluruh stok bank. */
+    public Map<ResourceType, Integer> getBankSnapshot() {
+        return economyContext != null ? economyContext.getBankSnapshot() : Collections.emptyMap();
+    }
+
+    public TurnContext getTurnContext() { return turnContext; }
+    public BoardContext getBoardContext() { return boardContext; }
+    public EconomyContext getEconomyContext() { return economyContext; }
+    public CardContext getCardContext() { return cardContext; }
+    public Deck getDeck() { return deck; }
+    public DiceService getDiceService() { return diceService; }
+    public TimerService getTimerService() { return timerService; }
+    public TurnManager getTurnManager() { return turnManager; }
+    public ScoreManager getScoreManager() { return scoreManager; }
+    public GameEventBus getEventBus() { return bus; }
+
+    /**
+     * PlayerContext — dicari dari field langsung, atau dari ProductionManager.
+     */
+    public PlayerContext getPlayerContext() {
+        if (playerContext != null) return playerContext;
+        if (productionManager != null) return productionManager.getPlayerContext();
+        return null;
     }
 }

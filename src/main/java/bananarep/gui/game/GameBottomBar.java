@@ -35,6 +35,8 @@ public class GameBottomBar {
     // Buttons
     public Button rollDiceButton, tradeButton, buildRoadButton;
     public Button buildWatchtowerButton, upgradeLabButton, buyCardButton, endTurnButton;
+    
+    private ImageView roadIconIv, watchtowerIconIv, labIconIv;
 
     public GameBottomBar() {
         root = new HBox(12);
@@ -163,9 +165,16 @@ public class GameBottomBar {
         // Alih-alih mengirim warna HEX, kita kirimkan nama class spesifiknya
         rollDiceButton        = actionBtn("🎲", "ROLL",     "roll-button", true);
         tradeButton           = actionBtn("🔄", "TRADE",    "trade-button", false);
-        buildRoadButton       = actionBtn("🛣", "ROAD",     "road-button", false);
-        buildWatchtowerButton = actionBtn("🏠", "WATCH",    "watch-button", false);
-        upgradeLabButton      = actionBtn("🏛", "LAB",      "lab-button", false);
+        
+        roadIconIv = loadIcon("/assets/icons/others/RoadIcon.png", 24);
+        buildRoadButton       = actionBtn(roadIconIv, "ROAD",     "road-button", false);
+        
+        watchtowerIconIv = loadIcon("/assets/buildings/watchtower/RedWatchtower.png", 24);
+        buildWatchtowerButton = actionBtn(watchtowerIconIv, "WATCH",    "watch-button", false);
+        
+        labIconIv = loadIcon("/assets/buildings/laboratory/RedLab.png", 24);
+        upgradeLabButton      = actionBtn(labIconIv, "LAB",      "lab-button", false);
+        
         buyCardButton         = actionBtn("🃏", "CARD",     "card-button", false);
         endTurnButton         = actionBtn("▶", "END TURN", "end-turn-button", false);
 
@@ -179,13 +188,24 @@ public class GameBottomBar {
 
     private Button actionBtn(String icon, String text, String specificClass, boolean enabled) {
         Button btn = new Button(icon + "\n" + text);
+        return styleActionBtn(btn, specificClass, enabled);
+    }
+
+    private Button actionBtn(javafx.scene.Node graphic, String text, String specificClass, boolean enabled) {
+        VBox content = new VBox(2, graphic, new Label(text));
+        content.setAlignment(Pos.CENTER);
+        ((Label)content.getChildren().get(1)).setFont(FontLoader.pixel(8));
+        
+        Button btn = new Button();
+        btn.setGraphic(content);
+        return styleActionBtn(btn, specificClass, enabled);
+    }
+
+    private Button styleActionBtn(Button btn, String specificClass, boolean enabled) {
         btn.setFont(FontLoader.pixel(8));
         btn.setDisable(!enabled);
         btn.setPrefSize(62, 56);
-        
-        // Memasukkan class dari CSS Anda (TIDAK ADA SET STYLE DI SINI)
         btn.getStyleClass().addAll("action-button", specificClass);
-        
         return btn;
     }
 
@@ -202,6 +222,16 @@ public class GameBottomBar {
     public void setActivePlayer(String name, Color color) {
         activePlayerLabel.setText(name + "'s Turn");
         activePlayerDot.setFill(color);
+        
+        if (roadIconIv != null) {
+            bananarep.gui.utils.ImageUtils.applyColorTint(roadIconIv, color);
+        }
+        if (watchtowerIconIv != null) {
+            bananarep.gui.utils.ImageUtils.applyColorTint(watchtowerIconIv, color);
+        }
+        if (labIconIv != null) {
+            bananarep.gui.utils.ImageUtils.applyColorTint(labIconIv, color);
+        }
     }
 
     public void updateResourceHUD(Player p) {

@@ -76,17 +76,17 @@ public final class ImageUtils {
      * Theme Green (#3B6D11) for active black silhouette icons.
      */
     public static void applyGreenTintSilhouette(ImageView iv) {
-        applyColorTint(iv, "#3B6D11");
+        applyColorTint(iv, javafx.scene.paint.Color.web("#3B6D11"));
     }
 
-    private static void applyColorTint(ImageView iv, String hexColor) {
+    public static void applyColorTint(ImageView iv, javafx.scene.paint.Color color) {
         // Step 1: Turn black into white so Lighting can colorize it
         ColorAdjust brighten = new ColorAdjust();
         brighten.setBrightness(1.0); 
         
         // Step 2: Apply the color light
         javafx.scene.effect.Light.Distant light = new javafx.scene.effect.Light.Distant();
-        light.setColor(javafx.scene.paint.Color.web(hexColor));
+        light.setColor(color);
         
         javafx.scene.effect.Lighting lighting = new javafx.scene.effect.Lighting(light);
         lighting.setSurfaceScale(0.0);
@@ -97,5 +97,9 @@ public final class ImageUtils {
         // Chain the effects
         lighting.setContentInput(brighten);
         iv.setEffect(lighting);
+    }
+
+    private static void applyColorTint(ImageView iv, String hexColor) {
+        applyColorTint(iv, javafx.scene.paint.Color.web(hexColor));
     }
 }

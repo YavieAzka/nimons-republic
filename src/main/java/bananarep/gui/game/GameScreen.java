@@ -252,6 +252,7 @@ public class GameScreen extends AnimatedScreen {
         tokens.add(bus.subscribe(EventType.CITY_BUILT,        e -> Platform.runLater(() -> onBuildingPlaced(e))));
         tokens.add(bus.subscribe(EventType.ROAD_BUILT,        e -> Platform.runLater(() -> onRoadBuilt())));
         tokens.add(bus.subscribe(EventType.ROBBER_MOVED,      e -> Platform.runLater(() -> onRobberMoved())));
+        tokens.add(bus.subscribe(EventType.TRADE_ACCEPTED,    e -> Platform.runLater(() -> onTradeAccepted(e))));
         tokens.add(bus.subscribe(EventType.VICTORY_DECLARED,  e -> Platform.runLater(() -> onVictory(e))));
     }
 
@@ -349,6 +350,15 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.updateResourceHUD(facade.getCurrentPlayer());
     }
 
+    private void onTradeAccepted(GameEvent e) {
+        Player current = facade.getCurrentPlayer();
+        if (current != null) {
+            bottomBar.updateResourceHUD(current);
+        }
+        rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
+        rightPanel.addLog("Trade executed successfully!", Color.web("#4AAA4A"));
+    }
+
     private void onBuildingPlaced(GameEvent e) {
         renderer.render();
         bottomBar.updateResourceHUD(facade.getCurrentPlayer());
@@ -415,8 +425,14 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void handleTrade() {
-        bottomBar.setStatus("Trade dialog...");
-        // TODO (Orang 5): DialogUtils.showTradeDialog(facade.getCurrentPlayer());
+        Player activePlayer = facade.getCurrentPlayer();
+        if (activePlayer == null) return;
+        new bananarep.gui.dialog.TradeDialogController(
+            renderer.getContainer(),
+            facade,
+            activePlayer,
+            () -> bottomBar.updateResourceHUD(activePlayer)
+        ).show();
     }
 
     private void handleBuildRoad() {

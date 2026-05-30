@@ -15,6 +15,7 @@ import bananarep.model.card.*;
 import bananarep.model.player.HumanPlayer;
 import bananarep.model.player.PlayerColor;
 import bananarep.context.*;
+import bananarep.infra.GameFacade;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -285,11 +286,54 @@ public class DialogTestLauncher extends Application {
                     () -> log("CLAIM VICTORY!")).show();
         });
 
+        // ── Tombol 6: Trade Dialog ──────────────────────────────────────────
+        BananaButton btnTrade = new BananaButton("6. Trade Dialog");
+        btnTrade.setMaxWidth(Double.MAX_VALUE);
+        btnTrade.setOnAction(e -> {
+            HumanPlayer thief = makePlayer("PoopHead", PlayerColor.RED);
+            HumanPlayer v1 = makePlayer("We da best", PlayerColor.BLUE);
+            HumanPlayer v2 = makePlayer("PoppyHead", PlayerColor.YELLOW);
+
+            // Give them some resources so they can satisfy requests
+            v1.addResource(ResourceType.WHEAT, 5);
+            v2.addResource(ResourceType.BANANA, 5);
+
+            GameFacade dummyFacade = GameFacade.getInstance();
+            dummyFacade.reset();
+
+            // Set up contexts so facade has players
+            PlayerContext pCtx = new PlayerContext(List.of(thief, v1, v2));
+
+            bananarep.interfaces.GameState dummyState = new bananarep.interfaces.GameState() {
+                @Override public List<Player> getAllPlayers() { return List.of(thief, v1, v2); }
+                @Override public Bank getBank() { return null; }
+                @Override public void logAction(String msg) { log(msg); }
+                @Override public boolean isDeckEmpty() { return false; }
+                @Override public void drawDevelopmentCard(Player p) {}
+                @Override public Player getLongestRoadHolder() { return null; }
+                @Override public void setLongestRoadHolder(Player p) {}
+                @Override public Player getLargestArmyHolder() { return null; }
+                @Override public void setLargestArmyHolder(Player p) {}
+            };
+
+            bananarep.manager.TradeManager tm = new bananarep.manager.TradeManager(
+                dummyState,
+                new bananarep.model.board.StandardMapGenerator().generateBoard()
+            );
+
+            dummyFacade.init(null, null, null, null, null, tm, null, null, null);
+            dummyFacade.setContexts(null, null, pCtx, null, null);
+
+            new TradeDialogController(
+                    host, dummyFacade, thief,
+                    () -> log("TRADE completed successfully")).show();
+        });
+
         Label hint = new Label("Output aksi ada di console (System.out).");
         hint.setFont(FontLoader.inter(11));
         hint.setTextFill(Color.web("#B0A080"));
 
-        panel.getChildren().addAll(title, sub, btnCard, btnSteal, btnDiscard, btnPlugin, btnVictory, hint);
+        panel.getChildren().addAll(title, sub, btnCard, btnSteal, btnDiscard, btnPlugin, btnVictory, btnTrade, hint);
         return panel;
     }
 

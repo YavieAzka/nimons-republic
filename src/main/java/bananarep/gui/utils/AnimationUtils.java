@@ -1,6 +1,9 @@
 package bananarep.gui.utils;
 
-import javafx.animation.*;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -43,7 +46,7 @@ public final class AnimationUtils {
             ScaleTransition st = new ScaleTransition(Duration.millis(350), dialog);
             st.setToX(1);
             st.setToY(1);
-            st.setInterpolator(Interpolator.SPLINE(0.34, 1.56, 0.64, 1.0));
+            st.setInterpolator(Interpolator.SPLINE(0.34, 0.98, 0.64, 1.0));
             st.play();
         }
     }

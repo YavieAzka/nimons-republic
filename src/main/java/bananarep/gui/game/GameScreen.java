@@ -8,6 +8,7 @@ import java.util.Queue;
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.dialog.DiscardDialogController;
 import bananarep.gui.dialog.StealDialogController;
+import bananarep.gui.dialog.TurnTransitionController;
 import bananarep.gui.ending.EndingScreen;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.infra.DiceService;
@@ -72,6 +73,8 @@ public class GameScreen extends AnimatedScreen {
     private enum ClickMode { NONE, PLACE_SETTLEMENT, PLACE_ROAD, MOVE_ROBBER }
     private ClickMode clickMode;
     private Queue<Map.Entry<Player, Integer>> discardQueue = new LinkedList<>();
+
+    private String lastActivePlayerName = null;
 
     // ================================================================
     // Constructors
@@ -289,61 +292,103 @@ public class GameScreen extends AnimatedScreen {
 
     private void onTurnStarted(GameEvent e) {
         if (clickMode == ClickMode.MOVE_ROBBER) return;
+
+        // Abaikan event dari SYSTEM — bukan pergantian giliran pemain
+        if ("SYSTEM".equals(e.getSource())) return;
+
         Player current = facade.getCurrentPlayer();
-        Color pColor   = current != null ? renderer.playerColor(current) : Color.GRAY;
-        bottomBar.setActivePlayer(e.getSource(), pColor);
+        String incomingName = e.getSource();
+        String payloadStr = (e.getPayload() instanceof String) ? (String) e.getPayload() : "";
 
-        // Check if BotPlayer
-        boolean isBot = (current instanceof bananarep.model.player.BotPlayer);
-        bottomBar.setBotTurn(isBot);
-        
-        // Ambil instruksi dari SetupPhase
-        String instruction = (e.getPayload() instanceof String) 
-                ? (String) e.getPayload() 
-                : "Giliran " + e.getSource() + ". Silakan lempar dadu!";
-                
-        rightPanel.setGameInstruction(instruction);
-        rightPanel.setDiceAnimation(""); 
+        // Dialog hanya muncul saat pemain benar-benar berganti
+        // dan bukan sekadar transisi instruksi dalam giliran yang sama
+        boolean isPlayerChange = lastActivePlayerName != null
+                && !incomingName.equals(lastActivePlayerName)
+                && current != null;
 
-        // ── OTOMATISASI CLICK MODE SAAT SETUP ──
-        if (instruction.contains("Pos Pantau") || instruction.contains("setup pertama")) {
-            bottomBar.setPhase("SETUP: WATCHTOWER");
-            if (!isBot) bottomBar.disableAllActionButtons(); 
-            this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_SETTLEMENT; 
-            
-        } else if (instruction.contains("Pipa Transportasi")) {
-            bottomBar.setPhase("SETUP: ROAD");
-            if (!isBot) bottomBar.disableAllActionButtons();
-            this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_ROAD;
-            
-        } else if (instruction.contains("Lempar dadu") || instruction.contains("menentukan urutan")) {
-            bottomBar.setPhase("ROLL");
-            if (!isBot) {
-                bottomBar.updateButtonStates(false);
-                bottomBar.rollDiceButton.setDisable(false);
+        Runnable applyUI = () -> {
+            Color pColor = current != null ? renderer.playerColor(current) : Color.GRAY;
+            bottomBar.setActivePlayer(e.getSource(), pColor);
+
+            boolean isBot = (current instanceof bananarep.model.player.BotPlayer);
+            bottomBar.setBotTurn(isBot);
+
+            String instruction = !payloadStr.isEmpty()
+                    ? payloadStr
+                    : "Giliran " + e.getSource() + ". Silakan lempar dadu!";
+
+            rightPanel.setGameInstruction(instruction);
+            rightPanel.setDiceAnimation("");
+
+            if (instruction.contains("Pos Pantau") || instruction.contains("setup pertama")) {
+                bottomBar.setPhase("SETUP: WATCHTOWER");
+                if (!isBot) bottomBar.disableAllActionButtons();
+                this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_SETTLEMENT;
+
+            } else if (instruction.contains("Pipa Transportasi")) {
+                bottomBar.setPhase("SETUP: ROAD");
+                if (!isBot) bottomBar.disableAllActionButtons();
+                this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_ROAD;
+
+            } else if (instruction.contains("Lempar dadu") || instruction.contains("menentukan urutan")) {
+                bottomBar.setPhase("ROLL");
+                if (!isBot) {
+                    bottomBar.updateButtonStates(false);
+                    bottomBar.rollDiceButton.setDisable(false);
+                }
+                this.clickMode = ClickMode.NONE;
+
+            } else {
+                bottomBar.setPhase("ROLL");
+                if (!isBot) {
+                    bottomBar.updateButtonStates(false);
+                    bottomBar.rollDiceButton.setDisable(false);
+                }
+                this.clickMode = ClickMode.NONE;
+                rightPanel.setGameInstruction("🎲 Giliran " + e.getSource() + " — lempar dadu!");
             }
-            this.clickMode = ClickMode.NONE;
-            
+
+            renderer.render();
+            refreshUI();
+            rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
+        };
+
+        if (isPlayerChange) {
+            bottomBar.disableAllActionButtons();
+            bottomBar.rollDiceButton.setDisable(true);
+            clickMode = ClickMode.NONE;
+            rightPanel.setGameInstruction("⏳ Serahkan perangkat ke " + incomingName + "...");
+
+            new TurnTransitionController(
+                renderer.getContainer(),
+                current,
+                applyUI
+            ).show();
         } else {
-            // Mode normal di luar setup
-            bottomBar.setPhase("ROLL");
-            if (!isBot) {
-                bottomBar.updateButtonStates(false);
-                bottomBar.rollDiceButton.setDisable(false);
-            }
-            this.clickMode = ClickMode.NONE;
-            rightPanel.setGameInstruction("🎲 Giliran " + e.getSource() + " — lempar dadu!");
+            applyUI.run();
         }
 
-        renderer.render();
-        refreshUI();
-        rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
+        lastActivePlayerName = incomingName;
     }
 
     private void onTurnEnded(GameEvent e) {
         bottomBar.updateButtonStates(false);
         bottomBar.setStatus("Turn ended.");
         rightPanel.addLog(e.getSource() + " ended turn", Color.GRAY);
+
+        // Tampilkan dialog transisi giliran
+        // Saat event ini diterima, TurnContext sudah advance ke pemain berikutnya
+        Player nextPlayer = facade.getCurrentPlayer();
+        if (nextPlayer != null) {
+            new TurnTransitionController(
+                renderer.getContainer(),
+                nextPlayer,
+                () -> {
+                    // Tidak perlu aksi tambahan — RollPhase sudah dimulai
+                    // oleh TurnManager.beginNextTurn() sebelum event ini dipublish
+                }
+            ).show();
+        }
     }
 
     private void onDiceRolled(GameEvent e) {

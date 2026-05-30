@@ -26,6 +26,17 @@ import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
+import bananarep.manager.ScoreManager;
+import bananarep.manager.BuildManager;
+import bananarep.manager.RobberManager;
+import bananarep.manager.TradeManager;
+import bananarep.manager.CardManager;
+import bananarep.context.TurnContext;
+import bananarep.context.BoardContext;
+import bananarep.context.EconomyContext;
+import bananarep.context.PlayerContext;
+import bananarep.context.CardContext;
+import bananarep.model.card.Deck;
 
 /**
  * GameScreen — layar utama game.
@@ -163,18 +174,29 @@ public class GameScreen extends AnimatedScreen {
                 // ── TAMBAHKAN KODE INI UNTUK INISIALISASI BACKEND PERMAINAN ──
                 bananarep.context.TurnContext turnContext = new bananarep.context.TurnContext(playersToUse);
                 DiceService diceService = new DiceService();
-                TimerService timerService = new TimerService(); // Menggunakan TimerService milik Orang 2
+                TimerService timerService = new TimerService();
 
-                // Instansiasi Context pendukung milik Orang 1 yang dibutuhkan ProductionManager
+                // Instansiasi Context & Managers
                 bananarep.context.EconomyContext economyContext = new bananarep.context.EconomyContext();
                 bananarep.context.PlayerContext playerContext = new bananarep.context.PlayerContext(playersToUse);
+                bananarep.context.BoardContext boardContext = new bananarep.context.BoardContext(boardToUse.getAllTiles(), boardToUse.getAllHarbors(), -1);
+                bananarep.context.CardContext cardContext = new bananarep.context.CardContext(new ArrayList<>());
+                bananarep.model.card.Deck deck = new bananarep.model.card.Deck();
+                deck.initStandard();
 
-                // Buat instance manager Anda
                 TurnManager turnManager = new TurnManager(turnContext, diceService, timerService);
                 ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext);
+                ScoreManager scoreManager = new ScoreManager(facade, boardToUse);
+                BuildManager buildManager = new BuildManager(facade, boardToUse, scoreManager);
+                RobberManager robberManager = new RobberManager(boardToUse, boardContext, playerContext, economyContext);
+                TradeManager tradeManager = new TradeManager(facade, boardToUse);
+                CardManager cardManager = new CardManager(cardContext, playerContext, turnContext, deck, facade);
 
                 // Sambungkan ke Facade utama
-                facade.init(turnManager, prodManager, diceService, boardToUse);
+                facade.init(turnManager, prodManager, buildManager, cardManager, robberManager, tradeManager, scoreManager, diceService, boardToUse);
+                facade.setTimerService(timerService);
+                facade.setDeck(deck);
+                facade.setContexts(turnContext, boardContext, playerContext, economyContext, cardContext);
 
                 // ── MEMULAI ALUR GILIRAN PERMAINAN ──
                 // Pilihan untuk Testing/Demo: 
@@ -257,6 +279,13 @@ public class GameScreen extends AnimatedScreen {
         tokens.add(bus.subscribe(EventType.VICTORY_DECLARED,  e -> Platform.runLater(() -> onVictory(e))));
     }
 
+    private void refreshUI() {
+        Player current = facade.getCurrentPlayer();
+        bottomBar.updateResourceHUD(current);
+        rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
+        rightPanel.updateBank(facade.getEconomyContext(), facade.getDeckSize());
+    }
+
     private void onTurnStarted(GameEvent e) {
         Player current = facade.getCurrentPlayer();
         Color pColor   = current != null ? renderer.playerColor(current) : Color.GRAY;
@@ -299,8 +328,7 @@ public class GameScreen extends AnimatedScreen {
         }
 
         renderer.render();
-        bottomBar.updateResourceHUD(current);
-        rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
+        refreshUI();
         rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
     }
 
@@ -315,7 +343,7 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.setPhase("BUILD / TRADE");
         bottomBar.setStatus("Rolled " + total + "!");
         bottomBar.enableBuildAndTradeButtons();
-        bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+        refreshUI();
         rightPanel.setDiceAnimation("🎲 " + total);
         rightPanel.addLog(e.getSource() + " rolled a " + total, Color.web(BananaTheme.BROWN_HEX));
     }
@@ -328,6 +356,7 @@ public class GameScreen extends AnimatedScreen {
         
         // ── FIX: Tampilkan angka 7 di panel kanan ──
         rightPanel.setDiceAnimation("🎲 7");
+        refreshUI();
         
         rightPanel.addLog(e.getSource() + " rolled 7 — robber!", Color.web("#E53935"));
     }
@@ -348,22 +377,17 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void onResourceProduced() {
-        bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+        refreshUI();
     }
 
     private void onTradeAccepted(GameEvent e) {
-        Player current = facade.getCurrentPlayer();
-        if (current != null) {
-            bottomBar.updateResourceHUD(current);
-        }
-        rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
+        refreshUI();
         rightPanel.addLog("Trade executed successfully!", Color.web("#4AAA4A"));
     }
 
     private void onBuildingPlaced(GameEvent e) {
         renderer.render();
-        bottomBar.updateResourceHUD(facade.getCurrentPlayer());
-        rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
+        refreshUI();
         bottomBar.setStatus("Building placed!");
         clickMode = ClickMode.NONE;
         rightPanel.addLog(e.getSource() + " placed a building", Color.web(BananaTheme.GOLD_DARK_HEX));
@@ -371,13 +395,14 @@ public class GameScreen extends AnimatedScreen {
 
     private void onRoadBuilt() {
         renderer.render();
-        bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+        refreshUI();
         bottomBar.setStatus("Road built!");
         clickMode = ClickMode.NONE;
     }
 
     private void onRobberMoved() {
         renderer.render();
+        refreshUI();
         bottomBar.setStatus("Purple Nimon moved!");
         clickMode = ClickMode.NONE;
         bottomBar.enableBuildAndTradeButtons();

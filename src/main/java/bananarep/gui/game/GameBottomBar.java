@@ -62,57 +62,94 @@ public class GameBottomBar {
     // ── Resource Bar ──────────────────────────────────────
 
     private HBox buildResourceBar() {
-        HBox bar = new HBox(6);
+        HBox bar = new HBox(8);
         bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setPadding(new Insets(6, 12, 6, 12));
+        bar.setPadding(new Insets(8, 15, 8, 15));
         bar.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.7);" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: " + BORDER_COL + ";" +
-            "-fx-border-radius: 10;" +
+            "-fx-background-color: #E8D090;" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: #B8956A;" +
+            "-fx-border-radius: 12;" +
             "-fx-border-width: 1.5;"
         );
 
-        String[][] res = {
-            {"/assets/icons/resources/Wood.png",  "0"},
-            {"/assets/icons/resources/Brick.png", "0"},
-            {"/assets/icons/resources/Wheat.png", "0"},
-            {"/assets/icons/resources/Rock.png",  "0"},
-            {"/assets/icons/resources/Banana.png","0"},
+        String[] iconPaths = {
+            "/assets/icons/resources/Wood.png",
+            "/assets/icons/resources/Brick.png",
+            "/assets/icons/resources/Wheat.png",
+            "/assets/icons/resources/Rock.png",
+            "/assets/icons/resources/Banana.png",
         };
+        String[] labels = {"WOOD", "BRICK", "WHEAT", "ORE", "BANANA"};
+        String[] sqFills = {"#EDE0C4", "#F0D4B4", "#F5EDD6", "#E8E8F0", "#FFF5CC"};
+        String[] sqBorders = {"#B8956A", "#C87840", "#D4B84A", "#A0A0B0", "#E8C840"};
+        String[] badgeColors = {"#8B6340", "#A05020", "#A08020", "#707090", "#C8A000"};
 
-        Label[] counts = new Label[5];
-        for (int i = 0; i < res.length; i++) {
-            VBox cell = new VBox(2);
+        Label[] countRefs = new Label[5];
+
+        for (int i = 0; i < iconPaths.length; i++) {
+            Label[] ref = new Label[1];
+            javafx.scene.layout.StackPane square = buildSquareWithRef(
+                iconPaths[i], sqFills[i], sqBorders[i], badgeColors[i], 0, ref
+            );
+            countRefs[i] = ref[0];
+
+            Label nameLabel = new Label(labels[i]);
+            nameLabel.setFont(FontLoader.pixel(7));
+            nameLabel.setTextFill(Color.web(TEXT_DARK));
+
+            VBox cell = new VBox(2, square, nameLabel);
             cell.setAlignment(Pos.CENTER);
-            ImageView iv = loadIcon(res[i][0], 28);
-            counts[i] = new Label(res[i][1]);
-            counts[i].setFont(FontLoader.interBold(13));
-            counts[i].setTextFill(Color.web(TEXT_DARK));
-            cell.getChildren().addAll(iv, counts[i]);
             bar.getChildren().add(cell);
-            if (i < res.length - 1) {
-                Label sep = new Label("|");
-                sep.setTextFill(Color.web(BORDER_COL));
-                bar.getChildren().add(sep);
-            }
         }
-        woodCount = counts[0]; brickCount = counts[1]; wheatCount = counts[2];
-        oreCount  = counts[3]; bananaCount = counts[4];
 
-        // Cards
-        VBox cardCell = new VBox(2);
-        cardCell.setAlignment(Pos.CENTER);
-        ImageView cardIv = loadIcon("/assets/icons/others/CardIcon.png", 28);
-        cardCountLabel = new Label("0");
-        cardCountLabel.setFont(FontLoader.interBold(13));
-        cardCountLabel.setTextFill(Color.web(TEXT_DARK));
-        cardCell.getChildren().addAll(cardIv, cardCountLabel);
-        Label sep = new Label("|");
-        sep.setTextFill(Color.web(BORDER_COL));
-        bar.getChildren().addAll(sep, cardCell);
+        woodCount = countRefs[0];
+        brickCount = countRefs[1];
+        wheatCount = countRefs[2];
+        oreCount = countRefs[3];
+        bananaCount = countRefs[4];
 
         return bar;
+    }
+
+    private javafx.scene.layout.StackPane buildSquareWithRef(String iconPath,
+                                                             String squareFill, String borderColor,
+                                                             String badgeColor,
+                                                             int count, Label[] labelOut) {
+        final double SIZE = 36;
+        final double BADGE_R = 9;
+
+        javafx.scene.shape.Rectangle bg = new javafx.scene.shape.Rectangle(SIZE, SIZE);
+        bg.setArcWidth(8); bg.setArcHeight(8);
+        bg.setFill(Color.web(squareFill));
+        bg.setStroke(Color.web(borderColor));
+        bg.setStrokeWidth(1.8);
+
+        ImageView iconNode = loadIcon(iconPath, 22);
+        javafx.scene.layout.StackPane.setAlignment(iconNode, Pos.CENTER);
+
+        Circle badgeCircle = new Circle(BADGE_R, Color.web(badgeColor));
+        badgeCircle.setStroke(Color.web(PANEL_BG));
+        badgeCircle.setStrokeWidth(1.2);
+
+        Label badgeLabel = new Label(String.valueOf(count));
+        badgeLabel.setFont(FontLoader.interBold(10));
+        badgeLabel.setStyle("-fx-text-fill: white;");
+        if (labelOut != null) labelOut[0] = badgeLabel;
+
+        javafx.scene.layout.StackPane badge = new javafx.scene.layout.StackPane(badgeCircle, badgeLabel);
+        badge.setPrefSize(BADGE_R * 2, BADGE_R * 2);
+        badge.setMaxSize(BADGE_R * 2, BADGE_R * 2);
+        badge.setAlignment(Pos.CENTER);
+        javafx.scene.layout.StackPane.setAlignment(badge, Pos.TOP_RIGHT);
+        badge.setTranslateX(7);
+        badge.setTranslateY(-7);
+
+        javafx.scene.layout.StackPane square = new javafx.scene.layout.StackPane();
+        square.setPrefSize(SIZE, SIZE);
+        square.setMaxSize(SIZE, SIZE);
+        square.getChildren().addAll(bg, iconNode, badge);
+        return square;
     }
 
     // ── Center Info (turn + timer) ─────────────────────────
@@ -241,6 +278,11 @@ public class GameBottomBar {
         wheatCount.setText(String.valueOf(p.getResourceCount(ResourceType.WHEAT)));
         oreCount.setText(String.valueOf(p.getResourceCount(ResourceType.ORE)));
         bananaCount.setText(String.valueOf(p.getResourceCount(ResourceType.BANANA)));
+        
+        try {
+            int cards = p.getExperimentCardsInHand().size();
+            cardCountLabel.setText(String.valueOf(cards));
+        } catch (Exception ignored) {}
     }
 
     public void updateButtonStates(boolean rollDone) {

@@ -90,7 +90,9 @@ public class BuildManager {
         path.setRoad(new Road(player, path.getId()));
         player.incrementRoadCount();
 
-        // Update jalan terpanjang via ScoreManager
+        // Update individual player stat FIRST
+        scoreManager.updatePlayerLongestRoad(player);
+        // Then update the global achievement card
         scoreManager.recalculateLongestRoad();
 
         gameState.logAction(player.getName() + " membangun Pipa Transportasi di jalur " + path.getId() + ".");
@@ -116,6 +118,11 @@ public class BuildManager {
 
         path.setRoad(new Road(player, path.getId()));
         player.incrementRoadCount();
+
+        // Update individual player stat FIRST
+        scoreManager.updatePlayerLongestRoad(player);
+        // Then update the global achievement card
+        scoreManager.recalculateLongestRoad();
 
         gameState.logAction(player.getName() + " menempatkan Pipa Transportasi (setup) di jalur " + path.getId() + ".");
         return new BuildResult(Type.ROAD, path.getId(), player.getName());
@@ -144,6 +151,7 @@ public class BuildManager {
 
         // Settlement baru bisa memutus jalan terpanjang pemain lain
         scoreManager.recalculateLongestRoad();
+        scoreManager.checkWin(player);
 
         gameState.logAction(player.getName() + " membangun Pos Pantau di persimpangan " + intersection.getId() + ".");
         return new BuildResult(Type.SETTLEMENT, intersection.getId(), player.getName());

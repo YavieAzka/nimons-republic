@@ -27,9 +27,19 @@ import bananarep.model.board.ResourceType;
 import bananarep.model.card.Deck;
 import bananarep.plugin.CardPluginLoader;
 
-public final class GameFacade {
+import bananarep.interfaces.GameState;
+import bananarep.interfaces.Bank;
+import bananarep.infra.GameEventBus;
+
+public final class GameFacade implements GameState {
 
     private static volatile GameFacade instance;
+    private final GameEventBus bus = GameEventBus.getInstance();
+    
+    private Player longestRoadHolder = null;
+    private Player largestArmyHolder = null;
+    private bananarep.model.board.Bank bankWrapper;
+
     private GameFacade() {
         this.saveLoadService = new SaveLoadService();
     }
@@ -65,7 +75,45 @@ public final class GameFacade {
     private CardContext       cardContext;
     private CardPluginLoader  cardPluginLoader;
 
-    private final GameEventBus bus = GameEventBus.getInstance();
+    @Override
+    public Bank getBank() {
+        if (bankWrapper == null && economyContext != null) {
+            bankWrapper = new bananarep.model.board.Bank(economyContext);
+        }
+        return bankWrapper;
+    }
+
+    @Override
+    public void logAction(String message) {
+        bus.publish(new GameEvent(EventType.TURN_STARTED, "SYSTEM", message));
+    }
+
+    @Override
+    public Player getLongestRoadHolder() {
+        return longestRoadHolder;
+    }
+
+    @Override
+    public void setLongestRoadHolder(Player player) {
+        this.longestRoadHolder = player;
+    }
+
+    @Override
+    public Player getLargestArmyHolder() {
+        return largestArmyHolder;
+    }
+
+    @Override
+    public void setLargestArmyHolder(Player player) {
+        this.largestArmyHolder = player;
+    }
+
+    @Override
+    public void drawDevelopmentCard(Player player) {
+        if (cardManager != null) {
+            cardManager.drawCard(player);
+        }
+    }
 
     /**
      * Inisialisasi lengkap dengan semua manager.

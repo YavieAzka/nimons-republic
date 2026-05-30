@@ -66,37 +66,81 @@ public class ScoreManager {
      */
     public void recalculateLongestRoad() {
         List<Player> allPlayers = gameState.getAllPlayers();
-        Player newHolder = null;
-        int maxLen = LONGEST_ROAD_MIN - 1;
-        boolean tie = false;
+        Player currentHolder = gameState.getLongestRoadHolder();
+        int oldHolderLength = (currentHolder != null) ? currentHolder.getLongestRoadLength() : 0;
 
+        // 1. Update panjang jalan untuk SEMUA pemain
+        int tempGlobalMax = 0;
         for (Player p : allPlayers) {
             int len = longestRoadCalc.calculate(p);
             p.setLongestRoadLength(len);
+            if (len > tempGlobalMax) tempGlobalMax = len;
+        }
+        final int globalMax = tempGlobalMax;
+
+        // 2. Tentukan pemegang baru
+        Player newHolder = currentHolder;
+
+        if (globalMax < LONGEST_ROAD_MIN) {
+            // Kasus 1: Tidak ada yang mencapai batas minimum
+            newHolder = null;
+        } else if (currentHolder == null) {
+            // Kasus 2: Belum ada pemegang, cari pemenang unik
+            List<Player> top = allPlayers.stream().filter(p -> p.getLongestRoadLength() == globalMax).toList();
+            if (top.size() == 1) newHolder = top.get(0);
+        } else {
+            // Kasus 3: Sudah ada pemegang
+            int currentLen = currentHolder.getLongestRoadLength();
             
-            if (len > maxLen) {
-                maxLen = len;
-                newHolder = p;
-                tie = false;
-            } else if (len == maxLen && maxLen >= LONGEST_ROAD_MIN) {
-                tie = true;
+            if (currentLen < oldHolderLength) {
+                // Jalan pemegang lama terputus!
+                List<Player> top = allPlayers.stream().filter(p -> p.getLongestRoadLength() == globalMax).toList();
+                if (top.size() == 1) {
+                    newHolder = top.get(0);
+                } else if (!top.contains(currentHolder)) {
+                    // Pemegang lama tidak lagi yang terpanjang dan ada seri di atasnya
+                    newHolder = null;
+                }
+                // Jika top.contains(currentHolder) tapi ada seri, currentHolder tetap pegang (seri karena terputus)
+            } else {
+                // Jalan pemegang lama aman atau bertambah, hanya bisa kalah jika ada yang STRICTLY longer
+                List<Player> strictlyLonger = allPlayers.stream()
+                        .filter(p -> p.getLongestRoadLength() > currentLen)
+                        .toList();
+                if (strictlyLonger.size() == 1 && strictlyLonger.get(0).getLongestRoadLength() == globalMax) {
+                    newHolder = strictlyLonger.get(0);
+                } else if (strictlyLonger.size() > 1) {
+                    // Ada beberapa pemain yang melampaui holder lama secara bersamaan (jarang tapi mungkin)
+                    // Jika ada pemenang unik di antara mereka, ambil. Jika seri, kembalikan ke bank?
+                    // Spec: "new contender must be strictly longer". Jika ada 2+ contender baru yang sama-sama > holder, 
+                    // dan mereka seri, biasanya kartu kembali ke bank.
+                    newHolder = null;
+                }
             }
         }
 
-        Player currentHolder = gameState.getLongestRoadHolder();
-        
-        if (tie || newHolder == null) {
-            if (currentHolder != null) {
-                currentHolder.setHasLongestRoad(false);
-                gameState.setLongestRoadHolder(null);
-                gameState.logAction("Kartu Jalan Terpanjang dikembalikan ke bank.");
-            }
-        } else if (currentHolder != newHolder) {
+        // 3. Update state jika ada perubahan
+        if (newHolder != currentHolder) {
             if (currentHolder != null) currentHolder.setHasLongestRoad(false);
-            newHolder.setHasLongestRoad(true);
             gameState.setLongestRoadHolder(newHolder);
-            gameState.logAction("Jalan Terpanjang sekarang dipegang oleh " + newHolder.getName() 
-                + " (panjang: " + maxLen + ").");
+
+            if (newHolder != null) {
+                newHolder.setHasLongestRoad(true);
+                gameState.logAction("Jalan Terpanjang sekarang dipegang oleh " + newHolder.getName() 
+                    + " (panjang: " + newHolder.getLongestRoadLength() + ").");
+                checkWin(newHolder);
+            } else {
+                String reason = (globalMax < LONGEST_ROAD_MIN) ? "panjang < 5" : "seri antar contender baru";
+                gameState.logAction("Kartu Jalan Terpanjang dikembalikan ke bank (" + reason + ").");
+            }
+        }
+    }
+
+    public void checkWin(Player player) {
+        if (hasWon(player)) {
+            bananarep.infra.GameEventBus.getInstance().publish(
+                new bananarep.infra.GameEvent(bananarep.infra.GameEvent.EventType.VICTORY_DECLARED, player.getName())
+            );
         }
     }
 
@@ -124,6 +168,7 @@ public class ScoreManager {
             gameState.setLargestArmyHolder(newHolder);
             gameState.logAction("Pasukan Terbesar sekarang dipegang oleh " + newHolder.getName() 
                 + " (jumlah: " + maxKnights + ").");
+            checkWin(newHolder);
         }
     }
 

@@ -16,6 +16,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -44,6 +45,16 @@ public class TradeDialogController {
     private Label maritimeTab;
     private boolean isDomesticTab = true;
     private VBox bodyContainer;
+
+    // State fields for Maritime Trade
+    private int selectedRatio = 4;
+    private boolean selectedHarborIsSpecific = false;
+    private ResourceType selectedHarborResourceType = null;
+    private ResourceType selectedGiveResource = null;
+    private ResourceType selectedReceiveResource = null;
+    private VBox harborCardsListContainer;
+    private HBox receiveResourceRowContainer;
+    private VBox giveSectionBox;
 
     public TradeDialogController(Pane overlayHost, GameFacade facade, Player offeringPlayer, Runnable onComplete) {
         this.overlayHost = overlayHost;
@@ -141,18 +152,7 @@ public class TradeDialogController {
             domesticTab.setOpacity(0.65);
             domesticTab.setStyle("-fx-padding: 0 0 2 0; -fx-cursor: hand;");
 
-            VBox emptyMaritime = new VBox();
-            emptyMaritime.setPadding(new Insets(40, 24, 40, 24));
-            emptyMaritime.setMinHeight(250);
-            emptyMaritime.setAlignment(Pos.CENTER);
-
-            Label placeholder = new Label("Maritime Trade (nanti ya wok)");
-            placeholder.setFont(FontLoader.pixelBold(14));
-            placeholder.setTextFill(Color.web("#9A8060"));
-            placeholder.setOpacity(0.5);
-            emptyMaritime.getChildren().add(placeholder);
-
-            bodyContainer.getChildren().add(emptyMaritime);
+            bodyContainer.getChildren().add(buildMaritimeBody());
         }
 
         refreshSubmitButton();
@@ -416,22 +416,43 @@ public class TradeDialogController {
     }
 
     private void handleSubmit() {
-        if (selectedTargetPlayer == null) return;
         try {
-            TradeCommand tradeCmd = new TradeCommand(
-                facade.getTradeManager(),
-                offeringPlayer,
-                selectedTargetPlayer,
-                offerMap,
-                requestMap
-            );
-            tradeCmd.executeCmd();
+            if (isDomesticTab) {
+                if (selectedTargetPlayer == null) return;
+                TradeCommand tradeCmd = new TradeCommand(
+                    facade.getTradeManager(),
+                    offeringPlayer,
+                    selectedTargetPlayer,
+                    offerMap,
+                    requestMap
+                );
+                tradeCmd.executeCmd();
 
-            facade.getEventBus().publish(new GameEvent(
-                GameEvent.EventType.TRADE_ACCEPTED,
-                offeringPlayer.getName(),
-                null
-            ));
+                facade.getEventBus().publish(new GameEvent(
+                    GameEvent.EventType.TRADE_ACCEPTED,
+                    offeringPlayer.getName(),
+                    null
+                ));
+            } else {
+                if (selectedGiveResource == null || selectedReceiveResource == null) return;
+                int giveAmount = selectedRatio;
+                TradeCommand tradeCmd = new TradeCommand(
+                    facade.getTradeManager(),
+                    offeringPlayer,
+                    selectedGiveResource,
+                    giveAmount,
+                    selectedReceiveResource,
+                    1,
+                    selectedRatio
+                );
+                tradeCmd.executeCmd();
+
+                facade.getEventBus().publish(new GameEvent(
+                    GameEvent.EventType.MARITIME_TRADE_DONE,
+                    offeringPlayer.getName(),
+                    selectedGiveResource + ":" + giveAmount + "->" + selectedReceiveResource
+                ));
+            }
 
             hide();
             if (onComplete != null) {
@@ -451,7 +472,11 @@ public class TradeDialogController {
         if (submitBtn == null) return;
 
         if (!isDomesticTab) {
-            submitBtn.setDisable(true);
+            boolean valid = selectedGiveResource != null 
+                    && selectedReceiveResource != null 
+                    && selectedGiveResource != selectedReceiveResource
+                    && offeringPlayer.getResourceCount(selectedGiveResource) >= selectedRatio;
+            submitBtn.setDisable(!valid);
             return;
         }
 
@@ -512,5 +537,339 @@ public class TradeDialogController {
             case BANANA -> "/assets/icons/resources/Banana.png";
         };
         return ImageUtils.loadIcon(getClass(), path, size);
+    }
+
+    // ── Maritime Trade Helpers & Components ─────────────────────────────────
+
+    private static class HarborOption {
+        final String name;
+        final int ratio;
+        final boolean isSpecific;
+        final ResourceType resourceType;
+        final String iconPath;
+
+        HarborOption(String name, int ratio, boolean isSpecific, ResourceType resourceType, String iconPath) {
+            this.name = name;
+            this.ratio = ratio;
+            this.isSpecific = isSpecific;
+            this.resourceType = resourceType;
+            this.iconPath = iconPath;
+        }
+    }
+
+    private boolean hasHarbor(int ratio, ResourceType resourceType) {
+        if (facade.getBoard() == null) {
+            return false;
+        }
+        for (bananarep.model.board.Intersection intersection : facade.getBoard().getAllIntersections()) {
+            bananarep.model.player.Building building = intersection.getBuilding();
+            if (building == null || !building.getOwner().equals(offeringPlayer)) continue;
+
+            List<bananarep.model.board.Harbor> harbors = facade.getBoard().getHarborsAtIntersection(intersection);
+            for (bananarep.model.board.Harbor harbor : harbors) {
+                if (harbor.getTradeRatio() == ratio) {
+                    if (ratio == 3) {
+                        return true;
+                    }
+                    if (ratio == 2 && harbor.getResourceType() == resourceType) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private VBox buildMaritimeBody() {
+        VBox body = new VBox(12);
+        body.setPadding(new Insets(12, 24, 12, 24));
+        body.setAlignment(Pos.CENTER_LEFT);
+
+        Label pickLabel = new Label("PICK A HARBOUR TRADE");
+        pickLabel.setFont(FontLoader.pixelBold(12));
+        pickLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        harborCardsListContainer = new VBox(8);
+        ScrollPane scrollPane = new ScrollPane(harborCardsListContainer);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefHeight(180);
+        scrollPane.setMaxHeight(180);
+        scrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;");
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+        giveSectionBox = new VBox(6);
+        giveSectionBox.setAlignment(Pos.CENTER_LEFT);
+
+        Label receiveLabel = new Label("I WANT TO RECEIVE");
+        receiveLabel.setFont(FontLoader.pixelBold(12));
+        receiveLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+
+        receiveResourceRowContainer = new HBox(8);
+        receiveResourceRowContainer.setAlignment(Pos.CENTER_LEFT);
+
+        body.getChildren().addAll(
+            pickLabel, scrollPane,
+            giveSectionBox,
+            receiveLabel, receiveResourceRowContainer
+        );
+
+        // Find default unlocked trade option (first usable option)
+        List<HarborOption> options = List.of(
+            new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
+            new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
+            new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
+            new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
+            new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
+            new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
+            new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png")
+        );
+
+        for (HarborOption opt : options) {
+            boolean isUnlocked = (opt.ratio == 4) || hasHarbor(opt.ratio, opt.resourceType);
+            boolean hasEnoughResource;
+            if (opt.isSpecific) {
+                hasEnoughResource = offeringPlayer.getResourceCount(opt.resourceType) >= opt.ratio;
+            } else {
+                hasEnoughResource = List.of(ResourceType.values()).stream().anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
+            }
+            if (isUnlocked && hasEnoughResource) {
+                selectedRatio = opt.ratio;
+                selectedHarborIsSpecific = opt.isSpecific;
+                selectedHarborResourceType = opt.resourceType;
+                if (opt.isSpecific) {
+                    selectedGiveResource = opt.resourceType;
+                }
+                break;
+            }
+        }
+
+        refreshMaritimeUI();
+        return body;
+    }
+
+    private void refreshMaritimeUI() {
+        if (harborCardsListContainer == null) return;
+        harborCardsListContainer.getChildren().clear();
+
+        List<HarborOption> options = List.of(
+            new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
+            new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
+            new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
+            new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
+            new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
+            new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
+            new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png")
+        );
+
+        for (HarborOption opt : options) {
+            boolean isUnlocked = (opt.ratio == 4) || hasHarbor(opt.ratio, opt.resourceType);
+
+            // A card is usable if unlocked AND the player has enough of the offered resource to meet the ratio
+            boolean hasEnoughResource;
+            if (opt.isSpecific) {
+                hasEnoughResource = offeringPlayer.getResourceCount(opt.resourceType) >= opt.ratio;
+            } else {
+                hasEnoughResource = List.of(ResourceType.values()).stream().anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
+            }
+
+            boolean isUsable = isUnlocked && hasEnoughResource;
+            boolean isSelected = (selectedRatio == opt.ratio) 
+                    && (selectedHarborIsSpecific == opt.isSpecific) 
+                    && (selectedHarborResourceType == opt.resourceType);
+
+            HBox card = new HBox(12);
+            card.setAlignment(Pos.CENTER_LEFT);
+            card.setPadding(new Insets(8, 16, 8, 16));
+
+            String bgCol, borderCol, borderW;
+            if (isSelected) {
+                bgCol = "#FFF6C3";
+                borderCol = "#B25A12";
+                borderW = "3.0";
+            } else if (isUnlocked) {
+                bgCol = "#FEE782";
+                borderCol = "#D4A020";
+                borderW = "1.5";
+            } else {
+                bgCol = "#D6CCA9";
+                borderCol = "#B0A683";
+                borderW = "1.5";
+            }
+
+            double opacity = isUnlocked ? 1.0 : 0.6;
+            String cursor = isUsable ? "hand" : "default";
+
+            card.setStyle(
+                "-fx-background-color: " + bgCol + ";" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: " + borderCol + ";" +
+                "-fx-border-width: " + borderW + ";" +
+                "-fx-border-radius: 12;" +
+                "-fx-opacity: " + opacity + ";" +
+                "-fx-cursor: " + cursor + ";"
+            );
+
+            // 1. Icon Box
+            Node icon = ImageUtils.loadIcon(getClass(), opt.iconPath, 36, "⚓");
+            StackPane iconBox = new StackPane(icon);
+            iconBox.setMinSize(40, 40);
+            iconBox.setAlignment(Pos.CENTER);
+
+            // 2. Text Box
+            VBox textBox = new VBox(2);
+            textBox.setAlignment(Pos.CENTER_LEFT);
+            Label title = new Label(opt.name);
+            title.setFont(FontLoader.pixelBold(13));
+            title.setTextFill(Color.web("#5B3A1C"));
+
+            String descText;
+            if (!isUnlocked) {
+                descText = "You need observation post in the intersection";
+            } else if (opt.isSpecific) {
+                descText = "You can trade 2 " + opt.name.split(" ")[0].toLowerCase() + " for any resource";
+            } else {
+                descText = "You can trade " + opt.ratio + " resources for any resource";
+            }
+            Label desc = new Label(descText);
+            desc.setFont(FontLoader.inter(10));
+            desc.setTextFill(Color.web(isUnlocked ? "#5B3A1C" : "#8A7D5E"));
+
+            textBox.getChildren().addAll(title, desc);
+            HBox.setHgrow(textBox, Priority.ALWAYS);
+
+            // 3. Ratio Pill
+            Label ratioLabel = new Label(opt.ratio + " : 1");
+            ratioLabel.setFont(FontLoader.pixelBold(12));
+            ratioLabel.setTextFill(Color.web("#5B3A1C"));
+            ratioLabel.setStyle(
+                "-fx-background-color: #E2C04A;" +
+                "-fx-background-radius: 8;" +
+                "-fx-padding: 3 8 3 8;" +
+                "-fx-alignment: center;"
+            );
+
+            // 4. Lock Icon Box
+            String lockIconPath = isUnlocked ? "/assets/icons/others/UnlockedLock.png" : "/assets/icons/others/LockedLock.png";
+            Node lockIcon = ImageUtils.loadIcon(getClass(), lockIconPath, 20, isUnlocked ? "🔓" : "🔒");
+            StackPane lockBox = new StackPane(lockIcon);
+            lockBox.setMinSize(24, 24);
+            lockBox.setAlignment(Pos.CENTER);
+
+            card.getChildren().addAll(iconBox, textBox, ratioLabel, lockBox);
+
+            if (isUsable) {
+                card.setOnMouseClicked(e -> {
+                    selectedRatio = opt.ratio;
+                    selectedHarborIsSpecific = opt.isSpecific;
+                    selectedHarborResourceType = opt.resourceType;
+
+                    if (opt.isSpecific) {
+                        selectedGiveResource = opt.resourceType;
+                    } else {
+                        if (selectedGiveResource != null && offeringPlayer.getResourceCount(selectedGiveResource) < selectedRatio) {
+                            selectedGiveResource = null;
+                        }
+                    }
+
+                    if (selectedReceiveResource == selectedGiveResource) {
+                        selectedReceiveResource = null;
+                    }
+
+                    refreshMaritimeUI();
+                    refreshSubmitButton();
+                });
+            }
+
+            harborCardsListContainer.getChildren().add(card);
+        }
+
+        // Update Give Section
+        giveSectionBox.getChildren().clear();
+        Label giveLabel = new Label("I WANT TO GIVE (" + selectedRatio + ":1)");
+        giveLabel.setFont(FontLoader.pixelBold(12));
+        giveLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+        giveSectionBox.getChildren().add(giveLabel);
+
+        HBox giveRow = new HBox(8);
+        giveRow.setAlignment(Pos.CENTER_LEFT);
+        for (ResourceType r : ResourceType.values()) {
+            if (selectedHarborIsSpecific && r != selectedHarborResourceType) {
+                VBox disabledTile = buildMaritimeResourceTile(r, true);
+                giveRow.getChildren().add(disabledTile);
+            } else {
+                giveRow.getChildren().add(buildMaritimeResourceTile(r, true));
+            }
+        }
+        giveSectionBox.getChildren().add(giveRow);
+
+        // Update Receive Row
+        receiveResourceRowContainer.getChildren().clear();
+        for (ResourceType r : ResourceType.values()) {
+            receiveResourceRowContainer.getChildren().add(buildMaritimeResourceTile(r, false));
+        }
+    }
+
+    private VBox buildMaritimeResourceTile(ResourceType type, boolean isGive) {
+        VBox tile = new VBox(4);
+        tile.setAlignment(Pos.CENTER);
+        tile.setMinWidth(70);
+        tile.setMaxWidth(70);
+        tile.setPadding(new Insets(6, 4, 6, 4));
+
+        boolean isSelected = isGive ? (selectedGiveResource == type) : (selectedReceiveResource == type);
+        boolean isEnabled;
+
+        if (isGive) {
+            if (selectedHarborIsSpecific) {
+                isEnabled = (type == selectedHarborResourceType);
+            } else {
+                isEnabled = offeringPlayer.getResourceCount(type) >= selectedRatio;
+            }
+        } else {
+            isEnabled = selectedGiveResource != null && selectedGiveResource != type;
+        }
+
+        String bgCol = isSelected ? "rgba(226, 92, 58, 0.15)" : "#FEF0A9";
+        String borderCol = isSelected ? "#E25C3A" : "#C8A830";
+        double opacity = isEnabled ? 1.0 : 0.4;
+        String cursor = isEnabled ? "hand" : "default";
+
+        tile.setStyle(
+                "-fx-background-color: " + bgCol + ";" +
+                "-fx-background-radius: 8;" +
+                "-fx-border-color: " + borderCol + ";" +
+                "-fx-border-width: " + (isSelected ? "2.5" : "1.5") + ";" +
+                "-fx-border-radius: 8;" +
+                "-fx-opacity: " + opacity + ";" +
+                "-fx-cursor: " + cursor + ";"
+        );
+
+        Node icon = loadResourceIcon(type, 30);
+        tile.getChildren().add(icon);
+
+        if (isGive) {
+            Label countLabel = new Label(offeringPlayer.getResourceCount(type) + "x");
+            countLabel.setFont(FontLoader.interBold(10));
+            countLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+            tile.getChildren().add(countLabel);
+        }
+
+        if (isEnabled) {
+            tile.setOnMouseClicked(e -> {
+                if (isGive) {
+                    selectedGiveResource = type;
+                    if (selectedReceiveResource == selectedGiveResource) {
+                        selectedReceiveResource = null;
+                    }
+                } else {
+                    selectedReceiveResource = type;
+                }
+                refreshMaritimeUI();
+                refreshSubmitButton();
+            });
+        }
+
+        return tile;
     }
 }

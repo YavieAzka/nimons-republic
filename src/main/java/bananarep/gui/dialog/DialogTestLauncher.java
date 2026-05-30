@@ -322,7 +322,14 @@ public class DialogTestLauncher extends Application {
 
             bananarep.interfaces.GameState dummyState = new bananarep.interfaces.GameState() {
                 @Override public List<Player> getAllPlayers() { return List.of(thief, v1, v2); }
-                @Override public Bank getBank() { return null; }
+                @Override public Bank getBank() {
+                    return new Bank() {
+                        @Override public boolean hasResource(ResourceType r, int amt) { return true; }
+                        @Override public void takeResource(ResourceType r, int amt) {}
+                        @Override public void returnResource(ResourceType r, int amt) {}
+                        @Override public int getStock(ResourceType r) { return 19; }
+                    };
+                }
                 @Override public void logAction(String msg) { log(msg); }
                 @Override public boolean isDeckEmpty() { return false; }
                 @Override public void drawDevelopmentCard(Player p) {}
@@ -343,12 +350,26 @@ public class DialogTestLauncher extends Application {
                 @Override public TurnContext getTurnContext() { return null; }
                 };
 
+            bananarep.model.board.Board standardBoard = new bananarep.model.board.StandardMapGenerator().generateBoard();
+            
+            // Place building to unlock a couple of harbors for thief (e.g. Wood, general)
+            int placedCount = 0;
+            for (bananarep.model.board.Harbor h : standardBoard.getAllHarbors()) {
+                int interId = h.getIntersectionIdA();
+                bananarep.model.board.Intersection inter = standardBoard.getIntersectionById(interId);
+                if (inter != null && inter.getBuilding() == null) {
+                    inter.setBuilding(new bananarep.model.player.Watchtower(thief, interId));
+                    placedCount++;
+                    if (placedCount >= 3) break;
+                }
+            }
+
             bananarep.manager.TradeManager tm = new bananarep.manager.TradeManager(
                 dummyState,
-                new bananarep.model.board.StandardMapGenerator().generateBoard()
+                standardBoard
             );
 
-            dummyFacade.init(null, null, null, null, null, tm, null, null, null);
+            dummyFacade.init(null, null, null, null, null, tm, null, null, standardBoard);
             dummyFacade.setContexts(null, null, pCtx, null, null);
 
             new TradeDialogController(

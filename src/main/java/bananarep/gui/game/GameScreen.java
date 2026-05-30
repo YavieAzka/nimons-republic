@@ -460,7 +460,7 @@ public class GameScreen extends AnimatedScreen {
             if (dist < minDist) { minDist = dist; nearest = i; }
         }
         if (nearest != null) {
-            if (nearest.getBuilding() != null) {
+            if (!isIntersectionValidForSettlement(nearest)) {
                 return; 
             }
             Player p = facade.getCurrentPlayer();
@@ -511,7 +511,7 @@ public class GameScreen extends AnimatedScreen {
         if (clickMode == ClickMode.PLACE_SETTLEMENT) {
             double minDist = renderer.getHexSize() * 0.3; 
             for (Intersection i : board.getAllIntersections()) {
-                if (i.getBuilding() != null) continue; 
+                if (!isIntersectionValidForSettlement(i)) continue; 
                 double[] px = renderer.intersectionToPixel(i);
                 if (Math.hypot(px[0] - mx, px[1] - my) < minDist) {
                     isHoveringTarget = true;
@@ -663,5 +663,15 @@ public class GameScreen extends AnimatedScreen {
             // Langsung lempar dadu ke backend, UI akan ter-update otomatis lewat Event!
             facade.rollDice(p, d1, d2); 
         });
+    }
+
+    private boolean isIntersectionValidForSettlement(Intersection intersection) {
+        if (board == null || intersection == null || !intersection.isEmpty()) return false;
+        for (Intersection neighbor : board.getAdjacentIntersections(intersection)) {
+            if (!neighbor.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

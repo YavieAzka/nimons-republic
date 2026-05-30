@@ -373,6 +373,18 @@ public class GameBoardRenderer {
         boolean isHovered = (intersection.getId() == hoveredIntersectionId);
 
         if (intersection.isEmpty()) {
+            // Check if Distance Rule is violated (has occupied adjacent intersection)
+            boolean hasAdjacentBuilding = false;
+            for (Intersection neighbor : board.getAdjacentIntersections(intersection)) {
+                if (!neighbor.isEmpty()) {
+                    hasAdjacentBuilding = true;
+                    break;
+                }
+            }
+            if (hasAdjacentBuilding) {
+                return; // Hide visual circle entirely
+            }
+
             if (isHovered) {
                 // Efek Hover: Lingkaran lebih besar, terang, dan memiliki border putih
                 gc.setFill(Color.rgb(255, 255, 255, 0.7)); 

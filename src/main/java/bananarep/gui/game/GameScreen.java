@@ -31,12 +31,10 @@ import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
 import bananarep.model.board.StandardMapGenerator;
-import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
-import javafx.util.Duration;
 /**
  * GameScreen — layar utama game.
  *
@@ -75,6 +73,9 @@ public class GameScreen extends AnimatedScreen {
     private Queue<Map.Entry<Player, Integer>> discardQueue = new LinkedList<>();
 
     private String lastActivePlayerName = null;
+    private Timeline rollAnimation;
+    private boolean isRolling = false;
+    private boolean normalPlayStarted = false;
 
     // ================================================================
     // Constructors
@@ -306,12 +307,28 @@ public class GameScreen extends AnimatedScreen {
                 && !incomingName.equals(lastActivePlayerName)
                 && current != null;
 
+        final Player capturedCurrent = current;
         Runnable applyUI = () -> {
-            Color pColor = current != null ? renderer.playerColor(current) : Color.GRAY;
+            Color pColor = capturedCurrent != null ? renderer.playerColor(capturedCurrent) : Color.GRAY;
             bottomBar.setActivePlayer(e.getSource(), pColor);
 
-            boolean isBot = (current instanceof bananarep.model.player.BotPlayer);
+            boolean isBot = (capturedCurrent instanceof bananarep.model.player.BotPlayer);
             bottomBar.setBotTurn(isBot);
+
+            if (!facade.isSetupPhase() && facade.hasRolledThisTurn()) {
+                bottomBar.setPhase("BUILD / TRADE");
+                if (!isBot) {
+                    bottomBar.enableBuildAndTradeButtons();
+                }
+                this.clickMode = ClickMode.NONE;
+                rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
+                
+                renderer.render();
+                bottomBar.updateResourceHUD(capturedCurrent);
+                rightPanel.updatePlayerCards(players, capturedCurrent, renderer.getMinionImages(), renderer);
+                rightPanel.updateBank(facade.getEconomyContext(), facade.getDeckSize());
+                return; // Hentikan eksekusi di sini agar tidak tertimpa kondisi di bawahnya
+            }
 
             String instruction = !payloadStr.isEmpty()
                     ? payloadStr
@@ -338,7 +355,7 @@ public class GameScreen extends AnimatedScreen {
                 }
                 this.clickMode = ClickMode.NONE;
 
-            } else {
+            } else {  
                 bottomBar.setPhase("ROLL");
                 if (!isBot) {
                     bottomBar.updateButtonStates(false);
@@ -349,7 +366,10 @@ public class GameScreen extends AnimatedScreen {
             }
 
             renderer.render();
-            refreshUI();
+            bottomBar.updateResourceHUD(capturedCurrent);
+            rightPanel.updatePlayerCards(players, capturedCurrent, 
+                    renderer.getMinionImages(), renderer);
+            rightPanel.updateBank(facade.getEconomyContext(), facade.getDeckSize());
             rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
         };
 
@@ -375,27 +395,18 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.updateButtonStates(false);
         bottomBar.setStatus("Turn ended.");
         rightPanel.addLog(e.getSource() + " ended turn", Color.GRAY);
-
-        // Tampilkan dialog transisi giliran
-        // Saat event ini diterima, TurnContext sudah advance ke pemain berikutnya
-        Player nextPlayer = facade.getCurrentPlayer();
-        if (nextPlayer != null) {
-            new TurnTransitionController(
-                renderer.getContainer(),
-                nextPlayer,
-                () -> {
-                    // Tidak perlu aksi tambahan — RollPhase sudah dimulai
-                    // oleh TurnManager.beginNextTurn() sebelum event ini dipublish
-                }
-            ).show();
-        }
     }
 
     private void onDiceRolled(GameEvent e) {
-        int total = (int) e.getPayload();
+        if (facade.isSetupPhase()) return; 
+        
+        // ── AMAN DARI ERROR: Ambil total langsung dari facade ──
+        int total = facade.getLastDiceTotal(); 
+        
         bottomBar.setPhase("BUILD / TRADE");
         bottomBar.setStatus("Rolled " + total + "!");
         bottomBar.enableBuildAndTradeButtons();
+        
         refreshUI();
         rightPanel.setDiceAnimation("🎲 " + total);
         rightPanel.addLog(e.getSource() + " rolled a " + total, Color.web(BananaTheme.BROWN_HEX));
@@ -518,33 +529,35 @@ public class GameScreen extends AnimatedScreen {
     // ================================================================
 
     private void handleRollDice() {
+        if (isRolling) return;
         Player p = facade.getCurrentPlayer();
         if (p == null) return;
 
+        isRolling = true;
         bottomBar.rollDiceButton.setDisable(true);
-        rightPanel.setGameInstruction("Rolling dice for " + p.getName() + "...");
 
-        Timeline rollAnimation = new Timeline();
-        
-        for (int i = 0; i < 10; i++) {
-            rollAnimation.getKeyFrames().add(new KeyFrame(
-                Duration.seconds(i * 0.1),
-                event -> {
-                    int randomVisual = (int)(Math.random() * 11) + 2; 
-                    rightPanel.setDiceAnimation("🎲 " + randomVisual);
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(800);
+            } catch (InterruptedException ignored) {}
+            Platform.runLater(() -> {
+                facade.rollDice(p, 0, 0);
+                int total = facade.getLastDiceTotal();
+                rightPanel.setDiceAnimation("🎲 " + total);
+                isRolling = false;
+                
+                // ── JARING PENGAMAN: Paksa tombol menyala tanpa menunggu Event Bus ──
+                if (total != 7) {
+                    bottomBar.setPhase("BUILD / TRADE");
+                    bottomBar.setStatus("Rolled " + total + "!");
+                    bottomBar.enableBuildAndTradeButtons();
+                    refreshUI();
+                    rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
                 }
-            ));
-        }
-
-        rollAnimation.getKeyFrames().add(new KeyFrame(
-            Duration.seconds(1.0),
-            event -> {
-                facade.rollDice(p, 0, 0); 
-                rightPanel.setDiceAnimation("🎲 " + facade.getLastDiceTotal());
-            }
-        ));
-
-        rollAnimation.play();
+            });
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     private void handleTrade() {
@@ -815,13 +828,23 @@ public class GameScreen extends AnimatedScreen {
 
         // 7. Eksekusi
         dialog.showAndWait().ifPresent(result -> {
-            int d1 = result[0];
-            int d2 = result[1];
-
+            if (isRolling) return;
+            isRolling = true;
             bottomBar.rollDiceButton.setDisable(true);
+            facade.rollDice(p, result[0], result[1]);
             
-            // Langsung lempar dadu ke backend, UI akan ter-update otomatis lewat Event!
-            facade.rollDice(p, d1, d2); 
+            int total = facade.getLastDiceTotal();
+            rightPanel.setDiceAnimation("🎲 " + total);
+            isRolling = false;
+
+            // ── JARING PENGAMAN: Paksa tombol menyala ──
+            if (total != 7) {
+                bottomBar.setPhase("BUILD / TRADE");
+                bottomBar.setStatus("Rolled " + total + "!");
+                bottomBar.enableBuildAndTradeButtons();
+                refreshUI();
+                rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
+            }
         });
     }
 

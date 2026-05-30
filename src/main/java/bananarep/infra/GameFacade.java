@@ -37,6 +37,7 @@ public final class GameFacade implements GameState {
     private Player longestRoadHolder = null;
     private Player largestArmyHolder = null;
     private bananarep.model.board.Bank bankWrapper;
+    private GameEventBus.SubscriptionToken initialResourceToken;
 
     private GameFacade() {
         this.saveLoadService = new SaveLoadService();
@@ -205,21 +206,18 @@ public final class GameFacade implements GameState {
     private void wireCallbacks() {
         if (turnManager == null) return;
 
-        // Callback: setelah dadu non-7, jalankan produksi
         if (productionManager != null) {
             turnManager.setOnProduction(() ->
                 productionManager.produce(turnManager.getLastDiceTotal())
             );
         }
 
-        // Callback: dadu 7, aktifkan robber
         if (robberManager != null) {
             turnManager.setOnRobberActivated(() ->
                 handleRobberActivation(turnManager.getCurrentPlayer())
             );
         }
 
-        // Callback: cek kemenangan setelah end turn
         if (scoreManager != null && productionManager != null) {
             turnManager.setOnCheckVictory(() -> {
                 PlayerContext pCtx = productionManager.getPlayerContext();
@@ -233,8 +231,11 @@ public final class GameFacade implements GameState {
             });
         }
 
-        // Callback: resource awal setelah setup putaran kedua
-        bus.subscribe(EventType.RESOURCE_PRODUCED, e -> {
+        // Unsubscribe dulu sebelum re-subscribe agar tidak dobel
+        if (initialResourceToken != null) {
+            bus.unsubscribe(initialResourceToken);
+        }
+        initialResourceToken = bus.subscribe(EventType.RESOURCE_PRODUCED, e -> {
             if (e.getPayload() instanceof String payload && payload.startsWith("initial:")) {
                 String interId = payload.split(":")[1];
                 try {

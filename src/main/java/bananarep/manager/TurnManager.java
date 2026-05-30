@@ -217,6 +217,10 @@ public class TurnManager {
         return turnContext.isSetupPhase();
     }
 
+    public SetupPhase getSetupPhase() {
+        return setupPhase;
+    }
+
     /** Apakah pemain aktif sudah roll dadu di giliran ini? */
     public boolean hasRolledThisTurn() {
         return rollPhase != null && rollPhase.hasRolled();

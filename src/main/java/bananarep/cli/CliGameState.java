@@ -72,4 +72,57 @@ public class CliGameState implements GameState {
 
     @Override
     public void setLargestArmyHolder(Player player) { this.largestArmyHolder = player; }
+
+    @Override
+    public boolean isSetupPhase() {
+        return false;
+    }
+
+    @Override
+    public bananarep.context.TurnContext getTurnContext() {
+        return null;
+    }
+
+    // --- Action Methods ---
+
+    @Override
+    public void buildRoad(Player player, String pathId) {
+        System.out.println("  [CLI] " + player.getName() + " builds road at " + pathId);
+    }
+
+    @Override
+    public void buildSettlement(Player player, String intersectionId) {
+        System.out.println("  [CLI] " + player.getName() + " builds settlement at " + intersectionId);
+    }
+
+    @Override
+    public void buildCity(Player player, String intersectionId) {
+        System.out.println("  [CLI] " + player.getName() + " builds city at " + intersectionId);
+    }
+
+    @Override
+    public void buyDevelopmentCard(Player player) {
+        System.out.println("  [CLI] " + player.getName() + " buys development card");
+    }
+
+    @Override
+    public void moveRobber(Player player, String targetHexId) {
+        System.out.println("  [CLI] " + player.getName() + " moves robber to " + targetHexId);
+    }
+
+    @Override
+    public void stealResource(Player thief, Player victim) {
+        System.out.println("  [CLI] " + thief.getName() + " steals from " + victim.getName());
+    }
+
+    @Override
+    public void endTurn(Player player) {
+        System.out.println("  [CLI] " + player.getName() + " ends turn");
+    }
+
+    @Override
+    public void maritimeTrade(Player player, bananarep.model.board.ResourceType giveType, int giveAmount, 
+                             bananarep.model.board.ResourceType receiveType, int receiveAmount) {
+        System.out.println("  [CLI] " + player.getName() + " maritime trade: " + giveAmount + " " + giveType + " for " + receiveAmount + " " + receiveType);
+    }
 }

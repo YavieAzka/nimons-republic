@@ -854,6 +854,7 @@ public final class GameFacade implements GameState {
     }
 
     /** Apakah game sedang di SetupPhase? */
+    @Override
     public boolean isSetupPhase() {
         return turnManager != null && turnManager.isSetupPhase();
     }
@@ -989,6 +990,7 @@ public final class GameFacade implements GameState {
         return economyContext != null ? economyContext.getBankSnapshot() : Collections.emptyMap();
     }
 
+    @Override
     public TurnContext getTurnContext() { return turnContext; }
     public BoardContext getBoardContext() { return boardContext; }
     public EconomyContext getEconomyContext() { return economyContext; }

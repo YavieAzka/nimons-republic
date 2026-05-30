@@ -198,6 +198,9 @@ public class GameScreen extends AnimatedScreen {
                 facade.setDeck(deck);
                 facade.setContexts(turnContext, boardContext, playerContext, economyContext, cardContext);
 
+                // Inisialisasi otomatisasi bot
+                bananarep.infra.BotManager.init(facade);
+
                 // ── MEMULAI ALUR GILIRAN PERMAINAN ──
                 // Pilihan untuk Testing/Demo: 
                 // Jika ingin langsung menguji lemparan dadu & pertambahan resource (melewati fase setup):
@@ -205,9 +208,6 @@ public class GameScreen extends AnimatedScreen {
                 
                 // Jika ingin menjalankan alur resmi dari fase peletakan bangunan awal:
                 turnManager.startGame();
-
-                // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
-                bus.publish(new GameEvent(EventType.TURN_STARTED, turnManager.getCurrentPlayer().getName()));
             } else {
                 // Game loaded! Reuse the existing board and players from facade.
                 this.board = facade.getBoard();
@@ -290,6 +290,10 @@ public class GameScreen extends AnimatedScreen {
         Player current = facade.getCurrentPlayer();
         Color pColor   = current != null ? renderer.playerColor(current) : Color.GRAY;
         bottomBar.setActivePlayer(e.getSource(), pColor);
+
+        // Check if BotPlayer
+        boolean isBot = (current instanceof bananarep.model.player.BotPlayer);
+        bottomBar.setBotTurn(isBot);
         
         // Ambil instruksi dari SetupPhase
         String instruction = (e.getPayload() instanceof String) 
@@ -302,28 +306,29 @@ public class GameScreen extends AnimatedScreen {
         // ── OTOMATISASI CLICK MODE SAAT SETUP ──
         if (instruction.contains("Pos Pantau") || instruction.contains("setup pertama")) {
             bottomBar.setPhase("SETUP: WATCHTOWER");
-            bottomBar.disableAllActionButtons(); 
-            this.clickMode = ClickMode.PLACE_SETTLEMENT; 
+            if (!isBot) bottomBar.disableAllActionButtons(); 
+            this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_SETTLEMENT; 
             
         } else if (instruction.contains("Pipa Transportasi")) {
             bottomBar.setPhase("SETUP: ROAD");
-            bottomBar.disableAllActionButtons();
-            this.clickMode = ClickMode.PLACE_ROAD;
-            
-            // Aktifkan mode klik untuk jalan (Ubah 'ROAD' sesuai Enum Anda)
-            this.clickMode = ClickMode.PLACE_ROAD;
+            if (!isBot) bottomBar.disableAllActionButtons();
+            this.clickMode = isBot ? ClickMode.NONE : ClickMode.PLACE_ROAD;
             
         } else if (instruction.contains("Lempar dadu") || instruction.contains("menentukan urutan")) {
             bottomBar.setPhase("ROLL");
-            bottomBar.updateButtonStates(false);
-            bottomBar.rollDiceButton.setDisable(false);
+            if (!isBot) {
+                bottomBar.updateButtonStates(false);
+                bottomBar.rollDiceButton.setDisable(false);
+            }
             this.clickMode = ClickMode.NONE;
             
         } else {
             // Mode normal di luar setup
             bottomBar.setPhase("ROLL");
-            bottomBar.updateButtonStates(false);
-            bottomBar.rollDiceButton.setDisable(false);
+            if (!isBot) {
+                bottomBar.updateButtonStates(false);
+                bottomBar.rollDiceButton.setDisable(false);
+            }
             this.clickMode = ClickMode.NONE;
         }
 

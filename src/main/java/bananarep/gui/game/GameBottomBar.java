@@ -16,6 +16,9 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Pane;
+
 /**
  * Bottom bar GameScreen: resource bar, timer, action buttons.
  */
@@ -25,7 +28,9 @@ public class GameBottomBar {
     private static final String BORDER_COL = "#C8A83A";
     private static final String TEXT_DARK  = "#3B2B0F";
 
+    private final StackPane stackRoot;
     private final HBox root;
+    private final Pane botOverlay;
 
     // Labels yang perlu diupdate
     private Label woodCount, brickCount, wheatCount, oreCount, bananaCount, cardCountLabel;
@@ -39,6 +44,8 @@ public class GameBottomBar {
     private ImageView roadIconIv, watchtowerIconIv, labIconIv;
 
     public GameBottomBar() {
+        stackRoot = new StackPane();
+        
         root = new HBox(12);
         root.setPadding(new Insets(12, 20, 12, 20));
         root.setAlignment(Pos.CENTER_LEFT);
@@ -48,6 +55,11 @@ public class GameBottomBar {
             "-fx-border-width: 2 0 0 0;"
         );
 
+        botOverlay = new Pane();
+        botOverlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.3); -fx-background-radius: 5;");
+        botOverlay.setVisible(false);
+        botOverlay.setMouseTransparent(false); // Blocks clicks
+
         HBox resourceBar = buildResourceBar();
         HBox spacerL = new HBox(); HBox.setHgrow(spacerL, Priority.ALWAYS);
         VBox centerInfo  = buildCenterInfo();
@@ -55,9 +67,24 @@ public class GameBottomBar {
         HBox actionButtons = buildActionButtons();
 
         root.getChildren().addAll(resourceBar, spacerL, centerInfo, spacerR, actionButtons);
+        
+        stackRoot.getChildren().addAll(root, botOverlay);
     }
 
-    public HBox getRoot() { return root; }
+    public StackPane getRoot() { return stackRoot; }
+
+    public void setBotTurn(boolean isBot) {
+        botOverlay.setVisible(isBot);
+        if (isBot) {
+            disableAllActionButtons();
+            statusLabel.setText("Bot is thinking...");
+        } else {
+            // Restore status label or clear it
+            if (statusLabel.getText().equals("Bot is thinking...")) {
+                statusLabel.setText("Your turn!");
+            }
+        }
+    }
 
     // ── Resource Bar ──────────────────────────────────────
 

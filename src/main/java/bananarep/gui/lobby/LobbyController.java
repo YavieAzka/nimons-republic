@@ -76,7 +76,7 @@ public class LobbyController implements Initializable {
     @FXML private javafx.scene.shape.Line summaryLine;
 
     // ── State ────────────────────────────────────────────────────────
-    private final String[] playerTypes  = {"HUMAN", "BOT", "HUMAN", "OFF"};
+    private final String[] playerTypes  = {"HUMAN", "HUMAN", "HUMAN", "OFF"};
     private final String[] selectedColors = {"RED", "BLUE", "GREEN", "YELLOW"};
     private final BananaButton[] typeToggles = new BananaButton[4];
 
@@ -277,7 +277,7 @@ public class LobbyController implements Initializable {
         buildColorDots(p4ColorBox, 3);
 
         buildTypeToggle(p1ToggleBox, 0, "HUMAN");
-        buildTypeToggle(p2ToggleBox, 1, "BOT");
+        buildTypeToggle(p2ToggleBox, 1, "HUMAN");
         buildTypeToggle(p3ToggleBox, 2, "HUMAN");
         buildTypeToggle(p4ToggleBox, 3, "OFF");
 
@@ -331,8 +331,19 @@ public class LobbyController implements Initializable {
 
         toggle.setOnAction(e -> {
             if ("OFF".equals(playerTypes[playerIdx])) return;
-            String next = "HUMAN".equals(playerTypes[playerIdx]) ? "BOT" : "HUMAN";
-            playerTypes[playerIdx] = next;
+            
+            if ("HUMAN".equals(playerTypes[playerIdx])) {
+                // Ingin pindah ke BOT, cek apakah bot jar sudah di-load
+                if (loadedBotPlugin == null) {
+                    showError("Bot Unavailable", "Please load a Bot Plugin (.jar) first before enabling AI players!");
+                    return;
+                }
+                playerTypes[playerIdx] = "BOT";
+            } else {
+                playerTypes[playerIdx] = "HUMAN";
+            }
+            
+            String next = playerTypes[playerIdx];
             toggle.setText(next);
             applyToggleStyle(toggle, next);
             updateSummaryLabel();
@@ -653,7 +664,22 @@ public class LobbyController implements Initializable {
         String type = playerTypes[index - 1];
 
         if ("BOT".equals(type)) {
-            PlayerStrategy strategy = (loadedBotPlugin != null) ? loadedBotPlugin : new bananarep.model.player.DefaultBotStrategy();
+            PlayerStrategy strategy = loadedBotPlugin;
+            if (strategy == null) {
+                // Try to load GreedyBot.jar as default if it exists
+                try {
+                    File greedyJar = new File("src/Data/GreedyBot.jar");
+                    if (greedyJar.exists()) {
+                        strategy = new BotPluginLoader().load(greedyJar.getAbsolutePath(), "bananarep.GreedyBotStrategy");
+                        System.out.println("[Lobby] Loaded GreedyBot.jar automatically for " + name);
+                    }
+                } catch (Exception e) {
+                    System.err.println("[Lobby] Failed to auto-load GreedyBot.jar: " + e.getMessage());
+                }
+            }
+            if (strategy == null) {
+                strategy = new bananarep.model.player.DefaultBotStrategy();
+            }
             return new bananarep.model.player.BotPlayer(name, color, strategy);
         } else {
             return new bananarep.model.player.HumanPlayer(name, color);

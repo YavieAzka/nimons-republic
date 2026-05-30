@@ -111,7 +111,23 @@ public class DialogTestLauncher extends Application {
             @Override
             public void setLargestArmyHolder(Player p) {
             }
-        };
+
+            @Override
+            public void buildRoad(Player p, String id) {}
+            @Override
+            public void buildSettlement(Player p, String id) {}
+            @Override
+            public void buildCity(Player p, String id) {}
+            @Override
+            public void buyDevelopmentCard(Player p) {}
+            @Override
+            public void moveRobber(Player p, String id) {}
+            @Override public void stealResource(Player t, Player v) {}
+            @Override public void endTurn(Player p) {}
+            @Override public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {}
+            @Override public boolean isSetupPhase() { return false; }
+            @Override public TurnContext getTurnContext() { return null; }
+            };
 
         return new CardManager(cardCtx, pCtx, turnCtx, deck, gs) {
             @Override
@@ -314,7 +330,18 @@ public class DialogTestLauncher extends Application {
                 @Override public void setLongestRoadHolder(Player p) {}
                 @Override public Player getLargestArmyHolder() { return null; }
                 @Override public void setLargestArmyHolder(Player p) {}
-            };
+
+                @Override public void buildRoad(Player p, String id) {}
+                @Override public void buildSettlement(Player p, String id) {}
+                @Override public void buildCity(Player p, String id) {}
+                @Override public void buyDevelopmentCard(Player p) {}
+                @Override public void moveRobber(Player p, String id) {}
+                @Override public void stealResource(Player t, Player v) {}
+                @Override public void endTurn(Player p) {}
+                @Override public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {}
+                @Override public boolean isSetupPhase() { return false; }
+                @Override public TurnContext getTurnContext() { return null; }
+                };
 
             bananarep.manager.TradeManager tm = new bananarep.manager.TradeManager(
                 dummyState,

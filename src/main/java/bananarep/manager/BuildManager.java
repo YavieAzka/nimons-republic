@@ -6,6 +6,7 @@ import bananarep.exception.BuildException;
 import bananarep.exception.BuildException.Reason;
 import bananarep.interfaces.GameState;
 import bananarep.interfaces.Player;
+import bananarep.context.TurnContext;
 import bananarep.model.board.Board;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
@@ -142,6 +143,7 @@ public class BuildManager {
             throw new BuildException(Reason.MAX_BUILDINGS_REACHED,
                     "Batas maksimal " + MAX_SETTLEMENTS + " Pos Pantau tercapai.");
         }
+
         validator.validateSettlement(board, player, intersection, setupPhase);
         if (!setupPhase)
             chargePlayer(player, SETTLEMENT_COST);

@@ -460,6 +460,9 @@ public class GameScreen extends AnimatedScreen {
             if (dist < minDist) { minDist = dist; nearest = i; }
         }
         if (nearest != null) {
+            if (nearest.getBuilding() != null) {
+                return; 
+            }
             Player p = facade.getCurrentPlayer();
             if (p != null) facade.buildSettlement(p, String.valueOf(nearest.getId()));
         }
@@ -475,6 +478,9 @@ public class GameScreen extends AnimatedScreen {
             if (dist < minDist) { minDist = dist; nearest = p; }
         }
         if (nearest != null) {
+            if (!isPathValidForHighlight(nearest)) {
+                return; // Batalkan aksi klik di sini
+            }
             Player p = facade.getCurrentPlayer();
             if (p != null) facade.buildRoad(p, String.valueOf(nearest.getId()));
         }

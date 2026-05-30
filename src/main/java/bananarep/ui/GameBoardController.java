@@ -177,6 +177,11 @@ public class GameBoardController {
         tokens.add(bus.subscribe(EventType.CITY_BUILT,       e -> Platform.runLater(() -> onBuildingPlaced(e))));
         tokens.add(bus.subscribe(EventType.ROAD_BUILT,       e -> Platform.runLater(() -> onRoadBuilt())));
         tokens.add(bus.subscribe(EventType.ROBBER_MOVED,     e -> Platform.runLater(() -> onRobberMoved())));
+        tokens.add(bus.subscribe(EventType.TRADE_ACCEPTED,   e -> Platform.runLater(() -> {
+            updateResourceHUD();
+            updatePlayerCards();
+            statusLabel.setText("Trade executed successfully!");
+        })));
         tokens.add(bus.subscribe(EventType.VICTORY_DECLARED, e -> Platform.runLater(() -> onVictory(e))));
     }
 
@@ -270,7 +275,17 @@ public class GameBoardController {
 
     @FXML private void handleTrade() {
         statusLabel.setText("Opening trade dialog...");
-        // TODO: buka TradeDialogController (Orang 5)
+        Player activePlayer = facade.getCurrentPlayer();
+        if (activePlayer == null) return;
+        new bananarep.gui.dialog.TradeDialogController(
+            boardContainer,
+            facade,
+            activePlayer,
+            () -> {
+                updateResourceHUD();
+                statusLabel.setText("Trade completed successfully!");
+            }
+        ).show();
     }
 
     @FXML private void handleBuildRoad() {

@@ -265,7 +265,7 @@ public class GameScreen extends AnimatedScreen {
         rightPanel.setDiceAnimation(""); 
 
         // ── OTOMATISASI CLICK MODE SAAT SETUP ──
-        if (instruction.contains("Pos Pantau")) {
+        if (instruction.contains("Pos Pantau") || instruction.contains("setup pertama")) {
             bottomBar.setPhase("SETUP: WATCHTOWER");
             bottomBar.disableAllActionButtons(); 
             this.clickMode = ClickMode.PLACE_SETTLEMENT; 
@@ -274,12 +274,11 @@ public class GameScreen extends AnimatedScreen {
             bottomBar.setPhase("SETUP: ROAD");
             bottomBar.disableAllActionButtons();
             this.clickMode = ClickMode.PLACE_ROAD;
-            bottomBar.updateButtonStates(true);
             
             // Aktifkan mode klik untuk jalan (Ubah 'ROAD' sesuai Enum Anda)
             this.clickMode = ClickMode.PLACE_ROAD;
             
-        } else if (instruction.contains("Lempar dadu")) {
+        } else if (instruction.contains("Lempar dadu") || instruction.contains("menentukan urutan")) {
             bottomBar.setPhase("ROLL");
             bottomBar.updateButtonStates(false);
             bottomBar.rollDiceButton.setDisable(false);

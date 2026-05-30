@@ -2,8 +2,6 @@ package bananarep.manager;
 
 import bananarep.context.TurnContext;
 import bananarep.infra.DiceService;
-import bananarep.infra.GameEvent;
-import bananarep.infra.GameEvent.EventType;
 import bananarep.infra.GameEventBus;
 import bananarep.infra.TimerService;
 import bananarep.interfaces.Player;
@@ -106,23 +104,42 @@ public class TurnManager {
      * GameFacade memanggil ini setelah menerima input dari UI.
      */
     public void rollDice() {
+        // 1. Cek apakah ini Setup Phase untuk penentuan urutan dadu
+        if (turnContext.isSetupPhase()) {
+            if (setupPhase.getCurrentStep() == SetupPhase.SetupStep.DETERMINE_ORDER) {
+                setupPhase.handleSetupRoll();
+            }
+            return; // Hentikan eksekusi, biarkan SetupPhase yang mengurusnya
+        }
+
+        // 2. Jika bukan Setup Phase, pastikan kita di RollPhase normal
         if (!(turnContext.getCurrentPhase() instanceof RollPhase)) return;
 
         rollPhase.execute();
-
         int total = rollPhase.getLastRollTotal();
         rollPhase.exit();
 
         if (total == 7) {
-            // Aktifkan robber — RobberManager (Orang 4) akan handle discard + move
             if (onRobberActivated != null) onRobberActivated.run();
         } else {
-            // Distribusikan sumber daya
             if (onProduction != null) onProduction.run();
         }
 
-        // Transisi ke TradePhase setelah robber/produksi selesai
         transitionToTradePhase();
+    }
+
+    // ── Jalur Khusus untuk Setup Phase ──
+
+    public void handleSetupBuildSettlement(String intersectionId) {
+        if (turnContext.isSetupPhase() && setupPhase != null) {
+            setupPhase.receiveSettlementPlacement(intersectionId);
+        }
+    }
+
+    public void handleSetupBuildRoad(String pathId) {
+        if (turnContext.isSetupPhase() && setupPhase != null) {
+            setupPhase.receiveRoadPlacement(pathId);
+        }
     }
 
     /**
@@ -208,5 +225,12 @@ public class TurnManager {
     /** Total hasil dadu terakhir — dipakai ProductionManager untuk tahu tile mana yang berproduksi. */
     public int getLastDiceTotal() {
         return rollPhase != null ? rollPhase.getLastRollTotal() : 0;
+    }
+
+    public String getPendingSetupIntersectionId() {
+        if (turnContext.isSetupPhase() && setupPhase != null) {
+            return setupPhase.getPendingIntersectionId();
+        }
+        return null;
     }
 }

@@ -1,21 +1,30 @@
 package bananarep.gui.game;
+import java.util.ArrayList;
+import java.util.List;
 
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.theme.BananaTheme;
+import bananarep.infra.DiceService;
 import bananarep.infra.GameEvent;
 import bananarep.infra.GameEvent.EventType;
 import bananarep.infra.GameEventBus;
 import bananarep.infra.GameEventBus.SubscriptionToken;
 import bananarep.infra.GameFacade;
+import bananarep.infra.TimerService;
 import bananarep.interfaces.Player;
-import bananarep.model.board.*;
-
+import bananarep.manager.ProductionManager;
+import bananarep.manager.TurnManager;
+import bananarep.model.board.Board;
+import bananarep.model.board.HexTile;
+import bananarep.model.board.Intersection;
+import bananarep.model.board.Path;
+import bananarep.model.board.StandardMapGenerator;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
-
-import java.util.ArrayList;
-import java.util.List;
+import javafx.util.Duration;
 
 /**
  * GameScreen — layar utama game.
@@ -99,6 +108,10 @@ public class GameScreen extends AnimatedScreen {
 
         // Rakit layout
         BorderPane root = (BorderPane) this.root;
+
+        String cssUrl = getClass().getResource("/css/game-style.css").toExternalForm();
+        root.getStylesheets().add(cssUrl);
+
         root.setStyle("-fx-background-color: #1a2744;");
         root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         root.setCenter(renderer.getContainer());
@@ -126,17 +139,61 @@ public class GameScreen extends AnimatedScreen {
             }
         });
 
+        // Wire overlay hover untuk indikator (Didaftarkan sejajar, BUKAN di dalam click)
+        renderer.getOverlay().setOnMouseMoved(e -> handleMouseMoved(e.getX(), e.getY()));
+
         subscribeToEvents();
 
         // Set board setelah layout selesai via Platform.runLater
         // Fix: board tidak pernah muncul karena initBoard diset di constructor body
         // setelah super() dipanggil, tapi buildUI() sudah berjalan di super()
         Platform.runLater(() -> {
-            List<Player> playersToUse = initPlayers != null ? initPlayers : new ArrayList<>();
-            Board boardToUse = initBoard != null
-                ? initBoard
-                : new StandardMapGenerator().generateBoard();
-            setBoard(playersToUse, boardToUse);
+            if (facade.getTurnManager() == null) {
+                List<Player> playersToUse = initPlayers != null ? initPlayers : new ArrayList<>();
+                Board boardToUse = initBoard != null
+                    ? initBoard
+                    : new StandardMapGenerator().generateBoard();
+                setBoard(playersToUse, boardToUse);
+
+                // ── TAMBAHKAN KODE INI UNTUK INISIALISASI BACKEND PERMAINAN ──
+                bananarep.context.TurnContext turnContext = new bananarep.context.TurnContext(playersToUse);
+                DiceService diceService = new DiceService();
+                TimerService timerService = new TimerService(); // Menggunakan TimerService milik Orang 2
+
+                // Instansiasi Context pendukung milik Orang 1 yang dibutuhkan ProductionManager
+                bananarep.context.EconomyContext economyContext = new bananarep.context.EconomyContext();
+                bananarep.context.PlayerContext playerContext = new bananarep.context.PlayerContext(playersToUse);
+
+                // Buat instance manager Anda
+                TurnManager turnManager = new TurnManager(turnContext, diceService, timerService);
+                ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext);
+
+                // Sambungkan ke Facade utama
+                facade.init(turnManager, prodManager, diceService, boardToUse);
+
+                // ── MEMULAI ALUR GILIRAN PERMAINAN ──
+                // Pilihan untuk Testing/Demo: 
+                // Jika ingin langsung menguji lemparan dadu & pertambahan resource (melewati fase setup):
+                // turnManager.startNormalPlay();
+                
+                // Jika ingin menjalankan alur resmi dari fase peletakan bangunan awal:
+                turnManager.startGame();
+
+                // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
+                bus.publish(new GameEvent(EventType.TURN_STARTED, turnManager.getCurrentPlayer().getName()));
+            } else {
+                // Game loaded! Reuse the existing board and players from facade.
+                this.board = facade.getBoard();
+                this.players = facade.getAllPlayers();
+                setBoard(this.players, this.board);
+
+                // Update bottom resource bar and right player list
+                bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+                rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
+
+                // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama kali
+                bus.publish(new GameEvent(EventType.TURN_STARTED, facade.getTurnManager().getCurrentPlayer().getName()));
+            }
         });
 
         bottomBar.updateButtonStates(false);
@@ -156,7 +213,8 @@ public class GameScreen extends AnimatedScreen {
         this.players = players;
         this.board   = board;
         renderer.setBoard(board);
-        rightPanel.updatePlayerCards(players, renderer.getMinionImages(), renderer);
+        // Tambahkan facade.getCurrentPlayer()
+        rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
     }
 
     // ================================================================
@@ -197,13 +255,47 @@ public class GameScreen extends AnimatedScreen {
         Player current = facade.getCurrentPlayer();
         Color pColor   = current != null ? renderer.playerColor(current) : Color.GRAY;
         bottomBar.setActivePlayer(e.getSource(), pColor);
-        bottomBar.setPhase("ROLL");
-        bottomBar.setStatus("Roll the dice to start your turn.");
-        bottomBar.updateButtonStates(false);
-        bottomBar.rollDiceButton.setDisable(false);
+        
+        // Ambil instruksi dari SetupPhase
+        String instruction = (e.getPayload() instanceof String) 
+                ? (String) e.getPayload() 
+                : "Giliran " + e.getSource() + ". Silakan lempar dadu!";
+                
+        rightPanel.setGameInstruction(instruction);
+        rightPanel.setDiceAnimation(""); 
+
+        // ── OTOMATISASI CLICK MODE SAAT SETUP ──
+        if (instruction.contains("Pos Pantau")) {
+            bottomBar.setPhase("SETUP: WATCHTOWER");
+            bottomBar.disableAllActionButtons(); 
+            this.clickMode = ClickMode.PLACE_SETTLEMENT; 
+            
+        } else if (instruction.contains("Pipa Transportasi")) {
+            bottomBar.setPhase("SETUP: ROAD");
+            bottomBar.disableAllActionButtons();
+            this.clickMode = ClickMode.PLACE_ROAD;
+            bottomBar.updateButtonStates(true);
+            
+            // Aktifkan mode klik untuk jalan (Ubah 'ROAD' sesuai Enum Anda)
+            this.clickMode = ClickMode.PLACE_ROAD;
+            
+        } else if (instruction.contains("Lempar dadu")) {
+            bottomBar.setPhase("ROLL");
+            bottomBar.updateButtonStates(false);
+            bottomBar.rollDiceButton.setDisable(false);
+            this.clickMode = ClickMode.NONE;
+            
+        } else {
+            // Mode normal di luar setup
+            bottomBar.setPhase("ROLL");
+            bottomBar.updateButtonStates(false);
+            bottomBar.rollDiceButton.setDisable(false);
+            this.clickMode = ClickMode.NONE;
+        }
+
         renderer.render();
         bottomBar.updateResourceHUD(current);
-        rightPanel.updatePlayerCards(players, renderer.getMinionImages(), renderer);
+        rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
         rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
     }
 
@@ -252,7 +344,7 @@ public class GameScreen extends AnimatedScreen {
     private void onBuildingPlaced(GameEvent e) {
         renderer.render();
         bottomBar.updateResourceHUD(facade.getCurrentPlayer());
-        rightPanel.updatePlayerCards(players, renderer.getMinionImages(), renderer);
+        rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
         bottomBar.setStatus("Building placed!");
         clickMode = ClickMode.NONE;
         rightPanel.addLog(e.getSource() + " placed a building", Color.web(BananaTheme.GOLD_DARK_HEX));
@@ -286,8 +378,33 @@ public class GameScreen extends AnimatedScreen {
 
     private void handleRollDice() {
         Player p = facade.getCurrentPlayer();
-        if (p != null) facade.rollDice(p, 0, 0);
-        else bottomBar.setStatus("No active player.");
+        if (p == null) return;
+
+        bottomBar.rollDiceButton.setDisable(true);
+        // Ubah instruksi saat dadu sedang berputar
+        rightPanel.setGameInstruction("Rolling dice for " + p.getName() + "...");
+
+        Timeline rollAnimation = new Timeline();
+        
+        for (int i = 0; i < 10; i++) {
+            rollAnimation.getKeyFrames().add(new KeyFrame(
+                Duration.seconds(i * 0.1),
+                event -> {
+                    int randomVisual = (int)(Math.random() * 11) + 2; 
+                    // Arahkan output dadu ke panel kanan!
+                    rightPanel.setDiceAnimation("🎲 " + randomVisual);
+                }
+            ));
+        }
+
+        rollAnimation.getKeyFrames().add(new KeyFrame(
+            Duration.seconds(1.0),
+            event -> {
+                facade.rollDice(p, 0, 0); 
+            }
+        ));
+
+        rollAnimation.play();
     }
 
     private void handleTrade() {
@@ -369,5 +486,71 @@ public class GameScreen extends AnimatedScreen {
             Player p = facade.getCurrentPlayer();
             if (p != null) facade.moveRobber(p, String.valueOf(nearest.getId()));
         }
+    }
+
+    private void handleMouseMoved(double mx, double my) {
+        if (board == null) return;
+        boolean isHoveringTarget = false;
+        
+        int currentHoveredIntersectionId = -1;
+        int currentHoveredPathId         = -1;
+
+        if (clickMode == ClickMode.PLACE_SETTLEMENT) {
+            double minDist = renderer.getHexSize() * 0.3; 
+            for (Intersection i : board.getAllIntersections()) {
+                if (i.getBuilding() != null) continue; 
+                double[] px = renderer.intersectionToPixel(i);
+                if (Math.hypot(px[0] - mx, px[1] - my) < minDist) {
+                    isHoveringTarget = true;
+                    currentHoveredIntersectionId = i.getId(); 
+                    break;
+                }
+            }
+        } else if (clickMode == ClickMode.PLACE_ROAD) {
+            double minDist = renderer.getHexSize() * 0.3;
+            for (Path p : board.getAllPaths()) {
+                // KUNCI UTAMA: Hanya proses jika koordinat dekat DAN jalurnya valid!
+                if (isPathValidForHighlight(p)) {
+                    double[] c = renderer.pathMidpointPixel(p);
+                    if (Math.hypot(c[0] - mx, c[1] - my) < minDist) {
+                        isHoveringTarget = true;
+                        currentHoveredPathId = p.getId(); // Mengunci ID path yang valid
+                        break;
+                    }
+                }
+            }
+        }
+
+        // ── AKSI RE-RENDER JIKA STATUS HOVER BERUBAH ──
+        if (renderer.getHoveredIntersectionId() != currentHoveredIntersectionId ||
+            renderer.getHoveredPathId() != currentHoveredPathId) {
+            
+            renderer.setHoveredIntersectionId(currentHoveredIntersectionId);
+            renderer.setHoveredPathId(currentHoveredPathId);
+            renderer.render(); // Picu gambar ulang canvas secara instan
+        }
+
+        // Ubah kursor menjadi tangan jika menyorot target yang valid
+        if (isHoveringTarget) {
+            root.setCursor(javafx.scene.Cursor.HAND);
+        } else {
+            root.setCursor(javafx.scene.Cursor.DEFAULT);
+        }
+    }
+
+    private boolean isPathValidForHighlight(Path path) {
+        if (board == null || path == null || !path.isEmpty()) return false;
+
+        // Jika dalam Setup Phase, pipa wajib menempel dengan Pos Pantau yang baru dipasang
+        if (facade.isSetupPhase()) {
+            String pendingNodeId = facade.getPendingSetupIntersectionId();
+            if (pendingNodeId != null) {
+                return board.getIntersectionsOfPath(path).stream()
+                        .anyMatch(i -> String.valueOf(i.getId()).equals(pendingNodeId));
+            }
+        }
+        
+        // Fallback untuk fase normal ke depan (bisa dikembangkan menggunakan BuildValidator)
+        return true;
     }
 }

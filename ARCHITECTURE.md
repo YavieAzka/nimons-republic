@@ -247,6 +247,13 @@ classDiagram
         #tick(long now) void
     }
 
+    class MainMenuController {
+        -screen: MainMenuScreen
+        +bindNewGame(BananaButton) void
+        +bindLoadGame(BananaButton) void
+        +bindExit(BananaButton) void
+    }
+
     class LobbyScreen {
         +LobbyScreen()
         #buildUI() void
@@ -255,12 +262,28 @@ classDiagram
     class LobbyController {
         -playerCount: int
         -playerTypes: String[]
+        -selectedColors: String[]
         -loadedMapPlugin: MapGeneratorPlugin
         -loadedBotPlugin: PlayerStrategy
+        +initialize() void
         +handleStartGame() void
         +handleLoadMapPlugin() void
         +handleLoadBotPlugin() void
-        +updateSummaryLabel() void
+        +handleBack() void
+        +updatePlayerRows() void
+    }
+
+    class GameScreen {
+        -facade: GameFacade
+        -renderer: GameBoardRenderer
+        -bottomBar: GameBottomBar
+        -rightPanel: GameRightPanel
+        -clickMode: ClickMode
+        #buildUI() void
+        -subscribeToEvents() void
+        -handleRollDice() void
+        -onTurnStarted(GameEvent) void
+        -handleIntersectionClick(double, double) void
     }
 
     class EndingScreen {
@@ -477,26 +500,40 @@ Atribut internal kelas ini mencakup referensi ke `MainMenuController` untuk mena
 
 Metode `buildUI()` pada kelas ini merakit tumpukan layer visual, mulai dari gambar latar belakang pulau hingga overlay tombol "New Game" dan "Load Game". Sementara itu, metode `tick(long now)` secara konsisten membersihkan canvas dan menggambar ulang posisi setiap awan yang telah diperbarui koordinatnya, menciptakan suasana atmosferik yang hidup sebelum permainan dimulai.
 
+#### MainMenuController
+MainMenuController bertugas sebagai jembatan antara elemen visual di menu utama dengan logika aplikasi. Ia memastikan pemisahan tanggung jawab (SRP) dengan menangani aksi pengguna di luar kelas tampilan `MainMenuScreen`.
+
+Atribut utamanya adalah referensi ke `screen` untuk koordinasi transisi atau pembaruan status visual jika diperlukan.
+
+Metode intinya meliputi `bindNewGame()` untuk mengarahkan pemain ke lobi, `bindLoadGame()` yang mengintegrasikan `FileChooser` untuk memulihkan sesi permainan dari file JSON, serta `bindExit()` yang memastikan aplikasi ditutup secara bersih melalui `Platform.exit()`.
+
 #### LobbyScreen
 LobbyScreen berfungsi sebagai ruang persiapan di mana pemain dapat mengatur konfigurasi sesi permainan sebelum benar-benar mendarat di pulau. Layar ini didesain secara modular menggunakan FXML untuk memudahkan penyesuaian tata letak yang kompleks, seperti daftar pemain yang dinamis dan panel pengaturan plugin eksternal.
 
-Atribut utama kelas ini sebenarnya tersembunyi di dalam file FXML-nya, namun secara kode ia memegang referensi ke objek root layout. Ia juga memiliki kaitan erat dengan `LobbyController` yang bertugas sebagai penggerak logika di balik elemen-elemen visual yang ditampilkan, seperti tombol tambah pemain atau dropdown pemilihan warna.
+Atribut utama kelas ini adalah root layout yang dimuat via FXML, serta ketergantungan erat pada `LobbyController`.
 
-Metode `buildUI()` pada layar ini relatif sederhana karena sebagian besar tanggung jawab perakitan diserahkan kepada `FXMLLoader`. Namun, layar ini memiliki peran krusial dalam siklus hidup aplikasi karena merupakan tempat di mana objek-objek inti permainan (seperti daftar `Player` dan objek `Board`) pertama kali diinstansiasi berdasarkan pilihan pengguna sebelum dikirim ke `GameScreen`.
+Metode `buildUI()` pada layar ini memicu proses loading FXML dan menginisialisasi elemen-elemen dasar yang tidak bisa di-handle secara murni oleh deklarasi statis, seperti pengaturan font kustom pada label-label dinamis.
 
 #### LobbyController
-LobbyController adalah pusat kendali logika untuk tahap persiapan permainan. Ia bertanggung jawab memvalidasi bahwa setiap pemain memiliki nama yang unik, warna yang berbeda, dan memastikan bahwa plugin yang dipilih (jika ada) valid untuk digunakan dalam sesi permainan yang akan datang.
+LobbyController adalah pusat kendali logika untuk tahap persiapan permainan. Ia bertanggung jawab memvalidasi bahwa setiap pemain memiliki nama yang unik, warna yang berbeda, dan memastikan bahwa plugin yang dipilih valid untuk digunakan.
 
-Atribut yang dikelola oleh pengontrol ini meliputi `playerCount` yang melacak berapa banyak kursi pemain yang aktif, serta array `playerTypes` untuk membedakan antara pemain manusia dan bot. Ia juga menyimpan referensi ke `MapGeneratorPlugin` dan `PlayerStrategy` yang dimuat secara dinamis dari file JAR eksternal melalui sistem plugin.
+Atribut yang dikelola meliputi `playerCountCombo` untuk memilih jumlah peserta, `playerNames` (TextField), array `playerTypes` (Human/Bot/Off), serta referensi ke plugin yang dimuat secara dinamis (`loadedMapPlugin` dan `loadedBotPlugin`).
 
-Metode aksi seperti `handleLoadMapPlugin()` dan `handleLoadBotPlugin()` menyediakan antarmuka bagi pengguna untuk memuat fungsionalitas tambahan ke dalam game. Metode puncaknya adalah `handleStartGame()`, yang akan melakukan validasi akhir terhadap seluruh konfigurasi dan kemudian memerintahkan `SceneManager` untuk berpindah ke layar permainan utama dengan membawa data setup yang telah lengkap.
+Metode kuncinya adalah `handleLoadMapPlugin()` dan `handleLoadBotPlugin()` untuk eksekusi Reflection JAR, `updatePlayerRows()` untuk menyembunyikan/menampilkan slot pemain secara real-time, serta `handleStartGame()` yang bertugas merakit objek `Board` dan `Player` sebelum berpindah ke layar permainan.
+
+#### GameScreen
+GameScreen adalah "pusat komando" visual selama permainan berlangsung. Ia mengintegrasikan peta, panel status, dan bar aksi ke dalam satu tampilan terpadu yang responsif terhadap setiap perubahan state permainan.
+
+Atribut utamanya meliputi `facade` (koordinator logika), `renderer` (`GameBoardRenderer`), serta komponen UI `bottomBar` dan `rightPanel`. Ia juga menyimpan state visual seperti `clickMode` untuk membedakan apakah klik pemain bertujuan untuk membangun atau menggerakkan perampok.
+
+Metode vitalnya meliputi `subscribeToEvents()` yang menghubungkan UI ke `GameEventBus`, `handleRollDice()` yang memicu sekuens animasi dadu, serta `onTurnStarted()` yang secara dinamis mengatur overlay perlindungan bot dan memperbarui instruksi permainan bagi pemain.
 
 #### EndingScreen
 EndingScreen adalah layar rekapitulasi yang muncul sebagai penutup dari sebuah sesi permainan. Layar ini dirancang untuk memberikan apresiasi kepada pemenang melalui visualisasi podium dan tabel skor yang mendetail, sekaligus memberikan efek perayaan yang megah melalui sistem kembang api yang dinamis.
 
-Atribut pada kelas ini meliputi daftar `players` yang telah diurutkan berdasarkan skor akhir mereka dan objek `FireworkCanvas` untuk perenderan partikel. Ia juga mengelola sumber daya audio seperti `oceanPlayer` untuk musik latar yang menenangkan dan `fireworkClip` untuk efek suara ledakan kembang api yang sinkron dengan visual di layar.
+Atribut pada kelas ini meliputi daftar `players` yang telah diurutkan berdasarkan skor akhir mereka, objek `FireworkCanvas` untuk perenderan partikel, serta sumber daya audio seperti `oceanPlayer` dan `fireworkClip`.
 
-Metode `buildPodium()` dan `buildScoreTable()` bekerja sama untuk menyajikan data statistik permainan dalam format yang mudah dibaca oleh pengguna. Selain itu, metode `tick(long now)` bertanggung jawab untuk menjaga kelangsungan animasi kembang api di latar belakang, memberikan kesan kemenangan yang hidup sebelum pemain memutuskan untuk kembali ke menu utama.
+Metode utama meliputi `buildPodium()` untuk visualisasi juara, `buildScoreTable()` untuk rincian statistik poin (bangunan, jalan, kartu), serta loop `tick(long now)` yang memastikan kembang api terus menyala di latar belakang hingga pemain kembali ke menu utama.
 
 #### BananaButton
 BananaButton adalah komponen UI kustom yang dirancang untuk memberikan identitas visual yang konsisten bagi seluruh tombol di dalam game. Dengan membungkus tombol standar JavaFX, kelas ini memungkinkan pengembang untuk dengan mudah menerapkan gaya visual "Banana Theme" tanpa harus menulis ulang kode CSS yang panjang di setiap bagian aplikasi.

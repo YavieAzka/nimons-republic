@@ -57,6 +57,10 @@ public class EndingScreen extends AnimatedScreen {
         super(new StackPane());
         this.players = (players != null && !players.isEmpty())
             ? players : FakePlayerFactory.build();
+        
+        // Refresh UI because super() called buildUI() before this.players was set
+        ((StackPane) root).getChildren().clear();
+        buildUI();
     }
 
     @Override

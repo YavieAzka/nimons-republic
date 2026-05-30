@@ -2,6 +2,7 @@ package bananarep.gui.game;
 import java.util.ArrayList;
 import java.util.List;
 
+import bananarep.gui.ending.EndingScreen;
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.infra.DiceService;
@@ -355,7 +356,15 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.setStatus("🎉 " + e.getPayload() + " WINS!");
         bottomBar.setPhase("GAME OVER");
         rightPanel.addLog("🎉 " + e.getPayload() + " WINS!", Color.web(BananaTheme.GOLD_HEX));
-        // TODO: SceneManager.getInstance().navigate(Screen.ENDING);
+        
+        // Navigate to Ending Screen after a short delay
+        javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(3));
+        pause.setOnFinished(event -> {
+            EndingScreen endingScreen = new EndingScreen(players);
+            bananarep.gui.SceneManager.getInstance().setScreen(bananarep.gui.SceneManager.Screen.ENDING, endingScreen);
+            bananarep.gui.SceneManager.getInstance().navigate(bananarep.gui.SceneManager.Screen.ENDING);
+        });
+        pause.play();
     }
 
     // ================================================================

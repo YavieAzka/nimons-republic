@@ -122,8 +122,6 @@ public class LobbyController implements Initializable {
                 String css = Objects.requireNonNull(getClass().getResource("/css/style.css")).toExternalForm();
                 if (!scene.getStylesheets().contains(css))
                     scene.getStylesheets().add(css);
-                rootPane.prefWidthProperty().bind(scene.widthProperty());
-                rootPane.prefHeightProperty().bind(scene.heightProperty());
             }
         });
     }
@@ -662,9 +660,16 @@ public class LobbyController implements Initializable {
         }
     }
 
+    @FXML
     public void handleBack() {
         System.out.println("[LobbyController] MAIN MENU clicked!");
-        SceneManager.getInstance().navigate(SceneManager.Screen.MAIN_MENU);
+        javafx.application.Platform.runLater(() -> {
+            try {
+                bananarep.gui.SceneManager.getInstance().navigate(bananarep.gui.SceneManager.Screen.MAIN_MENU);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
 
     private void updateSummaryLabel() {

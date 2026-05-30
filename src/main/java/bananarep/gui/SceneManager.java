@@ -7,6 +7,7 @@ import java.util.function.Function;
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.base.BaseScreen;
 import bananarep.gui.utils.SoundManager;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
@@ -64,6 +65,7 @@ public class SceneManager {
         }
 
         final BaseScreen finalScreen = screen;
+        Parent root = finalScreen.getRoot();
 
         // --- Audio Management ---
         if (screenType == Screen.ENDING) {
@@ -72,11 +74,9 @@ public class SceneManager {
             SoundManager.getInstance().playBgm("/assets/sounds/Sand_Between_Toes.mp3");
         }
 
-        // Ambil ukuran stage yang sudah maximize
-        // isMaximized() true → gunakan ukuran layar via Screen bounds
+        // Ambil ukuran stage
         double w, h;
         if (stage.isMaximized()) {
-            // Pakai ukuran visual stage saat maximize
             javafx.geometry.Rectangle2D bounds =
                 javafx.stage.Screen.getPrimary().getVisualBounds();
             w = bounds.getWidth();
@@ -86,32 +86,33 @@ public class SceneManager {
             h = stage.getHeight();
         }
 
-        // Set ukuran root agar mengisi layar
-        if (finalScreen.getRoot() instanceof javafx.scene.layout.Region) {
-            javafx.scene.layout.Region r =
-                (javafx.scene.layout.Region) finalScreen.getRoot();
+        // Set ukuran root awal
+        if (root instanceof javafx.scene.layout.Region r) {
+            r.prefWidthProperty().unbind();
+            r.prefHeightProperty().unbind();
             r.setPrefWidth(w);
             r.setPrefHeight(h);
             r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         }
 
-        Scene scene = new Scene(finalScreen.getRoot(), w, h);
+        Scene scene = stage.getScene();
+        if (scene == null) {
+            scene = new Scene(root, w, h);
+            stage.setScene(scene);
+        } else {
+            // Lepaskan root dari scene lamanya jika ada (mencegah IllegalArgumentException)
+            if (root.getScene() != null && root.getScene() != scene) {
+                root.getScene().setRoot(new javafx.scene.layout.Region());
+            }
+            scene.setRoot(root);
+        }
         scene.setUserData(finalScreen);
-        stage.setScene(scene);
 
-        // Bind scene size ke stage untuk resize dinamis
-        scene.widthProperty().addListener((obs, oldW, newW) -> {
-            if (finalScreen.getRoot() instanceof javafx.scene.layout.Region) {
-                ((javafx.scene.layout.Region) finalScreen.getRoot())
-                    .setPrefWidth(newW.doubleValue());
-            }
-        });
-        scene.heightProperty().addListener((obs, oldH, newH) -> {
-            if (finalScreen.getRoot() instanceof javafx.scene.layout.Region) {
-                ((javafx.scene.layout.Region) finalScreen.getRoot())
-                    .setPrefHeight(newH.doubleValue());
-            }
-        });
+        // Bind root size ke scene size untuk resize dinamis (lebih efisien dari listener)
+        if (root instanceof javafx.scene.layout.Region r) {
+            r.prefWidthProperty().bind(scene.widthProperty());
+            r.prefHeightProperty().bind(scene.heightProperty());
+        }
 
         // Mulai animasi jika animated screen
         if (finalScreen instanceof AnimatedScreen) {

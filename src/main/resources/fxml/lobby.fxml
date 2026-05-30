@@ -102,7 +102,9 @@
                     </VBox>
                 </VBox>
 
-                <VBox fx:id="actionButtonsBox" spacing="12" prefWidth="Infinity" alignment="CENTER" VBox.vgrow="NEVER"/>
+                <VBox fx:id="actionButtonsBox" spacing="12" prefWidth="Infinity" alignment="CENTER" VBox.vgrow="NEVER">
+                    <!-- Buttons are added programmatically in LobbyController -->
+                </VBox>
             </VBox>
 
         </HBox>

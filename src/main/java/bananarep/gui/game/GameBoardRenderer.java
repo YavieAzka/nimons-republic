@@ -12,6 +12,8 @@ import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
 import bananarep.model.board.TerrainType;
+import bananarep.model.board.Harbor;
+import bananarep.model.board.ResourceType;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -47,6 +49,9 @@ public class GameBoardRenderer {
     private final Map<TerrainType, Image> terrainImages = new EnumMap<>(TerrainType.class);
     private final Map<String, Image>      minionImages  = new java.util.HashMap<>();
     private final Map<String, Image>      watchtowerImages = new java.util.HashMap<>();
+    private final Map<ResourceType, Image> harborShipImages = new EnumMap<>(ResourceType.class);
+    private Image genericHarborImage;
+    private final List<Image> deckImages = new java.util.ArrayList<>();
     private int hoveredIntersectionId = -1;
     private int hoveredPathId         = -1;
     
@@ -111,6 +116,7 @@ public class GameBoardRenderer {
         gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
         board.getAllTiles().forEach(t -> renderTile(gc, t));
         board.getAllPaths().forEach(p -> renderPath(gc, p));
+        board.getAllHarbors().forEach(h -> renderHarbor(gc, h));
         board.getAllIntersections().forEach(i -> renderIntersection(gc, i));
     }
 
@@ -503,6 +509,34 @@ public class GameBoardRenderer {
                 System.out.println("Gagal memuat: " + path);
             }
         });
+
+        try {
+            var s = GameBoardRenderer.class.getResourceAsStream("/assets/buildings/harbor/ship/GenericHarbor.png");
+            if (s != null) genericHarborImage = new Image(s);
+        } catch (Exception ignored) {}
+
+        Map<ResourceType, String> shipPaths = new EnumMap<>(ResourceType.class);
+        shipPaths.put(ResourceType.WOOD,   "/assets/buildings/harbor/ship/WoodHarbor.png");
+        shipPaths.put(ResourceType.BRICK,  "/assets/buildings/harbor/ship/BrickHarbor.png");
+        shipPaths.put(ResourceType.WHEAT,  "/assets/buildings/harbor/ship/WheatHarbor.png");
+        shipPaths.put(ResourceType.ORE,    "/assets/buildings/harbor/ship/StoneHarbor.png");
+        shipPaths.put(ResourceType.BANANA, "/assets/buildings/harbor/ship/BananaHarbor.png");
+
+        shipPaths.forEach((resType, path) -> {
+            try {
+                var s = GameBoardRenderer.class.getResourceAsStream(path);
+                if (s != null) harborShipImages.put(resType, new Image(s));
+            } catch (Exception ignored) {}
+        });
+
+        // Load harbor deck images
+        for (int i = 1; i <= 3; i++) {
+            String path = "/assets/buildings/harbor/deck/DeckVar" + i + ".png";
+            try {
+                var s = GameBoardRenderer.class.getResourceAsStream(path);
+                if (s != null) deckImages.add(new Image(s));
+            } catch (Exception ignored) {}
+        }
     }
 
     public Map<String, Image> getMinionImages() { return minionImages; }
@@ -513,4 +547,95 @@ public class GameBoardRenderer {
 
     public int getHoveredPathId() { return hoveredPathId; }
     public void setHoveredPathId(int id) { this.hoveredPathId = id; }
+
+    private void renderHarbor(GraphicsContext gc, Harbor harbor) {
+        Intersection iA = board.getIntersectionById(harbor.getIntersectionIdA());
+        Intersection iB = board.getIntersectionById(harbor.getIntersectionIdB());
+        if (iA == null || iB == null) return;
+
+        double[] posA = intersectionToPixel(iA);
+        double[] posB = intersectionToPixel(iB);
+
+        double ax = posA[0], ay = posA[1];
+        double bx = posB[0], by = posB[1];
+
+        double mx = (ax + bx) / 2;
+        double my = (ay + by) / 2;
+
+        List<HexTile> tilesA = board.getTilesOfIntersection(iA);
+        List<HexTile> tilesB = board.getTilesOfIntersection(iB);
+
+        HexTile sharedTile = null;
+        for (HexTile tA : tilesA) {
+            if (tilesB.contains(tA)) {
+                sharedTile = tA;
+                break;
+            }
+        }
+        if (sharedTile == null) return;
+
+        double[] center = tileToPixel(sharedTile);
+        double cx = center[0], cy = center[1];
+
+        double vx = mx - cx;
+        double vy = my - cy;
+        double len = Math.hypot(vx, vy);
+        if (len < 1e-5) return;
+
+        double ux = vx / len;
+        double uy = vy / len;
+
+        double offset = hexSize * 0.40;
+        double sx = mx + ux * offset;
+        double sy = my + uy * offset;
+
+        Image deckImg = deckImages.isEmpty() ? null : deckImages.get(harbor.hashCode() % deckImages.size());
+
+        if (deckImg != null) {
+            drawPier(gc, deckImg, ax, ay, sx, sy);
+            drawPier(gc, deckImg, bx, by, sx, sy);
+        } else {
+            gc.setStroke(Color.web("#5D4037"));
+            gc.setLineWidth(3.0);
+            gc.strokeLine(ax, ay, sx, sy);
+            gc.strokeLine(bx, by, sx, sy);
+        }
+
+        Image shipImg = harbor.isGeneral() ? genericHarborImage : harborShipImages.get(harbor.getResourceType());
+        double shipSize = hexSize * 0.55;
+
+        if (shipImg != null) {
+            gc.drawImage(shipImg, sx - shipSize / 2, sy - shipSize / 2, shipSize, shipSize);
+        } else {
+            gc.setFill(Color.web("#37474F"));
+            gc.fillOval(sx - 10, sy - 10, 20, 20);
+        }
+
+        gc.setFill(Color.rgb(0, 0, 0, 0.7));
+        gc.setFont(Font.font(FontLoader.PIXEL, FontWeight.BOLD, hexSize * 0.18));
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.setTextBaseline(VPos.CENTER);
+        gc.fillText(harbor.getTradeRatio() + ":1", sx + 1, sy + shipSize * 0.35 + 1);
+        gc.setFill(Color.WHITE);
+        gc.fillText(harbor.getTradeRatio() + ":1", sx, sy + shipSize * 0.35);
+    }
+
+    private void drawPier(GraphicsContext gc, Image img, double x1, double y1, double x2, double y2) {
+        double mx = (x1 + x2) / 2;
+        double my = (y1 + y2) / 2;
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        double dist = Math.hypot(dx, dy);
+        double angle = Math.toDegrees(Math.atan2(dy, dx));
+
+        gc.save();
+        gc.translate(mx, my);
+        gc.rotate(angle);
+
+        double pierW = dist;
+        double pierH = hexSize * 0.14;
+        gc.drawImage(img, -pierW / 2, -pierH / 2, pierW, pierH);
+
+        gc.restore();
+    }
 }

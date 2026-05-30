@@ -1,0 +1,101 @@
+﻿Penjelasan Kelas Arsitektur Banana Republic
+
+Player (Interface)
+Player adalah antarmuka utama yang mewakili identitas, status, dan kepemilikan aset seorang pemain dalam game. Antarmuka ini memastikan bahwa sistem (seperti ScoreManager atau BuildManager) dapat berinteraksi dengan entitas pemain tanpa perlu mempedulikan apakah pemain tersebut dikendalikan oleh manusia atau bot, mendukung prinsip polimorfisme yang kuat.
+Atribut dalam antarmuka ini secara tidak langsung didefinisikan melalui metode getter dan setter yang merepresentasikan nama, warna, jumlah sumber daya, jumlah bangunan, poin kemenangan (VP), kartu yang dimiliki, dan pencapaian khusus.
+Selain kumpulan metode getter dan setter standar untuk properti pemain, metode yang menarik adalah pengelolaan pencapaian (seperti hasLongestRoad(), hasLargestArmy()), manajemen kartu temuan (seperti addExperimentCardBoughtThisTurn(), isBoughtThisTurn()), dan fungsi delegasi poin kemenangan rahasia (getSecretVictoryPoints()).
+
+HumanPlayer
+HumanPlayer adalah implementasi dari antarmuka Player yang mewakili pemain yang dikendalikan oleh manusia secara interaktif. Kelas ini bertanggung jawab penuh untuk menyimpan data nyata dari seorang pemain selama permainan berlangsung (status kepemilikan).
+Atribut yang dimilikinya meliputi name (nama), color (warna pemain), resources (pemetaan jenis sumber daya ke jumlahnya), experimentCardsInHand (daftar kartu temuan), set boughtThisTurn (melacak kartu yang baru dibeli di giliran ini), dan flag pencapaian (hasLongestRoad, hasLargestArmy).
+Metode dalam kelas ini secara langsung mengimplementasikan antarmuka Player, termasuk logika nyata untuk mengelola sumber daya dan menghitung poin. Metode tambahan seperti addExperimentCard() dan getExperimentCardCount() menonjol karena mengelola inventory kartu yang memengaruhi strategi dan peluang menang.
+
+BotPlayer
+BotPlayer mewakili entitas pemain otomatis (AI) di dalam sistem. Sama seperti HumanPlayer, kelas ini mengimplementasikan antarmuka Player sehingga kedudukannya setara secara mekanik, namun kelas ini menggabungkan Pola Desain Strategy untuk pengambilan keputusan.
+Atribut intinya mencakup name, color, resources, kepemilikan kartu, dan yang membedakan adalah atribut strategy yang bertipe PlayerStrategy. Atribut strategi ini menampung algoritma atau 'otak' dari bot tersebut.
+Metode yang paling menonjol adalah executeTurn(GameState state) yang akan mendelegasikan jalannya giliran bot kepada objek strategy yang disuntikkan kepadanya. Metode getStrategyName() juga digunakan untuk mengidentifikasi tingkat kesulitan atau tipe perilaku bot di UI permainan.
+
+PlayerStrategy (Interface)
+PlayerStrategy adalah antarmuka yang mendefinisikan kontrak bagi logika kecerdasan buatan (AI) bot. Pola Strategy ini memisahkan algoritma pengambilan keputusan dari data state pemain (yang ada di BotPlayer), sehingga perilaku bot dapat diganti secara dinamis tanpa mengubah struktur pemain.
+Antarmuka ini berinteraksi langsung dengan objek GameState dan Player saat gilirannya tiba, membaca kondisi papan, menghitung probabilitas, dan mengeksekusi langkah (membeli, membangun, melempar dadu).
+Metode intinya adalah takeTurn(GameState state, Player player) yang menampung seluruh logika otomatis saat giliran bot berlangsung. Ada pula getStrategyName() untuk keperluan pelaporan atau identifikasi (misal: 'DefaultBotStrategy' atau bot pintar lainnya dari plugin).
+
+BuildManager
+BuildManager adalah 'manajer spesialis' yang mengelola seluruh aturan konstruksi, transaksi, dan biaya dalam permainan. Alih-alih meletakkan logika ini di dalam objek papan atau pemain, arsitektur ini mencegah munculnya God Class dengan mendelegasikan urusan pembangunan sepenuhnya ke kelas ini.
+Atribut intinya mencakup referensi ke GameState, Board (papan permainan), BuildValidator (logika validasi tempat), dan ScoreManager (untuk memicu hitung ulang skor jika bangunan baru memengaruhi pencapaian rute terpanjang).
+Metodenya berfokus pada aksi transaksi seperti buildRoad(), buildSettlement(), buildCity(), dan buyDevelopmentCard(). Terdapat juga fungsi pengecekan prediktif seperti canBuildRoad() dan canBuyDevelopmentCard() yang sering dipanggil oleh UI (GameBottomBar) untuk menentukan apakah tombol aksi aktif atau harus dikunci.
+
+ScoreManager
+ScoreManager bertanggung jawab khusus memantau dan merekapitulasi poin kemenangan setiap pemain (Victory Points). Objek ini terus 'mengamati' status permainan dan memicu perubahan pemegang gelar 'Longest Road' atau 'Largest Army'.
+Atributnya meliputi referensi ke GameState dan alat bantu LongestRoadCalculator yang mengandung algoritma DFS/rekursif kompleks untuk menghitung rute tak terputus di jaringan heksagonal.
+Metode intinya adalah getTotalVP() untuk merekap seluruh poin, serta pengecekan akhir permainan melalui hasWon(). Metode recalculateLongestRoad() dan recalculateLargestArmy() sangat penting karena secara dinamis akan memindahkan poin spesial antar pemain (mencuri gelar pencapaian) setiap kali ada jalan baru dibangun atau kartu Knight dimainkan.
+
+Building (Abstract)
+Building adalah kelas induk abstrak untuk semua struktur fisik yang bisa dibangun pemain di atas papan permainan (jalan maupun pemukiman). Kelas ini menyediakan pondasi kepemilikan struktur di atas peta.
+Atribut utamanya adalah owner (bertipe Player) yang menunjukkan siapa yang berhak mendapatkan hasil sumber daya dari bangunan tersebut atau siapa yang warna bangunannya harus dirender oleh GUI.
+Metode getter umumnya melayani akses kepemilikan, sementara metode yang menarik adalah metode abstrak/virtual getVictoryPoints() dan getBuildingType(). Metode ini memaksa subclass-nya memberikan nilai spesifik (contoh: Pos Pantau memberi 1 VP) sehingga ScoreManager bisa memproses bangunan secara polimorfis.
+
+Road
+Road (Pipa/Jalan) adalah subclass langsung dari Building yang berfungsi sebagai infrastruktur koneksi antar pemukiman. Jalan tidak memberikan VP secara langsung, namun menjadi syarat penting dalam ekspansi dan perebutan 'Longest Road'.
+Satu-satunya atribut tambahan pada Road adalah pathId yang menyimpan referensi edge (sisi heksagon) di mana jalan ini diletakkan pada peta Board.
+Fungsi utama objek ini diwakili oleh implementasi getVictoryPoints() yang akan me-return 0, serta metode getter getPathId() untuk keperluan perenderan lintasan di GUI (GameBoardRenderer) atau kalkulasi rekursif di LongestRoadCalculator.
+
+Watchtower
+Watchtower (Pos Pantau / Settlement) adalah struktur pemukiman dasar yang mengumpulkan sumber daya dari ubin heksagon di sekitarnya. Kelas ini merupakan turunan utama dari Building.
+Atributnya meliputi intersectionId (titik sudut di mana pos ini berdiri) dan boolean upgraded yang menjadi penanda transisi jika sewaktu-waktu bangunan ini ditingkatkan.
+Implementasi getVictoryPoints()-nya bernilai 1. Metode unik di kelas ini adalah markUpgraded() dan isUpgraded(), yang berguna untuk mematikan perenderan pos pantau dasar di GUI atau menghentikan panen sumber dayanya ketika pos ini secara konseptual 'ditimpa' oleh struktur yang lebih besar.
+
+Laboratory
+Laboratory (Laboratorium / City) adalah struktur pemukiman tingkat lanjut. Bangunan ini memberikan nilai VP ganda dan memanen sumber daya ganda dari ubin heksagon yang menempel padanya.
+Atributnya adalah intersectionId dan relasi komposisi sourceWatchtower, yang melacak pos pantau awal mana yang dikorbankan/ditingkatkan untuk membangun laboratorium ini.
+Selain memiliki getVictoryPoints() yang menghasilkan angka 2, metode uniknya adalah getSourceWatchtower() yang memungkinkan sistem melacak asal mula bangunan ini, yang berguna untuk melakukan undo atau mengelola status papan pada tingkat lanjut.
+
+BaseScreen (Abstract)
+BaseScreen adalah struktur dasar dalam hierarki GUI JavaFX permainan ini. Kelas ini mengabstraksi properti umum yang dimiliki semua layar transisi di SceneManager.
+Atributnya yang paling esensial adalah #root bertipe Parent, yang merupakan kontainer penampung (layout utama) untuk semua elemen visual (tombol, panel, teks) yang ada di layar tersebut.
+Metode abstrak utamanya adalah #buildUI(). Metode siklus hidup (lifecycle) ini mewajibkan subclassnya mendefinisikan dan merakit node-node JavaFX. Selain itu, terdapat getRoot() yang dipakai SceneManager saat melakukan navigasi dan menempelkan layout ke Stage utama.
+
+AnimatedScreen (Abstract)
+AnimatedScreen adalah turunan dari BaseScreen khusus untuk layar yang membutuhkan pembaruan frame-per-frame berkecepatan tinggi (contoh: partikel cuaca, kembang api).
+Atribut intinya adalah timer bertipe AnimationTimer bawaan JavaFX, yang secara konstan memicu loop perenderan selama layar ini sedang aktif di depan pengguna.
+Metode utamanya meliputi start() dan stop() untuk mengelola performa CPU agar animasi mati saat layarnya disembunyikan. Yang paling krusial adalah metode abstrak #tick(long now), yang akan dipanggil 60 kali per detik (60 FPS) sehingga subclassnya bisa menggambar Canvas atau menghitung fisika.
+
+MainMenuScreen
+MainMenuScreen adalah layar antar muka pertama game. Turunan dari AnimatedScreen ini menampilkan perenderan visual dekoratif (awan berjalan) dan opsi utama untuk mulai atau keluar.
+Atributnya meliputi referensi ke MainMenuController untuk melimpahkan aksi klik pengguna (pemisahan event handling), serta list clouds (kumpulan CloudParticle) untuk efek latar belakang yang terus bergerak.
+Metode utamanya mengimplementasikan siklus buildUI() untuk menempelkan UI overlay dan menginisialisasi BananaButton. Selain itu, ia menerapkan metode #tick(long now) untuk membersihkan dan menggambar ulang posisi seluruh awan ke dalam Canvas secara berkelanjutan.
+
+EndingScreen
+EndingScreen adalah layar rekapitulasi penutup (turunan AnimatedScreen) yang dieksekusi oleh SceneManager setelah salah satu pemain dideklarasikan menang di GameScreen.
+Atributnya menampung data players untuk direkap ke papan klasemen. Ia juga memiliki properti audio khusus oceanPlayer dan fireworkClip untuk membangun suasana perayaan, serta sistem partikel FireworkCanvas.
+Metodenya cukup tebal di bagian UI, antara lain buildPodium() dan buildScoreTable() untuk membuat visualisasi tabel perolehan VP tiap pemain. Pada metode #tick(long now), kelas ini memastikan kembang api terus dirender secara dinamis sambil memicu pemutaran suara sesekali.
+
+BananaButton
+BananaButton adalah elemen kontrol kustom yang membungkus komponen JavaFX biasa dengan gaya tematik 'Banana Republic'. Kelas ini mendukung identitas merek (branding) secara visual di seluruh aplikasi.
+Atributnya melingkupi preferensi kustom seperti fontSize, borderRadius, radius efek bayangan, dan serangkaian String kode warna HEX untuk status normal maupun saat hover.
+Metodenya dirancang secara fleksibel seperti setColors() dan setFontSize(). Metode applyStyle(boolean hovered) menjadi metode mekanik utamanya karena menyuntikkan CSS inline secara langsung ke komponen saat panah mouse (kursor) masuk atau keluar dari batas tombol tersebut.
+
+CloudParticle
+CloudParticle adalah objek ringan (data class simulasi) murni yang hanya bertugas melacak fisika sederhana pergerakan awan di layar MainMenuScreen.
+Atributnya hanyalah angka primitif x, y (koordinat 2D pada layar), dan speed yang mendikte seberapa cepat ia bergeser secara horizontal dari kiri ke kanan.
+Metode intinya adalah update(int sceneW) untuk terus mengubah titik x berdasarkan kecepatan (dan mengatur ulang posisinya kembali ke kiri layar jika menabrak ujung kanan), serta draw(GraphicsContext gc) yang berisi serangkaian instruksi rendering Canvas berbentuk elips untuk membuat gambar awan putih.
+
+FireworkCanvas
+FireworkCanvas adalah pembungkus komponen grafis (Wrapper Canvas) untuk merender sistem partikel kompleks pada layar penutup (EndingScreen).
+Atribut intinya adalah daftar list objek bursts (seperti FireworkBurst atau efek fisika ledakan terkait) yang masing-masing melacak partikel-partikel kecil berwarna menyala.
+Metode tick(long now) berjalan konstan untuk memudarkan (fade-out) layar sedikit demi sedikit (memberi efek jejak/jejak ekor kembang api) dan memperbarui setiap ledakan. Metode spawnBurst() menembakkan proyektil titik baru secara acak dari tepi bawah menuju atas langit sebelum akhirnya dikembangkan/diledakkan.
+
+FontLoader
+FontLoader adalah singleton utility class penyedia tipografi grafis terpusat untuk menjamin permainan selalu memakai font (huruf) eksternal kustom (misal: 'Pixelify Sans' atau 'Inter') tanpa memandang font bawaan sistem operasi pengguna.
+Ia tak memiliki atribut instance yang berarti karena murni berstatus alat penyedia (berjalan secara statis/singleton untuk me-load dari resource memori).
+Metodenya terdiri dari init() yang dipanggil satu kali saat sistem menyala (Application.init()) untuk mendaftarkan semua fail font di memori. Terdapat pula metode fabrikasi seperti pixelBold(double size) dan inter(double size) yang akan langsung mengembalikan objek font siap pakai ke komponen UI.
+
+ImageUtils
+ImageUtils adalah utility class yang memudahkan kelas-kelas antarmuka dalam menarik aset gambar (Ikon, Logo, UI komponen) dari resources internal proyek dengan cara yang aman dan bebas crash.
+Sama seperti kelompuk utils, ia hanya berupa penyedia metode murni dengan visibilitas statis, tanpa menyimpan status.
+Metode loadIcon() sering digunakan dalam FXML atau Controller untuk dengan cepat mencari ukuran piksel tertentu, sementara applyGoldTint(ImageView iv) atau sejenisnya menggunakan ColorAdjust bawaan JavaFX untuk memodifikasi pigmen warna gambar (misal: tombol yang di-disable atau indikator khusus) tanpa harus menyiapkan gambar duplikat di folder aset.
+
+SoundManager
+SoundManager adalah orkestrator audio singleton yang memonopoli pemutaran seluruh efek suara (SFX) dan musik latar belakang (BGM) agar tidak terjadi konflik putar tumpang-tindih antar layar permainan.
+Atribut internalnya menyembunyikan referensi ke tipe data MediaPlayer (untuk streaming musik berdurasi panjang seperti suara laut) dan utilitas AudioClip (untuk suara sesaat seperti dadu dilempar atau klik).
+Metodenya seperti playBgm(String path) otomatis mengatur transisi musik (mematikan musik lama jika yang baru diputar). Sementara metode playSfx(String path) memecah suara singkat secara instan. SceneManager kerap berinteraksi dengan SoundManager selama transisi untuk mengubah mood audio secara global.

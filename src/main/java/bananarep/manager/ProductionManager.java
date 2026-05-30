@@ -38,6 +38,10 @@ public class ProductionManager {
         this.playerContext = playerContext;
     }
 
+    public PlayerContext getPlayerContext(){
+        return this.playerContext;
+    }
+
     // ---------------------------------------------------------------
     // API utama — dipanggil TurnManager setelah dadu bukan 7
     // ---------------------------------------------------------------

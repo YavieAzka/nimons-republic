@@ -2,7 +2,11 @@ package bananarep.gui.mainmenu;
  
 import bananarep.gui.SceneManager;
 import bananarep.gui.components.BananaButton;
+import bananarep.infra.GameFacade;
+import java.io.File;
 import javafx.application.Platform;
+import javafx.stage.FileChooser;
+import javafx.stage.Stage;
  
 /**
  * Wires button actions to SceneManager navigation.
@@ -24,12 +28,20 @@ public class MainMenuController {
  
     public void bindLoadGame(BananaButton btn) {
         btn.setOnAction(e -> {
-            // TODO (Orang 5): Buka file chooser dialog, load game state, lalu navigate ke GAME
-            // FileChooser fc = new FileChooser();
-            // File file = fc.showOpenDialog(stage);
-            // if (file != null) facade.loadGame(file.getAbsolutePath());
-            // SceneManager.getInstance().navigate(SceneManager.Screen.GAME);
-            System.out.println("[MainMenuController] Load Game belum diimplementasi.");
+            Stage stage = (Stage) btn.getScene().getWindow();
+            FileChooser fc = new FileChooser();
+            fc.setTitle("Load Game State");
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
+            File file = fc.showOpenDialog(stage);
+            if (file != null) {
+                try {
+                    GameFacade.getInstance().loadGame(file.getAbsolutePath());
+                    SceneManager.getInstance().navigate(SceneManager.Screen.GAME);
+                } catch (Exception ex) {
+                    System.err.println("[MainMenuController] Gagal memuat game: " + ex.getMessage());
+                    ex.printStackTrace();
+                }
+            }
         });
     }
  

@@ -37,6 +37,7 @@ public class GameRightPanel {
 
     private Label stateInstructionLabel;
     private Label stateDiceLabel;
+    private javafx.scene.control.Button setManualDiceButton;
 
     public GameRightPanel() {
         root = new VBox(12);
@@ -251,9 +252,14 @@ public class GameRightPanel {
         stateDiceLabel.setAlignment(Pos.CENTER);
         stateDiceLabel.setMaxWidth(Double.MAX_VALUE);
 
+        setManualDiceButton = new javafx.scene.control.Button("SET MANUAL");
+        setManualDiceButton.setFont(FontLoader.pixel(8));
+        setManualDiceButton.getStyleClass().add("action-button");
+        setManualDiceButton.setStyle("-fx-padding: 4 8 4 8; -fx-font-size: 10px;");
+
         VBox content = new VBox(8);
         content.setAlignment(Pos.CENTER);
-        content.getChildren().addAll(stateInstructionLabel, stateDiceLabel);
+        content.getChildren().addAll(stateInstructionLabel, stateDiceLabel, setManualDiceButton);
 
         return buildCard("CURRENT STATE", content);
     }
@@ -268,5 +274,9 @@ public class GameRightPanel {
         if (stateDiceLabel != null) {
             Platform.runLater(() -> stateDiceLabel.setText(text));
         }
+    }
+
+    public javafx.scene.control.Button getSetManualDiceButton() {
+        return setManualDiceButton;
     }
 }

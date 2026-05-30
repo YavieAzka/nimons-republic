@@ -127,6 +127,10 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.buyCardButton.setOnAction(e         -> handleBuyCard());
         bottomBar.endTurnButton.setOnAction(e         -> handleEndTurn());
 
+        rightPanel.getSetManualDiceButton().setOnAction(e -> handleSetManualDice());
+        // Ikat status disable tombol manual agar sama persis dengan tombol Roll utama
+        rightPanel.getSetManualDiceButton().disableProperty().bind(bottomBar.rollDiceButton.disableProperty());
+
         // Wire overlay click untuk papan
         renderer.getOverlay().setOnMouseClicked(event -> {
             if (board == null || clickMode == ClickMode.NONE) return;
@@ -310,6 +314,7 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.setStatus("Rolled " + total + "!");
         bottomBar.enableBuildAndTradeButtons();
         bottomBar.updateResourceHUD(facade.getCurrentPlayer());
+        rightPanel.setDiceAnimation("🎲 " + total);
         rightPanel.addLog(e.getSource() + " rolled a " + total, Color.web(BananaTheme.BROWN_HEX));
     }
 
@@ -318,6 +323,10 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.setStatus("Rolled 7! Move the Purple Nimon.");
         bottomBar.rollDiceButton.setDisable(true);
         clickMode = ClickMode.MOVE_ROBBER;
+        
+        // ── FIX: Tampilkan angka 7 di panel kanan ──
+        rightPanel.setDiceAnimation("🎲 7");
+        
         rightPanel.addLog(e.getSource() + " rolled 7 — robber!", Color.web("#E53935"));
     }
 
@@ -380,7 +389,6 @@ public class GameScreen extends AnimatedScreen {
         if (p == null) return;
 
         bottomBar.rollDiceButton.setDisable(true);
-        // Ubah instruksi saat dadu sedang berputar
         rightPanel.setGameInstruction("Rolling dice for " + p.getName() + "...");
 
         Timeline rollAnimation = new Timeline();
@@ -390,7 +398,6 @@ public class GameScreen extends AnimatedScreen {
                 Duration.seconds(i * 0.1),
                 event -> {
                     int randomVisual = (int)(Math.random() * 11) + 2; 
-                    // Arahkan output dadu ke panel kanan!
                     rightPanel.setDiceAnimation("🎲 " + randomVisual);
                 }
             ));
@@ -400,6 +407,7 @@ public class GameScreen extends AnimatedScreen {
             Duration.seconds(1.0),
             event -> {
                 facade.rollDice(p, 0, 0); 
+                rightPanel.setDiceAnimation("🎲 " + facade.getLastDiceTotal());
             }
         ));
 
@@ -551,5 +559,103 @@ public class GameScreen extends AnimatedScreen {
         
         // Fallback untuk fase normal ke depan (bisa dikembangkan menggunakan BuildValidator)
         return true;
+    }
+
+    private void handleSetManualDice() {
+        Player p = facade.getCurrentPlayer();
+        if (p == null) return;
+
+        // 1. Buat Custom Dialog
+        javafx.scene.control.Dialog<int[]> dialog = new javafx.scene.control.Dialog<>();
+        
+        // ── HILANGKAN TITLE BAR WINDOW BAWAAN OS ──
+        dialog.initStyle(javafx.stage.StageStyle.UNDECORATED);
+
+        // 2. Styling DialogPane
+        javafx.scene.control.DialogPane dialogPane = dialog.getDialogPane();
+        dialogPane.setStyle("-fx-background-color: #FDF6E3; -fx-border-color: #C8A83A; " +
+                            "-fx-border-width: 3; -fx-border-radius: 5; -fx-background-radius: 5;");
+        
+        // Header dengan Custom Font
+        javafx.scene.control.Label headerLabel = new javafx.scene.control.Label("Masukkan Nilai Dadu (1 - 6)");
+        headerLabel.setFont(bananarep.gui.assets.FontLoader.pixelBold(16)); // Menggunakan font Pixelify
+        headerLabel.setStyle("-fx-text-fill: #3B2B0F;");
+        headerLabel.setPadding(new javafx.geometry.Insets(15, 10, 10, 10));
+        dialogPane.setHeader(headerLabel);
+
+        // 3. Buat Form Input (2 Box terpisah) dengan Custom Font
+        javafx.scene.control.TextField d1Field = new javafx.scene.control.TextField();
+        d1Field.setPromptText("D1");
+        d1Field.setPrefWidth(55);
+        d1Field.setFont(bananarep.gui.assets.FontLoader.pixelBold(14));
+        d1Field.setStyle("-fx-background-color: #FFF; -fx-border-color: #C8A83A; -fx-text-fill: #3B2B0F; -fx-alignment: center;");
+
+        javafx.scene.control.TextField d2Field = new javafx.scene.control.TextField();
+        d2Field.setPromptText("D2");
+        d2Field.setPrefWidth(55);
+        d2Field.setFont(bananarep.gui.assets.FontLoader.pixelBold(14));
+        d2Field.setStyle("-fx-background-color: #FFF; -fx-border-color: #C8A83A; -fx-text-fill: #3B2B0F; -fx-alignment: center;");
+
+        javafx.scene.control.Label l1 = new javafx.scene.control.Label("Dadu 1:");
+        l1.setFont(bananarep.gui.assets.FontLoader.pixel(12));
+        l1.setStyle("-fx-text-fill: #3B2B0F;");
+        
+        javafx.scene.control.Label l2 = new javafx.scene.control.Label("Dadu 2:");
+        l2.setFont(bananarep.gui.assets.FontLoader.pixel(12));
+        l2.setStyle("-fx-text-fill: #3B2B0F;");
+
+        javafx.scene.layout.HBox inputBox = new javafx.scene.layout.HBox(10, l1, d1Field, l2, d2Field);
+        inputBox.setAlignment(javafx.geometry.Pos.CENTER);
+        inputBox.setPadding(new javafx.geometry.Insets(10, 15, 15, 15));
+        dialogPane.setContent(inputBox);
+
+        // 4. Tombol OK & Cancel
+        javafx.scene.control.ButtonType okButtonType = new javafx.scene.control.ButtonType("OKE", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        dialogPane.getButtonTypes().addAll(okButtonType, javafx.scene.control.ButtonType.CANCEL);
+
+        javafx.scene.control.Button okButton = (javafx.scene.control.Button) dialogPane.lookupButton(okButtonType);
+        okButton.setDisable(true); // Default mati karena kosong
+        okButton.setFont(bananarep.gui.assets.FontLoader.pixelBold(12));
+        okButton.setStyle("-fx-background-color: #c4a96a; -fx-text-fill: #2b1a00; -fx-cursor: hand;");
+        
+        javafx.scene.control.Button cancelBtn = (javafx.scene.control.Button) dialogPane.lookupButton(javafx.scene.control.ButtonType.CANCEL);
+        cancelBtn.setFont(bananarep.gui.assets.FontLoader.pixelBold(12));
+        cancelBtn.setStyle("-fx-background-color: #e0d0a8; -fx-text-fill: #2b1a00; -fx-cursor: hand;");
+
+        // 5. Validasi Input Real-Time
+        javafx.beans.value.ChangeListener<String> validator = (obs, oldV, newV) -> {
+            boolean valid = false;
+            try {
+                int v1 = Integer.parseInt(d1Field.getText());
+                int v2 = Integer.parseInt(d2Field.getText());
+                if (v1 >= 1 && v1 <= 6 && v2 >= 1 && v2 <= 6) {
+                    valid = true;
+                }
+            } catch (NumberFormatException e) {
+                // Biarkan false jika tidak valid
+            }
+            okButton.setDisable(!valid); 
+        };
+        d1Field.textProperty().addListener(validator);
+        d2Field.textProperty().addListener(validator);
+
+        // 6. Return Data jika OKE diklik
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == okButtonType) {
+                return new int[]{ Integer.parseInt(d1Field.getText()), Integer.parseInt(d2Field.getText()) };
+            }
+            return null;
+        });
+
+        // 7. Eksekusi
+        dialog.showAndWait().ifPresent(result -> {
+            int d1 = result[0];
+            int d2 = result[1];
+
+            bottomBar.rollDiceButton.setDisable(true);
+            
+            // Langsung lempar dadu ke backend, UI akan ter-update otomatis lewat Event!
+            facade.rollDice(p, d1, d2); 
+        });
     }
 }

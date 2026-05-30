@@ -1,9 +1,14 @@
 package bananarep.gui.game;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 
-import bananarep.gui.ending.EndingScreen;
 import bananarep.gui.base.AnimatedScreen;
+import bananarep.gui.dialog.DiscardDialogController;
+import bananarep.gui.dialog.StealDialogController;
+import bananarep.gui.ending.EndingScreen;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.infra.DiceService;
 import bananarep.infra.GameEvent;
@@ -13,7 +18,12 @@ import bananarep.infra.GameEventBus.SubscriptionToken;
 import bananarep.infra.GameFacade;
 import bananarep.infra.TimerService;
 import bananarep.interfaces.Player;
+import bananarep.manager.BuildManager;
+import bananarep.manager.CardManager;
 import bananarep.manager.ProductionManager;
+import bananarep.manager.RobberManager;
+import bananarep.manager.ScoreManager;
+import bananarep.manager.TradeManager;
 import bananarep.manager.TurnManager;
 import bananarep.model.board.Board;
 import bananarep.model.board.HexTile;
@@ -26,18 +36,6 @@ import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
-import bananarep.manager.ScoreManager;
-import bananarep.manager.BuildManager;
-import bananarep.manager.RobberManager;
-import bananarep.manager.TradeManager;
-import bananarep.manager.CardManager;
-import bananarep.context.TurnContext;
-import bananarep.context.BoardContext;
-import bananarep.context.EconomyContext;
-import bananarep.context.PlayerContext;
-import bananarep.context.CardContext;
-import bananarep.model.card.Deck;
-
 /**
  * GameScreen — layar utama game.
  *
@@ -73,6 +71,7 @@ public class GameScreen extends AnimatedScreen {
     // ── Click mode ────────────────────────────────────────
     private enum ClickMode { NONE, PLACE_SETTLEMENT, PLACE_ROAD, MOVE_ROBBER }
     private ClickMode clickMode;
+    private Queue<Map.Entry<Player, Integer>> discardQueue = new LinkedList<>();
 
     // ================================================================
     // Constructors
@@ -208,6 +207,7 @@ public class GameScreen extends AnimatedScreen {
                 
                 // Jika ingin menjalankan alur resmi dari fase peletakan bangunan awal:
                 turnManager.startGame();
+                renderer.setRobberTileId(0);
             } else {
                 // Game loaded! Reuse the existing board and players from facade.
                 this.board = facade.getBoard();
@@ -277,6 +277,7 @@ public class GameScreen extends AnimatedScreen {
         tokens.add(bus.subscribe(EventType.ROBBER_MOVED,      e -> Platform.runLater(() -> onRobberMoved())));
         tokens.add(bus.subscribe(EventType.TRADE_ACCEPTED,    e -> Platform.runLater(() -> onTradeAccepted(e))));
         tokens.add(bus.subscribe(EventType.VICTORY_DECLARED,  e -> Platform.runLater(() -> onVictory(e))));
+        tokens.add(bus.subscribe(EventType.RESOURCE_DISCARDED, e -> Platform.runLater(() -> onResourceDiscarded(e))));
     }
 
     private void refreshUI() {
@@ -287,6 +288,7 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void onTurnStarted(GameEvent e) {
+        if (clickMode == ClickMode.MOVE_ROBBER) return;
         Player current = facade.getCurrentPlayer();
         Color pColor   = current != null ? renderer.playerColor(current) : Color.GRAY;
         bottomBar.setActivePlayer(e.getSource(), pColor);
@@ -330,6 +332,7 @@ public class GameScreen extends AnimatedScreen {
                 bottomBar.rollDiceButton.setDisable(false);
             }
             this.clickMode = ClickMode.NONE;
+            rightPanel.setGameInstruction("🎲 Giliran " + e.getSource() + " — lempar dadu!");
         }
 
         renderer.render();
@@ -351,19 +354,23 @@ public class GameScreen extends AnimatedScreen {
         refreshUI();
         rightPanel.setDiceAnimation("🎲 " + total);
         rightPanel.addLog(e.getSource() + " rolled a " + total, Color.web(BananaTheme.BROWN_HEX));
+        rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
     }
 
     private void onDiceSeven(GameEvent e) {
-        bottomBar.setPhase("ROBBER");
-        bottomBar.setStatus("Rolled 7! Move the Purple Nimon.");
+        rightPanel.setGameInstruction("Dadu 7! Buang kartu jika perlu, lalu pindahkan Nimon Ungu.");
+        System.out.println("[DEBUG] onDiceSeven dipanggil, source: " + e.getSource());
         bottomBar.rollDiceButton.setDisable(true);
-        clickMode = ClickMode.MOVE_ROBBER;
-        
-        // ── FIX: Tampilkan angka 7 di panel kanan ──
         rightPanel.setDiceAnimation("🎲 7");
         refreshUI();
-        
         rightPanel.addLog(e.getSource() + " rolled 7 — robber!", Color.web("#E53935"));
+
+        // Bangun antrian discard dan proses — jika tidak ada yang harus discard,
+        // processNextDiscard() langsung set clickMode = MOVE_ROBBER
+        Map<Player, Integer> reqs = facade.getDiscardRequirements();
+        discardQueue.clear();
+        discardQueue.addAll(reqs.entrySet());
+        processNextDiscard();
     }
 
     private void onTimerTick(GameEvent e) {
@@ -406,11 +413,43 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void onRobberMoved() {
+        int newRobberHexId = facade.getBoardContext().getRobberHexId();
+        renderer.setRobberTileId(newRobberHexId);
+        renderer.setHoveredTileId(-1); // clear hover
         renderer.render();
         refreshUI();
-        bottomBar.setStatus("Purple Nimon moved!");
         clickMode = ClickMode.NONE;
-        bottomBar.enableBuildAndTradeButtons();
+
+        Player activePlayer = facade.getCurrentPlayer();
+        int robberHexId = facade.getBoardContext().getRobberHexId();
+        HexTile robberTile = facade.getBoard().getTileById(robberHexId);
+        List<Player> candidates = facade.getStealCandidates(robberHexId, activePlayer);
+
+        if (!candidates.isEmpty()) {
+            new StealDialogController(
+                renderer.getContainer(),
+                facade.getRobberManager(),
+                activePlayer,
+                robberTile,
+                victim -> {
+                    facade.stealResource(activePlayer, victim);
+                    refreshUI();
+                    rightPanel.addLog(activePlayer.getName() + " stole from " + victim.getName(), Color.web("#E53935"));
+                    rightPanel.setGameInstruction("Bangun, berdagang, atau akhiri giliran.");
+                    bottomBar.enableBuildAndTradeButtons();
+                },
+                () -> {
+                    rightPanel.setGameInstruction("Bangun, berdagang, atau akhiri giliran.");
+                    bottomBar.enableBuildAndTradeButtons();
+                }
+                
+            ).show();
+        } else {
+            bottomBar.setStatus("Purple Nimon moved!");
+            rightPanel.addLog("Purple Nimon moved — no steal targets.", Color.GRAY);
+            rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
+            bottomBar.enableBuildAndTradeButtons();
+        }
     }
 
     private void onVictory(GameEvent e) {
@@ -562,6 +601,7 @@ public class GameScreen extends AnimatedScreen {
         
         int currentHoveredIntersectionId = -1;
         int currentHoveredPathId         = -1;
+        int currentHoveredTileId = -1;
 
         if (clickMode == ClickMode.PLACE_SETTLEMENT) {
             double minDist = renderer.getHexSize() * 0.3; 
@@ -587,6 +627,26 @@ public class GameScreen extends AnimatedScreen {
                     }
                 }
             }
+        }
+
+        if (clickMode == ClickMode.MOVE_ROBBER) {
+            double minDist = renderer.getHexSize();
+            for (HexTile tile : board.getAllTiles()) {
+                double[] px = renderer.tileToPixel(tile);
+                if (Math.hypot(px[0] - mx, px[1] - my) < minDist) {
+                    // Tidak bisa hover tile yang sudah ditempati robber
+                    if (tile.getId() != renderer.getRobberTileId()) {
+                        currentHoveredTileId = tile.getId();
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Tambahkan kondisi re-render untuk tile hover:
+        if (renderer.getHoveredTileId() != currentHoveredTileId) {
+            renderer.setHoveredTileId(currentHoveredTileId);
+            renderer.render();
         }
 
         // ── AKSI RE-RENDER JIKA STATUS HOVER BERUBAH ──
@@ -729,4 +789,39 @@ public class GameScreen extends AnimatedScreen {
         }
         return true;
     }
+
+    private void onResourceDiscarded(GameEvent e) {
+        System.out.println("[DEBUG] onResourceDiscarded: " + e.getSource() + " harus buang " + e.getPayload());
+    }
+
+    private void processNextDiscard() {
+        System.out.println("[DEBUG] processNextDiscard dipanggil, queue size: " + discardQueue.size());
+        if (discardQueue.isEmpty()) {
+            System.out.println("[DEBUG] Queue kosong — set MOVE_ROBBER");
+            clickMode = ClickMode.MOVE_ROBBER;
+            bottomBar.setStatus("Move the Purple Nimon to a new tile.");
+            bottomBar.endTurnButton.setDisable(false);
+            bottomBar.setPhase("ROBBER");
+            rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
+            return;
+        }
+
+        Map.Entry<Player, Integer> next = discardQueue.poll();
+        Player player = next.getKey();
+        rightPanel.setGameInstruction(player.getName() + " harus membuang " + next.getValue() + " kartu.");
+        System.out.println("[DEBUG] Menampilkan DiscardDialog untuk: " + player.getName());
+
+        new DiscardDialogController(
+            renderer.getContainer(),
+            facade.getRobberManager(),
+            player,
+            7,
+            discardMap -> {
+                facade.executeDiscard(player, discardMap);
+                refreshUI();
+                processNextDiscard();
+            }
+        ).show();
+    }
+    
 }

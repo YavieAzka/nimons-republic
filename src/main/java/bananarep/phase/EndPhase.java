@@ -1,8 +1,6 @@
 package bananarep.phase;
 
 import bananarep.context.TurnContext;
-import bananarep.infra.GameEvent;
-import bananarep.infra.GameEvent.EventType;
 import bananarep.infra.GameEventBus;
 import bananarep.interfaces.TurnPhase;
 
@@ -34,9 +32,7 @@ public class EndPhase implements TurnPhase {
 
     @Override
     public void execute() {
-        String finishedPlayer = turnContext.getCurrentPlayer().getName();
         turnContext.advanceTurn();
-        bus.publish(new GameEvent(EventType.TURN_ENDED, finishedPlayer, null));
     }
 
     @Override

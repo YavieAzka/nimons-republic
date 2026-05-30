@@ -8,12 +8,12 @@ import bananarep.gui.assets.FontLoader;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.Player;
 import bananarep.model.board.Board;
+import bananarep.model.board.Harbor;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
-import bananarep.model.board.TerrainType;
-import bananarep.model.board.Harbor;
 import bananarep.model.board.ResourceType;
+import bananarep.model.board.TerrainType;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -54,7 +54,8 @@ public class GameBoardRenderer {
     private final List<Image> deckImages = new java.util.ArrayList<>();
     private int hoveredIntersectionId = -1;
     private int hoveredPathId         = -1;
-    
+    private int robberTileId = -1;
+    private int hoveredTileId = -1;
 
     // ── Warna pemain ───────────────────────────────────────
     private static final Map<String, Color> PLAYER_COLORS = new java.util.LinkedHashMap<>();
@@ -311,6 +312,14 @@ public class GameBoardRenderer {
         gc.setLineWidth(1.0);
         gc.strokePolygon(xs, ys, 6);
 
+        if (tile.getId() == hoveredTileId && tile.getId() != robberTileId) {
+            gc.setFill(Color.rgb(180, 0, 180, 0.30));
+            gc.fillPolygon(xs, ys, 6);
+            gc.setStroke(Color.rgb(220, 50, 220, 0.85));
+            gc.setLineWidth(3.0);
+            gc.strokePolygon(xs, ys, 6);
+        }
+
         // Token angka
         if (tile.getNumToken() > 0) {
             double r = hexSize * 0.22;
@@ -330,13 +339,20 @@ public class GameBoardRenderer {
         }
 
         // Robber overlay
-        if (tile.getHasRobber()) {
-            gc.setFill(Color.rgb(60, 0, 60, 0.55));
+        if (tile.getId() == robberTileId) {
+            gc.setFill(Color.rgb(60, 0, 60, 0.35));
             gc.fillPolygon(xs, ys, 6);
-            gc.setFont(Font.font(FontLoader.PIXEL, FontWeight.BOLD, hexSize * 0.4));
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.setTextBaseline(VPos.CENTER);
-            gc.fillText("👿", cx, cy + hexSize * 0.2);
+            Image purpleMinion = minionImages.get("PURPLE");
+            if (purpleMinion != null) {
+                double size = hexSize * 0.6;
+                gc.drawImage(purpleMinion, cx - size / 2, cy - size / 2 + hexSize * 0.1, size, size);
+            } else {
+                // fallback
+                gc.setFont(Font.font(FontLoader.PIXEL, FontWeight.BOLD, hexSize * 0.4));
+                gc.setTextAlign(TextAlignment.CENTER);
+                gc.setTextBaseline(VPos.CENTER);
+                gc.fillText("!!", cx, cy + hexSize * 0.2);
+            }
         }
     }
 
@@ -537,6 +553,11 @@ public class GameBoardRenderer {
                 if (s != null) deckImages.add(new Image(s));
             } catch (Exception ignored) {}
         }
+
+        try {
+            var s = GameBoardRenderer.class.getResourceAsStream("/assets/minions/PurpleMinion.png");
+            if (s != null) minionImages.put("PURPLE", new Image(s));
+        } catch (Exception ignored) {}
     }
 
     public Map<String, Image> getMinionImages() { return minionImages; }
@@ -638,4 +659,9 @@ public class GameBoardRenderer {
 
         gc.restore();
     }
+
+    public void setRobberTileId(int id) { this.robberTileId = id; }
+    public int getRobberTileId() { return robberTileId; }
+    public void setHoveredTileId(int id) { this.hoveredTileId = id; }
+    public int getHoveredTileId() { return hoveredTileId; }
 }

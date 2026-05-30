@@ -10,7 +10,9 @@ import bananarep.context.EconomyContext;
 import bananarep.context.PlayerContext;
 import bananarep.context.TurnContext;
 import bananarep.infra.GameEvent.EventType;
+import bananarep.interfaces.Bank;
 import bananarep.interfaces.ExperimentCard;
+import bananarep.interfaces.GameState;
 import bananarep.interfaces.Player;
 import bananarep.manager.BuildManager;
 import bananarep.manager.CardManager;
@@ -26,10 +28,6 @@ import bananarep.model.board.Path;
 import bananarep.model.board.ResourceType;
 import bananarep.model.card.Deck;
 import bananarep.plugin.CardPluginLoader;
-
-import bananarep.interfaces.GameState;
-import bananarep.interfaces.Bank;
-import bananarep.infra.GameEventBus;
 
 public final class GameFacade implements GameState {
 
@@ -423,7 +421,7 @@ public final class GameFacade implements GameState {
         }
         // UI perlu tampilkan DiscardDialog lalu panggil executeDiscard()
         // lalu tampilkan MoveRobberDialog dan panggil moveRobber()
-        bus.publish(new GameEvent(EventType.DICE_SEVEN_ROLLED, activePlayer.getName(), 7));
+        
     }
 
     /**

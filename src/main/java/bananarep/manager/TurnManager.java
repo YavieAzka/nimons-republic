@@ -139,6 +139,9 @@ public class TurnManager {
     public void handleSetupBuildRoad(String pathId) {
         if (turnContext.isSetupPhase() && setupPhase != null) {
             setupPhase.receiveRoadPlacement(pathId);
+            if (setupPhase.isDone()) {
+                startNormalPlay();
+            }
         }
     }
 

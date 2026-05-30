@@ -1,22 +1,31 @@
 package bananarep.infra;
 
-import bananarep.context.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import bananarep.context.BoardContext;
+import bananarep.context.CardContext;
+import bananarep.context.EconomyContext;
+import bananarep.context.PlayerContext;
+import bananarep.context.TurnContext;
 import bananarep.infra.GameEvent.EventType;
 import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
-import bananarep.manager.*;
+import bananarep.manager.BuildManager;
+import bananarep.manager.CardManager;
+import bananarep.manager.ProductionManager;
+import bananarep.manager.RobberManager;
+import bananarep.manager.ScoreManager;
+import bananarep.manager.TradeManager;
+import bananarep.manager.TurnManager;
 import bananarep.model.board.Board;
-import bananarep.model.board.Harbor;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
 import bananarep.model.board.ResourceType;
 import bananarep.model.card.Deck;
 import bananarep.plugin.CardPluginLoader;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
 
 public final class GameFacade {
 
@@ -441,20 +450,36 @@ public final class GameFacade {
      * Bangun road di path (int ID).
      */
     public void buildRoad(Player player, int pathId, boolean freeRoad) {
-        if (turnManager == null || buildManager == null || board == null) return;
+        if (turnManager == null || board == null) return;
         Path path = board.getPathById(pathId);
         if (path == null) return;
 
-        if (turnManager.isSetupPhase()) {
-            String pendingId = turnManager.getPendingSetupIntersectionId();
-            Intersection pending = pendingId != null
-                    ? board.getIntersectionById(Integer.parseInt(pendingId)) : null;
-            buildManager.buildRoadSetup(player, path, pending);
-            turnManager.handleSetupBuildRoad(String.valueOf(pathId));
-        } else {
-            buildManager.buildRoad(player, path, freeRoad);
+        try {
+            if (turnManager.isSetupPhase()) {
+                String pendingId = turnManager.getPendingSetupIntersectionId();
+                Intersection pending = pendingId != null
+                        ? board.getIntersectionById(Integer.parseInt(pendingId)) : null;
+
+                if (buildManager != null) {
+                    buildManager.buildRoadSetup(player, path, pending);
+                } else {
+                    if (path.isEmpty()) {
+                        path.setRoad(new bananarep.model.player.Road(player, path.getId()));
+                    }
+                }
+                turnManager.handleSetupBuildRoad(String.valueOf(pathId));
+                // Event di-publish oleh SetupPhase, jangan publish lagi di sini.
+            } else {
+                if (buildManager != null) {
+                    buildManager.buildRoad(player, path, freeRoad);
+                }
+                // PINDAHKAN bus.publish KE SINI (Hanya untuk game normal)
+                bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
+            }
+        } catch (Exception e) {
+            System.err.println("[Pembangunan Pipa Gagal] " + e.getMessage());
+            e.printStackTrace();
         }
-        bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
     }
 
     /**
@@ -473,17 +498,31 @@ public final class GameFacade {
      * Bangun settlement/watchtower di intersection (int ID).
      */
     public void buildSettlement(Player player, int intersectionId) {
-        if (turnManager == null || buildManager == null || board == null) return;
+        if (turnManager == null || board == null) return;
         Intersection inter = board.getIntersectionById(intersectionId);
         if (inter == null) return;
         boolean isSetup = turnManager.isSetupPhase();
 
-        buildManager.buildSettlement(player, inter, isSetup);
+        try {
+            if (buildManager != null) {
+                buildManager.buildSettlement(player, inter, isSetup);
+            } else if (isSetup) {
+                if (inter.getBuilding() == null) {
+                    inter.setBuilding(new bananarep.model.player.Watchtower(player, inter.getId()));
+                }
+            }
 
-        if (isSetup) {
-            turnManager.handleSetupBuildSettlement(String.valueOf(intersectionId));
+            if (isSetup) {
+                turnManager.handleSetupBuildSettlement(String.valueOf(intersectionId));
+                // Event di-publish oleh SetupPhase, jangan publish lagi di sini.
+            } else {
+                // PINDAHKAN bus.publish KE SINI (Hanya untuk game normal)
+                bus.publish(new GameEvent(EventType.SETTLEMENT_BUILT, player.getName(), intersectionId));
+            }
+        } catch (Exception e) {
+            System.err.println("[Pembangunan Pos Pantau Gagal] " + e.getMessage());
+            e.printStackTrace();
         }
-        bus.publish(new GameEvent(EventType.SETTLEMENT_BUILT, player.getName(), intersectionId));
     }
 
     /**

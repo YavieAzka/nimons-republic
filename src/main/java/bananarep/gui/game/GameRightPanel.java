@@ -305,18 +305,20 @@ public class GameRightPanel {
     //  └──────────────────────────────────────────┘
     // ================================================================
 
-    private HBox buildPlayerCard(Player p, Player activePlayer,
+    private javafx.scene.Node buildPlayerCard(Player p, Player activePlayer,
                                   Map<String, Image> minionImages,
                                   GameBoardRenderer renderer) {
         boolean isActive = activePlayer != null &&
                            activePlayer.getName().equals(p.getName());
 
-        HBox card = new HBox(10);
-        card.setPadding(new Insets(8, 10, 8, 10));
-        card.setAlignment(Pos.CENTER_LEFT);
+        // ── Inner HBox (avatar + info) ────────────────────────────
+        HBox inner = new HBox(10);
+        inner.setPadding(new Insets(8, 10, 8, 10));
+        inner.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(inner, Priority.ALWAYS);
 
         if (isActive) {
-            card.setStyle(
+            inner.setStyle(
                 "-fx-background-color: #FFF2C0;" +
                 "-fx-background-radius: 10;" +
                 "-fx-border-color: #E67E22;" +
@@ -325,7 +327,7 @@ public class GameRightPanel {
                 "-fx-effect: dropshadow(three-pass-box, rgba(230,126,34,0.35), 6, 0, 0, 0);"
             );
         } else {
-            card.setStyle(
+            inner.setStyle(
                 "-fx-background-color: " + PANEL_BG + ";" +
                 "-fx-background-radius: 10;" +
                 "-fx-border-color: " + BORDER_COL + ";" +
@@ -337,21 +339,46 @@ public class GameRightPanel {
         // ── Avatar ────────────────────────────────────────────────
         javafx.scene.Node avatar = buildAvatar(p, minionImages, renderer);
 
-        // ── Right side ────────────────────────────────────────────
+        // ── Right side: name + squares ────────────────────────────
         VBox rightSide = new VBox(5);
         HBox.setHgrow(rightSide, Priority.ALWAYS);
 
-        // Name row (name only — VP is in the square row)
         Label nameLabel = new Label(p.getName());
         nameLabel.setFont(FontLoader.pixel(10));
         nameLabel.setTextFill(Color.web(isActive ? "#E67E22" : TEXT_DARK));
 
-        // Four squares row
-        HBox squaresRow = buildPlayerSquaresRow(p);
-
+        HBox squaresRow = buildPlayerSquaresRow(p, renderer);
         rightSide.getChildren().addAll(nameLabel, squaresRow);
-        card.getChildren().addAll(avatar, rightSide);
-        return card;
+        inner.getChildren().addAll(avatar, rightSide);
+
+        // ── VP Badge (Top Right) ──────────────────────────────────
+        int vp = safeVictoryPoints(p);
+        Color pCol = renderer.playerColor(p);
+        // Interpolate heavily with white (70%) for a very soft pastel look
+        Color pastel = pCol.interpolate(Color.WHITE, 0.70);
+        String pastelHex = toHex(pastel);
+
+        Label vpPill = new Label("VP: " + vp);
+        vpPill.setFont(FontLoader.interBold(8));
+        vpPill.setPadding(new Insets(2, 6, 2, 6));
+        vpPill.setStyle(
+            "-fx-background-color: " + pastelHex + ";" +
+            "-fx-background-radius: 10;" +
+            "-fx-text-fill: " + TEXT_DARK + ";" +
+            "-fx-font-weight: bold;" +
+            "-fx-border-color: " + BORDER_COL + ";" +
+            "-fx-border-radius: 10;" +
+            "-fx-border-width: 0.8;"
+        );
+
+        StackPane wrapper = new StackPane(inner);
+        StackPane.setAlignment(vpPill, Pos.TOP_RIGHT);
+        // Positioned inside the container at the top right
+        vpPill.setTranslateX(-6);
+        vpPill.setTranslateY(6);
+        wrapper.getChildren().add(vpPill);
+
+        return wrapper;
     }
 
     private javafx.scene.Node buildAvatar(Player p, Map<String, Image> minionImages,
@@ -375,34 +402,33 @@ public class GameRightPanel {
     //  [RoadIcon]    — longest road (plain, brown badge; dim if not held)
     // ================================================================
 
-    private HBox buildPlayerSquaresRow(Player p) {
+    private HBox buildPlayerSquaresRow(Player p, GameBoardRenderer renderer) {
         HBox row = new HBox(5);
         row.setAlignment(Pos.CENTER_LEFT);
 
-        int totalRes = safeTotalResources(p);
-        int devCards = safeDevCardCount(p);
-        int vp       = safeVictoryPoints(p);
+        int totalRes  = safeTotalResources(p);
+        int devCards  = safeDevCardCount(p);
+        int knights   = safeKnightCardsPlayed(p);
 
-        // [1] ? square — blue background, shows total resources
-        row.getChildren().add(
-            buildSquare(null, "?", SQ_BLUE, BADGE_BLUE, totalRes)
-        );
+        // [1] ? square — blue bg, shows total resources
+        StackPane resSq = buildSquare(null, "?", SQ_BLUE, BADGE_BLUE, totalRes);
+        row.getChildren().add(resSq);
 
         // [2] CardIcon square — purple tint, shows dev card count
         StackPane cardSq = buildSquare(
             "/assets/icons/others/CardIcon.png", null,
             SQ_PURPLE, BADGE_PURPLE, devCards
         );
-        // Give it a purple border to match the screenshot
         setSquareBorder(cardSq, "#C084FC");
         row.getChildren().add(cardSq);
 
-        // [3] VictoryPoints square — yellow background, shows VP
-        StackPane vpSq = buildSquare(
-            "/assets/icons/others/VictoryPoints.png", null,
-            SQ_YELLOW, BADGE_YELLOW, vp
+        // [3] KnightIcon square — purple-tinted, shows knight cards played
+        StackPane knightSq = buildSquare(
+            "/assets/icons/others/KnightIcon.png", null,
+            "#EDE8F5", BADGE_PURPLE, knights
         );
-        row.getChildren().add(vpSq);
+        setSquareBorder(knightSq, "#B09FD8");
+        row.getChildren().add(knightSq);
 
         // [4] RoadIcon square — shows each player's longest road stat
         int roadLen = p.getLongestRoadLength();
@@ -602,6 +628,16 @@ public class GameRightPanel {
         try {
             return p.getExperimentCardsInHand().size();
         } catch (Exception e) { return 0; }
+    }
+
+    private int safeKnightCardsPlayed(Player p) {
+        for (String m : new String[]{"getKnightCardsPlayed", "getKnightsPlayed", "getKnightCount"}) {
+            try {
+                Object r = p.getClass().getMethod(m).invoke(p);
+                if (r instanceof Integer i) return i;
+            } catch (Exception ignored) {}
+        }
+        return 0;
     }
 
     private int safeVictoryPoints(Player p) {

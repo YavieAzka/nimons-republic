@@ -113,7 +113,9 @@ public class StealDialogController {
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setFitToHeight(true);
-        scroll.setPrefHeight(310);
+        scroll.setFitToHeight(false);
+        scroll.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        scroll.setMaxHeight(Region.USE_COMPUTED_SIZE);
         scroll.setStyle(
                 "-fx-background: transparent;" +
                         "-fx-background-color: #E4DECD;" +

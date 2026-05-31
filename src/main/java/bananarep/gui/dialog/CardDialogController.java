@@ -484,8 +484,8 @@ public class CardDialogController {
 
     private String getCardBadge(ExperimentCard card, boolean playable) {
         if (card instanceof VictoryPointCard)
-            return "PASIF";
-        return playable ? "PLAYABLE" : "TIDAK BISA DIMAINKAN";
+            return "PASSIVE";
+        return playable ? "PLAYABLE" : "NOT PLAYABLE";
     }
 
     private String getCardImagePath(ExperimentCard card) {

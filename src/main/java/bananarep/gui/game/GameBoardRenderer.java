@@ -49,6 +49,7 @@ public class GameBoardRenderer {
     private final Map<TerrainType, Image> terrainImages = new EnumMap<>(TerrainType.class);
     private final Map<String, Image>      minionImages  = new java.util.HashMap<>();
     private final Map<String, Image>      watchtowerImages = new java.util.HashMap<>();
+    private final Map<String, Image>      laboratoryImages = new java.util.HashMap<>();
     private final Map<ResourceType, Image> harborShipImages = new EnumMap<>(ResourceType.class);
     private Image genericHarborImage;
     private final List<Image> deckImages = new java.util.ArrayList<>();
@@ -428,17 +429,26 @@ public class GameBoardRenderer {
             double r = hexSize * (isLab ? 0.20 : 0.15);
             
             if (isLab) {
-                // TODO: Jika Anda punya gambar Lab nanti, ganti blok ini.
-                // Sementara tetap gunakan gambar kotak default untuk Lab.
-                gc.setFill(Color.rgb(0, 0, 0, 0.3));
-                gc.fillRoundRect(cx-r+2, cy-r+2, r*2, r*2, 4, 4);
-                gc.setFill(col); gc.fillRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
-                gc.setStroke(Color.WHITE); gc.setLineWidth(2.0);
-                gc.strokeRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
-                gc.setFill(Color.WHITE);
-                gc.setFont(Font.font(FontLoader.PIXEL, FontWeight.BOLD, r * 0.9));
-                gc.setTextAlign(TextAlignment.CENTER); gc.setTextBaseline(VPos.CENTER);
-                gc.fillText("L", cx, cy);
+                String pColor = building.getOwner().getColor().name();
+                Image img = laboratoryImages.get(pColor);
+                
+                if (img != null) {
+                    double size = hexSize * 0.7; // Laboratorium sedikit lebih besar dari Watchtower
+                    gc.setFill(Color.rgb(0,0,0,0.3));
+                    gc.fillOval(cx - size*0.4, cy + size*0.2, size*0.8, size*0.3);
+                    gc.drawImage(img, cx - size/2, cy - size/2, size, size);
+                } else {
+                    // Fallback
+                    gc.setFill(Color.rgb(0, 0, 0, 0.3));
+                    gc.fillRoundRect(cx-r+2, cy-r+2, r*2, r*2, 4, 4);
+                    gc.setFill(col); gc.fillRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
+                    gc.setStroke(Color.WHITE); gc.setLineWidth(2.0);
+                    gc.strokeRoundRect(cx-r, cy-r, r*2, r*2, 4, 4);
+                    gc.setFill(Color.WHITE);
+                    gc.setFont(Font.font(FontLoader.PIXEL, FontWeight.BOLD, r * 0.9));
+                    gc.setTextAlign(TextAlignment.CENTER); gc.setTextBaseline(VPos.CENTER);
+                    gc.fillText("L", cx, cy);
+                }
             } else {
                 // GUNAKAN ASET GAMBAR UNTUK WATCHTOWER
                 String pColor = building.getOwner().getColor().name();
@@ -521,6 +531,21 @@ public class GameBoardRenderer {
             try {
                 var s = GameBoardRenderer.class.getResourceAsStream(path);
                 if (s != null) watchtowerImages.put(color, new Image(s));
+            } catch (Exception ignored) {
+                System.out.println("Gagal memuat: " + path);
+            }
+        });
+
+        Map<String, String> labPaths = Map.of(
+            "RED",    "/assets/buildings/laboratory/RedLab.png",
+            "BLUE",   "/assets/buildings/laboratory/BlueLab.png",
+            "GREEN",  "/assets/buildings/laboratory/GreenLab.png",
+            "YELLOW", "/assets/buildings/laboratory/YellowLab.png"
+        );
+        labPaths.forEach((color, path) -> {
+            try {
+                var s = GameBoardRenderer.class.getResourceAsStream(path);
+                if (s != null) laboratoryImages.put(color, new Image(s));
             } catch (Exception ignored) {
                 System.out.println("Gagal memuat: " + path);
             }

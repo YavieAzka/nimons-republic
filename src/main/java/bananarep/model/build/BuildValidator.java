@@ -86,10 +86,10 @@ public class BuildValidator {
     }
 
     // ---------------------------------------------------------------
-    // Helper: konektivitas
+    // Helper: konektivitas (Public agar bisa dipakai UI Highlighting)
     // ---------------------------------------------------------------
 
-    private boolean isPathConnectedToPlayer(Board board, Player player, Path path) {
+    public boolean isPathConnectedToPlayer(Board board, Player player, Path path) {
         List<Intersection> endpoints = board.getIntersectionsOfPath(path);
         for (Intersection ep : endpoints) {
             if (!ep.isEmpty() && ep.getBuilding().getOwner().equals(player)) {
@@ -108,7 +108,7 @@ public class BuildValidator {
         return false;
     }
 
-    private boolean isIntersectionConnectedToPlayerRoad(Board board, Player player,
+    public boolean isIntersectionConnectedToPlayerRoad(Board board, Player player,
             Intersection intersection) {
         for (Path path : board.getPathsFromIntersection(intersection)) {
             if (!path.isEmpty() && path.getOwner().equals(player)) {

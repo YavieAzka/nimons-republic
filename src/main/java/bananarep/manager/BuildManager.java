@@ -71,6 +71,10 @@ public class BuildManager {
         this.scoreManager = scoreManager;
     }
 
+    public BuildValidator getValidator() {
+        return validator;
+    }
+
     // 1. Pipa Transportasi
 
     /**

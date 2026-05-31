@@ -231,7 +231,7 @@ public class GameScreen extends AnimatedScreen {
                 return;
             double mx = event.getX(), my = event.getY();
             switch (inputHandler.getClickMode()) {
-                case PLACE_SETTLEMENT -> inputHandler.handleIntersectionClick(mx, my);
+                case PLACE_SETTLEMENT, UPGRADE_LAB -> inputHandler.handleIntersectionClick(mx, my);
                 case PLACE_ROAD -> inputHandler.handlePathClick(mx, my);
                 case MOVE_ROBBER -> inputHandler.handleTileClick(mx, my);
                 default -> {
@@ -694,7 +694,7 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void handleUpgradeLab() {
-        inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_SETTLEMENT);
+        inputHandler.setClickMode(GameInputHandler.ClickMode.UPGRADE_LAB);
         bottomBar.setStatus("Click your Watchtower to upgrade to Lab.");
     }
 

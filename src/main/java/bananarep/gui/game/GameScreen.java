@@ -774,11 +774,13 @@ public class GameScreen extends AnimatedScreen {
                 facade.getCardManager(),
                 p,
                 () -> {
-                    ExperimentCard drawn = facade.drawCard(p);
-                    if (drawn != null) {
-                        facade.buyDevelopmentCard(p);
-                        bottomBar.updateResourceHUD(p);
-                        refreshUI();
+                    int sizeBefore = p.getExperimentCardsInHand().size();
+                    facade.buyDevelopmentCard(p);
+                    bottomBar.updateResourceHUD(p);
+                    refreshUI();
+                    List<ExperimentCard> hand = p.getExperimentCardsInHand();
+                    if (hand.size() > sizeBefore) {
+                        ExperimentCard drawn = hand.get(hand.size() - 1);
                         new CardAcquiredNotification(
                                 renderer.getContainer(),
                                 drawn.getCardName(),

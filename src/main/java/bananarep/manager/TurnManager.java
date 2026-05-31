@@ -14,7 +14,8 @@ import bananarep.phase.TradePhase;
  * Penggerak utama alur giliran permainan.
  *
  * TurnManager adalah satu-satunya kelas yang tahu urutan fase:
- *   SetupPhase → (game normal) → RollPhase → TradePhase → EndPhase → RollPhase → ...
+ * SetupPhase → (game normal) → RollPhase → TradePhase → EndPhase → RollPhase →
+ * ...
  *
  * Ia menerima perintah dari GameFacade dan mendelegasikan ke fase yang aktif.
  * Ia juga bereaksi terhadap hasil dadu (melalui RollPhase) untuk memutuskan
@@ -26,16 +27,16 @@ import bananarep.phase.TradePhase;
  */
 public class TurnManager {
 
-    private final TurnContext   turnContext;
-    private final DiceService   diceService;
-    private final TimerService  timerService;
-    private final GameEventBus  bus = GameEventBus.getInstance();
+    private final TurnContext turnContext;
+    private final DiceService diceService;
+    private final TimerService timerService;
+    private final GameEventBus bus = GameEventBus.getInstance();
 
     // Fase-fase yang diinstansiasi sekali dan dipakai ulang
-    private final SetupPhase  setupPhase;
-    private RollPhase  rollPhase;   // dibuat ulang tiap giliran agar state (rolled) reset
+    private final SetupPhase setupPhase;
+    private RollPhase rollPhase; // dibuat ulang tiap giliran agar state (rolled) reset
     private TradePhase tradePhase;
-    private EndPhase   endPhase;
+    private EndPhase endPhase;
 
     // Callback ke Manager lain — diinjeksikan agar tidak tight coupling
     // Dipanggil setelah dadu dilempar (bukan 7)
@@ -46,14 +47,14 @@ public class TurnManager {
     private Runnable onCheckVictory;
 
     public TurnManager(TurnContext turnContext,
-                       DiceService diceService,
-                       TimerService timerService) {
-        this.turnContext  = turnContext;
-        this.diceService  = diceService;
+            DiceService diceService,
+            TimerService timerService) {
+        this.turnContext = turnContext;
+        this.diceService = diceService;
         this.timerService = timerService;
 
         this.setupPhase = new SetupPhase(turnContext, diceService);
-        this.endPhase   = new EndPhase(turnContext);
+        this.endPhase = new EndPhase(turnContext);
     }
 
     // ---------------------------------------------------------------
@@ -113,16 +114,19 @@ public class TurnManager {
         }
 
         // 2. Jika bukan Setup Phase, pastikan kita di RollPhase normal
-        if (!(turnContext.getCurrentPhase() instanceof RollPhase)) return;
+        if (!(turnContext.getCurrentPhase() instanceof RollPhase))
+            return;
 
         rollPhase.execute();
         int total = rollPhase.getLastRollTotal();
         rollPhase.exit();
 
         if (total == 7) {
-            if (onRobberActivated != null) onRobberActivated.run();
+            if (onRobberActivated != null)
+                onRobberActivated.run();
         } else {
-            if (onProduction != null) onProduction.run();
+            if (onProduction != null)
+                onProduction.run();
         }
 
         transitionToTradePhase();
@@ -151,7 +155,8 @@ public class TurnManager {
      * atau otomatis dari TimerService saat waktu habis.
      */
     public void endTurn() {
-        if (turnContext.isSetupPhase()) return;
+        if (turnContext.isSetupPhase())
+            return;
 
         // Pastikan kita sedang di TradePhase sebelum end turn
         if (turnContext.getCurrentPhase() instanceof TradePhase) {
@@ -159,7 +164,8 @@ public class TurnManager {
         }
 
         // Cek kemenangan sebelum pindah giliran
-        if (onCheckVictory != null) onCheckVictory.run();
+        if (onCheckVictory != null)
+            onCheckVictory.run();
 
         // Eksekusi EndPhase — advance ke pemain berikutnya
         endPhase.enter();
@@ -176,7 +182,8 @@ public class TurnManager {
     public void receiveSetupSettlement(String intersectionId) {
         if (turnContext.isSetupPhase()) {
             setupPhase.receiveSettlementPlacement(intersectionId);
-            if (setupPhase.isDone()) startNormalPlay();
+            if (setupPhase.isDone())
+                startNormalPlay();
         }
     }
 
@@ -186,7 +193,8 @@ public class TurnManager {
     public void receiveSetupRoad(String pathId) {
         if (turnContext.isSetupPhase()) {
             setupPhase.receiveRoadPlacement(pathId);
-            if (setupPhase.isDone()) startNormalPlay();
+            if (setupPhase.isDone())
+                startNormalPlay();
         }
     }
 
@@ -198,6 +206,7 @@ public class TurnManager {
         // Buat RollPhase baru agar state 'rolled' reset
         rollPhase = new RollPhase(turnContext, diceService);
         turnContext.setCurrentPhase(rollPhase);
+        turnContext.resetFreeRoads();
         rollPhase.enter();
     }
 
@@ -229,7 +238,10 @@ public class TurnManager {
         return rollPhase != null && rollPhase.hasRolled();
     }
 
-    /** Total hasil dadu terakhir — dipakai ProductionManager untuk tahu tile mana yang berproduksi. */
+    /**
+     * Total hasil dadu terakhir — dipakai ProductionManager untuk tahu tile mana
+     * yang berproduksi.
+     */
     public int getLastDiceTotal() {
         return rollPhase != null ? rollPhase.getLastRollTotal() : 0;
     }

@@ -24,12 +24,15 @@ import bananarep.model.board.Path;
 import bananarep.model.board.ResourceType;
 import bananarep.model.board.StandardMapGenerator;
 import bananarep.model.card.Deck;
+import bananarep.model.card.MonopolyCard;
 import bananarep.model.player.DefaultBotStrategy;
 import bananarep.model.player.HumanPlayer;
 import bananarep.model.player.BotPlayer;
 import bananarep.model.player.PlayerColor;
 import bananarep.phase.RollPhase;
 import bananarep.phase.TradePhase;
+import bananarep.model.card.MonopolyCard;
+import bananarep.model.board.ResourceType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +49,7 @@ import java.util.Scanner;
  * di-wire langsung di sini tanpa GameFacade.
  *
  * Jalankan dengan:
- *   java -cp target/classes bananarep.cli.CliGame
+ * java -cp target/classes bananarep.cli.CliGame
  */
 public class CliGame {
 
@@ -55,24 +58,24 @@ public class CliGame {
     private List<Player> players;
     private CliGameState gameState;
 
-    private PlayerContext  playerContext;
-    private TurnContext    turnContext;
-    private BoardContext   boardContext;
+    private PlayerContext playerContext;
+    private TurnContext turnContext;
+    private BoardContext boardContext;
     private EconomyContext economyContext;
-    private CardContext    cardContext;
-    private Deck           deck;
+    private CardContext cardContext;
+    private Deck deck;
 
-    private TurnManager       turnManager;
-    private BuildManager      buildManager;
-    private ScoreManager      scoreManager;
-    private CardManager       cardManager;
-    private RobberManager     robberManager;
+    private TurnManager turnManager;
+    private BuildManager buildManager;
+    private ScoreManager scoreManager;
+    private CardManager cardManager;
+    private RobberManager robberManager;
     private ProductionManager productionManager;
-    private DiceService       diceService;
+    private DiceService diceService;
 
-    private int  turnNumber    = 1;
-    private boolean gameOver   = false;
-    private Player winner      = null;
+    private int turnNumber = 1;
+    private boolean gameOver = false;
+    private Player winner = null;
 
     // Dadu terakhir — disimpan agar CLI bisa tampilkan
     private int lastDie1 = 0;
@@ -120,8 +123,10 @@ public class CliGame {
             System.out.print("\nJumlah pemain (3 atau 4): ");
             try {
                 int n = Integer.parseInt(scanner.nextLine().trim());
-                if (n == 3 || n == 4) return n;
-            } catch (NumberFormatException ignored) {}
+                if (n == 3 || n == 4)
+                    return n;
+            } catch (NumberFormatException ignored) {
+            }
             CliRenderer.printError("Masukkan 3 atau 4.");
         }
     }
@@ -136,7 +141,7 @@ public class CliGame {
             System.out.printf("Pemain %d — nama (kosong = Bot): ", i + 1);
             String name = scanner.nextLine().trim();
             if (name.isEmpty()) {
-                name = "Bot-" + (char)('A' + i);
+                name = "Bot-" + (char) ('A' + i);
                 list.add(new BotPlayer(name, colors.get(i), new DefaultBotStrategy()));
                 CliRenderer.printInfo("Bot ditambahkan: " + name);
             } else {
@@ -153,16 +158,16 @@ public class CliGame {
         board = generator.generateBoard();
 
         // Contexts
-        playerContext  = new PlayerContext(players);
-        turnContext    = new TurnContext(new ArrayList<>(players));
-        boardContext   = new BoardContext(board.getAllTiles(), board.getAllHarbors(),
-                         board.getAllTiles().stream()
-                              .filter(t -> t.getHasRobber())
-                              .mapToInt(HexTile::getId)
-                              .findFirst().orElse(0));
+        playerContext = new PlayerContext(players);
+        turnContext = new TurnContext(new ArrayList<>(players));
+        boardContext = new BoardContext(board.getAllTiles(), board.getAllHarbors(),
+                board.getAllTiles().stream()
+                        .filter(t -> t.getHasRobber())
+                        .mapToInt(HexTile::getId)
+                        .findFirst().orElse(0));
         economyContext = new EconomyContext();
-        cardContext    = new CardContext(Collections.emptyList()); // sementara
-        deck           = new Deck();
+        cardContext = new CardContext(Collections.emptyList()); // sementara
+        deck = new Deck();
         deck.initStandard();
 
         gameState = new CliGameState(playerContext, economyContext, cardContext, deck);
@@ -173,25 +178,23 @@ public class CliGame {
         TimerService timerService = new TimerService();
 
         // Managers
-        scoreManager      = new ScoreManager(gameState, board);
-        buildManager      = new BuildManager(gameState, board, scoreManager);
+        scoreManager = new ScoreManager(gameState, board);
+        buildManager = new BuildManager(gameState, board, scoreManager);
         productionManager = new ProductionManager(board, economyContext, playerContext);
-        robberManager     = new RobberManager(board, boardContext, playerContext, economyContext);
-        cardManager       = new CardManager(cardContext, playerContext, turnContext, deck, gameState);
-        turnManager       = new TurnManager(turnContext, diceService, timerService);
+        robberManager = new RobberManager(board, boardContext, playerContext, economyContext);
+        cardManager = new CardManager(cardContext, playerContext, turnContext, deck, gameState);
+        turnManager = new TurnManager(turnContext, diceService, timerService);
     }
 
     private void wireCallbacks() {
-        turnManager.setOnProduction(() ->
-                productionManager.produce(diceService.getLastTotal()));
+        turnManager.setOnProduction(() -> productionManager.produce(diceService.getLastTotal()));
 
-        turnManager.setOnRobberActivated(() ->
-                handleRobber(turnContext.getCurrentPlayer()));
+        turnManager.setOnRobberActivated(() -> handleRobber(turnContext.getCurrentPlayer()));
 
         turnManager.setOnCheckVictory(() -> {
             for (Player p : players) {
                 if (scoreManager.hasWon(p)) {
-                    winner  = p;
+                    winner = p;
                     gameOver = true;
                 }
             }
@@ -202,8 +205,8 @@ public class CliGame {
         GameEventBus bus = GameEventBus.getInstance();
         // Subscribe semua event → cetak ringkas di terminal
         for (bananarep.infra.GameEvent.EventType type : bananarep.infra.GameEvent.EventType.values()) {
-            bus.subscribe(type, event ->
-                    System.out.println("  [EVENT] " + event.getType() + " | " + event.getSource()));
+            bus.subscribe(type,
+                    event -> System.out.println("  [EVENT] " + event.getType() + " | " + event.getSource()));
         }
     }
 
@@ -217,8 +220,10 @@ public class CliGame {
         List<Player> round2 = new ArrayList<>(players);
         Collections.reverse(round2);
 
-        for (Player p : round1) doSetupTurn(p, false);
-        for (Player p : round2) doSetupTurn(p, true); // round 2: terima resource awal
+        for (Player p : round1)
+            doSetupTurn(p, false);
+        for (Player p : round2)
+            doSetupTurn(p, true); // round 2: terima resource awal
     }
 
     private void doSetupTurn(Player player, boolean grantResources) {
@@ -240,7 +245,8 @@ public class CliGame {
                         buildManager.buildRoadSetup(player, path, chosen);
                         CliRenderer.printInfo(player.getName() + " (bot) menempatkan Pipa di path " + path.getId());
                     }
-                    if (grantResources) grantSetupResources(player, chosen);
+                    if (grantResources)
+                        grantSetupResources(player, chosen);
                 } catch (Exception e) {
                     CliRenderer.printError("Bot setup error: " + e.getMessage());
                 }
@@ -258,7 +264,10 @@ public class CliGame {
             try {
                 int id = Integer.parseInt(scanner.nextLine().trim());
                 Intersection inter = board.getIntersectionById(id);
-                if (inter == null) { CliRenderer.printError("ID tidak ada."); continue; }
+                if (inter == null) {
+                    CliRenderer.printError("ID tidak ada.");
+                    continue;
+                }
                 buildManager.buildSettlement(player, inter, true);
                 placedSettlement = inter;
                 CliRenderer.printInfo("Pos Pantau ditempatkan di persimpangan " + id);
@@ -279,7 +288,10 @@ public class CliGame {
             try {
                 int id = Integer.parseInt(scanner.nextLine().trim());
                 Path path = board.getPathById(id);
-                if (path == null) { CliRenderer.printError("ID path tidak ada."); continue; }
+                if (path == null) {
+                    CliRenderer.printError("ID path tidak ada.");
+                    continue;
+                }
                 buildManager.buildRoadSetup(player, path, placedSettlement);
                 roadPlaced = true;
                 CliRenderer.printInfo("Pipa ditempatkan di path " + id);
@@ -290,10 +302,13 @@ public class CliGame {
             }
         }
 
-        if (grantResources) grantSetupResources(player, placedSettlement);
+        if (grantResources)
+            grantSetupResources(player, placedSettlement);
     }
 
-    /** Berikan 1 resource dari setiap tile yang mengelilingi Pos Pantau setup ke-2. */
+    /**
+     * Berikan 1 resource dari setiap tile yang mengelilingi Pos Pantau setup ke-2.
+     */
     private void grantSetupResources(Player player, Intersection inter) {
         List<HexTile> tiles = board.getTilesOfIntersection(inter);
         for (HexTile tile : tiles) {
@@ -324,7 +339,8 @@ public class CliGame {
                 runHumanTurn(current);
             }
 
-            if (gameOver) break;
+            if (gameOver)
+                break;
             cardManager.onTurnEnd();
             turnNumber++;
         }
@@ -363,42 +379,78 @@ public class CliGame {
 
             switch (cmd) {
                 case "d" -> {
-                    if (hasRolled) { CliRenderer.printError("Sudah lempar dadu."); break; }
+                    if (hasRolled) {
+                        CliRenderer.printError("Sudah lempar dadu.");
+                        break;
+                    }
                     if (parts.length == 3) {
                         try {
                             diceService.setManualRoll(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-                        } catch (Exception e) { CliRenderer.printError("Format: d <1-6> <1-6>"); break; }
+                        } catch (Exception e) {
+                            CliRenderer.printError("Format: d <1-6> <1-6>");
+                            break;
+                        }
                     }
                     turnManager.rollDice();
                     CliRenderer.printDiceResult(diceService.getLastDie1(), diceService.getLastDie2());
                     hasRolled = true;
                 }
                 case "b" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
-                    if (parts.length < 2) { CliRenderer.printError("Format: b <id_path>"); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
+                    if (parts.length < 2) {
+                        CliRenderer.printError("Format: b <id_path>");
+                        break;
+                    }
                     handleBuildRoad(player, parts[1]);
                 }
                 case "w" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
-                    if (parts.length < 2) { CliRenderer.printError("Format: w <id_persimpangan>"); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
+                    if (parts.length < 2) {
+                        CliRenderer.printError("Format: w <id_persimpangan>");
+                        break;
+                    }
                     handleBuildSettlement(player, parts[1]);
                 }
                 case "u" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
-                    if (parts.length < 2) { CliRenderer.printError("Format: u <id_persimpangan>"); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
+                    if (parts.length < 2) {
+                        CliRenderer.printError("Format: u <id_persimpangan>");
+                        break;
+                    }
                     handleUpgradeCity(player, parts[1]);
                 }
                 case "c" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
                     handleBuyCard(player);
                 }
                 case "k" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
-                    if (parts.length < 2) { CliRenderer.printError("Format: k <nomor_kartu>"); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
+                    if (parts.length < 2) {
+                        CliRenderer.printError("Format: k <nomor_kartu>");
+                        break;
+                    }
                     handlePlayCard(player, parts[1]);
                 }
                 case "e" -> {
-                    if (!hasRolled) { CliRenderer.printError("Lempar dadu dulu."); break; }
+                    if (!hasRolled) {
+                        CliRenderer.printError("Lempar dadu dulu.");
+                        break;
+                    }
                     turnManager.endTurn();
                     turnEnded = true;
                 }
@@ -407,8 +459,11 @@ public class CliGame {
                     CliRenderer.printIntersections(board);
                 }
                 case "p" -> CliRenderer.printPlayerStatus(players, scoreManager);
-                case "q" -> { gameOver = true; turnEnded = true; }
-                default  -> CliRenderer.printError("Perintah tidak dikenal: " + cmd);
+                case "q" -> {
+                    gameOver = true;
+                    turnEnded = true;
+                }
+                default -> CliRenderer.printError("Perintah tidak dikenal: " + cmd);
             }
         }
     }
@@ -421,7 +476,10 @@ public class CliGame {
         try {
             int id = Integer.parseInt(idStr);
             Path path = board.getPathById(id);
-            if (path == null) { CliRenderer.printError("Path " + id + " tidak ada."); return; }
+            if (path == null) {
+                CliRenderer.printError("Path " + id + " tidak ada.");
+                return;
+            }
             buildManager.buildRoad(player, path, false);
             CliRenderer.printInfo("Pipa Transportasi dibangun di path " + id);
         } catch (NumberFormatException e) {
@@ -435,7 +493,10 @@ public class CliGame {
         try {
             int id = Integer.parseInt(idStr);
             Intersection inter = board.getIntersectionById(id);
-            if (inter == null) { CliRenderer.printError("Persimpangan " + id + " tidak ada."); return; }
+            if (inter == null) {
+                CliRenderer.printError("Persimpangan " + id + " tidak ada.");
+                return;
+            }
             buildManager.buildSettlement(player, inter, false);
             CliRenderer.printInfo("Pos Pantau dibangun di persimpangan " + id);
         } catch (NumberFormatException e) {
@@ -449,7 +510,10 @@ public class CliGame {
         try {
             int id = Integer.parseInt(idStr);
             Intersection inter = board.getIntersectionById(id);
-            if (inter == null) { CliRenderer.printError("Persimpangan " + id + " tidak ada."); return; }
+            if (inter == null) {
+                CliRenderer.printError("Persimpangan " + id + " tidak ada.");
+                return;
+            }
             buildManager.buildCity(player, inter);
             CliRenderer.printInfo("Laboratorium dibangun di persimpangan " + id);
         } catch (NumberFormatException e) {
@@ -469,7 +533,10 @@ public class CliGame {
 
     private void handlePlayCard(Player player, String numStr) {
         List<ExperimentCard> hand = player.getExperimentCardsInHand();
-        if (hand.isEmpty()) { CliRenderer.printError("Tidak punya kartu."); return; }
+        if (hand.isEmpty()) {
+            CliRenderer.printError("Tidak punya kartu.");
+            return;
+        }
 
         System.out.println("  Kartu di tangan:");
         for (int i = 0; i < hand.size(); i++) {
@@ -478,7 +545,10 @@ public class CliGame {
         }
         try {
             int idx = Integer.parseInt(numStr) - 1;
-            if (idx < 0 || idx >= hand.size()) { CliRenderer.printError("Nomor tidak valid."); return; }
+            if (idx < 0 || idx >= hand.size()) {
+                CliRenderer.printError("Nomor tidak valid.");
+                return;
+            }
             ExperimentCard card = hand.get(idx);
             if (!cardManager.canPlayCard(player, card)) {
                 CliRenderer.printError("Kartu tidak bisa dimainkan sekarang.");
@@ -502,11 +572,26 @@ public class CliGame {
             try {
                 int tileId = Integer.parseInt(scanner.nextLine().trim());
                 HexTile target = board.getTileById(tileId);
-                if (target == null) { CliRenderer.printError("Tile tidak ada."); return; }
+                if (target == null) {
+                    CliRenderer.printError("Tile tidak ada.");
+                    return;
+                }
                 robberManager.handleKnightCard(player, target);
                 cardManager.playCard(player, card);
                 askSteal(player, target);
-            } catch (Exception e) { CliRenderer.printError(e.getMessage()); }
+            } catch (Exception e) {
+                CliRenderer.printError(e.getMessage());
+            }
+        } else if (name.toLowerCase().contains("monopoly")) {
+            System.out.print("  Pilih resource (WOOD/BRICK/SHEEP/WHEAT/ORE): ");
+            try {
+                ResourceType chosen = ResourceType.valueOf(scanner.nextLine().trim().toUpperCase());
+                ((MonopolyCard) card).setChosenResource(chosen);
+                cardManager.playCard(player, card);
+                CliRenderer.printInfo("Monopoly dimainkan: ambil semua " + chosen + " dari pemain lain.");
+            } catch (IllegalArgumentException e) {
+                CliRenderer.printError("Resource tidak valid.");
+            }
         } else {
             cardManager.playCard(player, card);
             CliRenderer.printInfo("Kartu " + name + " dimainkan.");
@@ -553,14 +638,21 @@ public class CliGame {
             try {
                 int id = Integer.parseInt(scanner.nextLine().trim());
                 HexTile t = board.getTileById(id);
-                if (t == null) { CliRenderer.printError("Tile tidak ada."); continue; }
+                if (t == null) {
+                    CliRenderer.printError("Tile tidak ada.");
+                    continue;
+                }
                 HexTile curr = robberManager.getCurrentRobberTile();
                 if (curr != null && curr.getId() == id) {
-                    CliRenderer.printError("Harus memilih tile yang berbeda."); continue;
+                    CliRenderer.printError("Harus memilih tile yang berbeda.");
+                    continue;
                 }
                 target = t;
-            } catch (NumberFormatException e) { CliRenderer.printError("Masukkan angka."); }
-            catch (Exception e) { CliRenderer.printError(e.getMessage()); }
+            } catch (NumberFormatException e) {
+                CliRenderer.printError("Masukkan angka.");
+            } catch (Exception e) {
+                CliRenderer.printError(e.getMessage());
+            }
         }
         robberManager.moveRobber(target);
         askSteal(activePlayer, target);
@@ -568,7 +660,10 @@ public class CliGame {
 
     private void askSteal(Player thief, HexTile targetTile) {
         List<Player> candidates = robberManager.getStealCandidates(targetTile, thief);
-        if (candidates.isEmpty()) { CliRenderer.printInfo("Tidak ada pemain yang bisa dicuri."); return; }
+        if (candidates.isEmpty()) {
+            CliRenderer.printInfo("Tidak ada pemain yang bisa dicuri.");
+            return;
+        }
         if (candidates.size() == 1) {
             robberManager.stealRandom(thief, candidates.get(0));
             CliRenderer.printInfo(thief.getName() + " mencuri resource dari " + candidates.get(0).getName());
@@ -580,10 +675,13 @@ public class CliGame {
         }
         try {
             int idx = Integer.parseInt(scanner.nextLine().trim()) - 1;
-            if (idx < 0 || idx >= candidates.size()) return;
+            if (idx < 0 || idx >= candidates.size())
+                return;
             robberManager.stealRandom(thief, candidates.get(idx));
             CliRenderer.printInfo(thief.getName() + " mencuri resource dari " + candidates.get(idx).getName());
-        } catch (Exception e) { CliRenderer.printError(e.getMessage()); }
+        } catch (Exception e) {
+            CliRenderer.printError(e.getMessage());
+        }
     }
 
     private void humanDiscard(Player player, int required) {
@@ -595,7 +693,8 @@ public class CliGame {
             System.out.println("  Sumber daya kamu:");
             for (ResourceType r : ResourceType.values()) {
                 int cnt = player.getResourceCount(r);
-                if (cnt > 0) System.out.printf("    %s = %d%n", r, cnt);
+                if (cnt > 0)
+                    System.out.printf("    %s = %d%n", r, cnt);
             }
             System.out.printf("  Masih perlu buang: %d | Format: <RESOURCE> <jumlah>%n", remaining);
             System.out.print("  > ");
@@ -604,7 +703,8 @@ public class CliGame {
                 ResourceType res = ResourceType.valueOf(parts[0]);
                 int amount = Integer.parseInt(parts[1]);
                 if (amount <= 0 || amount > player.getResourceCount(res)) {
-                    CliRenderer.printError("Jumlah tidak valid."); continue;
+                    CliRenderer.printError("Jumlah tidak valid.");
+                    continue;
                 }
                 toDiscard.merge(res, amount, Integer::sum);
                 remaining -= amount;
@@ -620,7 +720,8 @@ public class CliGame {
         Map<ResourceType, Integer> toDiscard = new java.util.EnumMap<>(ResourceType.class);
         int remaining = required;
         for (ResourceType r : ResourceType.values()) {
-            if (remaining <= 0) break;
+            if (remaining <= 0)
+                break;
             int available = bot.getResourceCount(r);
             if (available > 0) {
                 int take = Math.min(available, remaining);

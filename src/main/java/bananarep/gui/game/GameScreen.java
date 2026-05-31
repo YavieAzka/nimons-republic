@@ -629,14 +629,7 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void handleCardPlay(Player player, ExperimentCard card) {
-        if (card instanceof KnightCard) {
-            // Buka hex-picker — tunggu event KNIGHT_ACTIVATED atau langsung inline
-            // GameInputHandler sudah handle klik tile; set flag "awaiting robber placement"
-            facade.playCard(player, card); // trigger applyEffect → publish KNIGHT_ACTIVATED
-            // listener KNIGHT_ACTIVATED di GameScreen buka overlay pilih tile
-        } else if (card instanceof RoadBuildingCard) {
-            facade.playCard(player, card); // set freeRoadsRemaining=2, user klik tile seperti biasa
-        }
+        System.out.println("[DEBUG] handleCardPlay: " + card.getCardName());
         if (card instanceof MonopolyCard) {
             List<ResourceType> choices = java.util.Arrays.asList(ResourceType.values());
             ChoiceDialog<ResourceType> picker = new ChoiceDialog<>(ResourceType.WOOD, choices);
@@ -650,18 +643,15 @@ public class GameScreen extends AnimatedScreen {
                 refreshUI();
             });
         } else {
-            facade.playCard(player, card); // VP card dll
+            System.out.println("[DEBUG] calling facade.playCard for: " + card.getCardName());
+            facade.playCard(player, card);
         }
     }
 
     private void onKnightActivated(GameEvent e) {
+        System.out.println("[DEBUG] onKnightActivated! setting MOVE_ROBBER");
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
-        bottomBar.setPhase("KNIGHT");
-        rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
-        // Setelah user klik tile → GameInputHandler memanggil facade.moveRobber()
-        // → ROBBER_MOVED dipublish → onRobberMoved() handle steal candidates seperti
-        // biasa
     }
 
     private void onRoadBuildingActivated(GameEvent e) {

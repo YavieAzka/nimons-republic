@@ -372,7 +372,7 @@ public class StandardMapGenerator implements MapGeneratorPlugin {
             // Sisi kanan atas (antara tile 7 dan 8 di ring 2)
             { 2, -2,  0,  0,  1, null,                   3 },  // Harbor Umum
             { 2,  0, -2,  1,  2, ResourceType.BRICK,     2 },  // Batu Bata
-            { 1,  1, -2,  2,  3, ResourceType.WOOD,      2 },  // Kayu
+            { 1,  1, -2,  1,  2, ResourceType.WOOD,      2 },  // Kayu
             { 0,  2, -2,  2,  3, null,                   3 },  // Harbor Umum
             {-2,  2,  0,  3,  4, ResourceType.WHEAT,     2 },  // Gandum
             {-2,  0,  2,  4,  5, ResourceType.ORE,       2 },  // Bijih

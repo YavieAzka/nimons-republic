@@ -52,7 +52,7 @@ public interface GameState {
     void endTurn(Player player);
     
     // Trade
-    void maritimeTrade(Player player, ResourceType giveType, int giveAmount, ResourceType receiveType, int receiveAmount);
+    boolean maritimeTrade(Player player, ResourceType giveType, int giveAmount, ResourceType receiveType, int receiveAmount);
     
     default int getBestPortRatio(Player player, ResourceType type) { return 4; }
     default boolean acceptPlayerTrade(Player offering, Player requested, Map<ResourceType, Integer> offerMap, Map<ResourceType, Integer> requestMap) { return false; }

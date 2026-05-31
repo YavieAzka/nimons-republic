@@ -778,17 +778,24 @@ public final class GameFacade implements GameState {
     /**
      * Eksekusi bank/maritime trade.
      */
-    public void maritimeTrade(Player player,
+    @Override
+    public boolean maritimeTrade(Player player,
             ResourceType giveType,
             int giveAmount,
             ResourceType receiveType,
             int receiveAmount) {
         if (tradeManager == null)
-            return;
-        int ratio = tradeManager.getBestPortRatio(player, giveType);
-        tradeManager.doMaritimeTrade(player, giveType, giveAmount, receiveType, receiveAmount, ratio);
-        bus.publish(new GameEvent(EventType.MARITIME_TRADE_DONE, player.getName(),
-                giveType + ":" + giveAmount + "->" + receiveType));
+            return false;
+        try {
+            int ratio = tradeManager.getBestPortRatio(player, giveType);
+            tradeManager.doMaritimeTrade(player, giveType, giveAmount, receiveType, receiveAmount, ratio);
+            bus.publish(new GameEvent(EventType.MARITIME_TRADE_DONE, player.getName(),
+                    giveType + ":" + giveAmount + "->" + receiveType));
+            return true;
+        } catch (Exception e) {
+            System.err.println("[GameFacade] Maritime trade failed: " + e.getMessage());
+            return false;
+        }
     }
 
     /**

@@ -121,8 +121,9 @@ public class CliGameState implements GameState {
     }
 
     @Override
-    public void maritimeTrade(Player player, bananarep.model.board.ResourceType giveType, int giveAmount, 
+    public boolean maritimeTrade(Player player, bananarep.model.board.ResourceType giveType, int giveAmount, 
                              bananarep.model.board.ResourceType receiveType, int receiveAmount) {
         System.out.println("  [CLI] " + player.getName() + " maritime trade: " + giveAmount + " " + giveType + " for " + receiveAmount + " " + receiveType);
+        return true;
     }
 }

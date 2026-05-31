@@ -1,28 +1,31 @@
 package bananarep.gui.dialog;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 import bananarep.gui.assets.FontLoader;
 import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
-import bananarep.interfaces.Player;
-import bananarep.infra.GameFacade;
-import bananarep.model.board.ResourceType;
-import bananarep.model.player.PlayerColor;
-import bananarep.command.TradeCommand;
-import bananarep.infra.GameEvent;
 import bananarep.gui.utils.AnimationUtils;
 import bananarep.gui.utils.ImageUtils;
+import bananarep.infra.GameFacade;
+import bananarep.interfaces.Player;
+import bananarep.model.board.ResourceType;
+import bananarep.model.player.PlayerColor;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
 
 public class TradeDialogController {
 
@@ -499,24 +502,30 @@ public class TradeDialogController {
                 if (selectedGiveResource == null || selectedReceiveResource == null)
                     return;
                 int giveAmount = selectedRatio;
-                TradeCommand tradeCmd = new TradeCommand(
-                        facade.getTradeManager(),
+                
+                hide();
+                
+                boolean success = facade.maritimeTrade(
                         offeringPlayer,
                         selectedGiveResource,
                         giveAmount,
                         selectedReceiveResource,
-                        1,
-                        selectedRatio);
-                tradeCmd.executeCmd();
+                        1);
 
-                facade.getEventBus().publish(new GameEvent(
-                        GameEvent.EventType.MARITIME_TRADE_DONE,
-                        offeringPlayer.getName(),
-                        selectedGiveResource + ":" + giveAmount + "->" + selectedReceiveResource));
-                
-                hide();
-                if (onComplete != null) {
-                    onComplete.run();
+                if (success) {
+                    new TradeResultNotification(
+                            overlayHost,
+                            "Trade Successful!",
+                            "Traded " + giveAmount + " " + selectedGiveResource.name() + " for 1 " + selectedReceiveResource.name() + ".",
+                            onComplete
+                    ).show();
+                } else {
+                    new TradeResultNotification(
+                            overlayHost,
+                            "Trade Failed!",
+                            "An error occurred executing the transaction.",
+                            onComplete
+                    ).show();
                 }
             }
         } catch (Exception ex) {

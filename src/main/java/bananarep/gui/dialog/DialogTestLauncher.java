@@ -138,7 +138,8 @@ public class DialogTestLauncher extends Application {
             }
 
             @Override
-            public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+            public boolean maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+                return true;
             }
 
             @Override
@@ -433,7 +434,8 @@ public class DialogTestLauncher extends Application {
                 }
 
                 @Override
-                public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+                public boolean maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+                    return true;
                 }
 
                 @Override

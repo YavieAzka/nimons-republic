@@ -64,10 +64,7 @@ public class GameRightPanel {
     private VBox activityLog;
     private VBox playerCardsContainer;
 
-    // ── Game-state card ───────────────────────────────────────────────────────
-    private Label stateInstructionLabel;
-    private Label stateDiceLabel;
-    private javafx.scene.control.Button setManualDiceButton;
+    private GameStateCard stateCard;
 
     // ── Bank badge labels (order: Wood, Wheat, Banana, Brick, Ore, Card) ──────
     private final Label[] bankBadges = new Label[6];
@@ -84,8 +81,12 @@ public class GameRightPanel {
         root.setPadding(new Insets(14));
         root.setStyle("-fx-background-color: " + PANEL_DARK + ";");
 
+        // 1. Buat objek komponen UI barunya terlebih dahulu
+        stateCard = new GameStateCard();
+
+        // 2. Masukkan objek stateCard tersebut langsung ke dalam urutan layout
         root.getChildren().addAll(
-            buildGameStateCard(),
+            stateCard,  // <--- Gantikan buildGameStateCard() dengan ini
             buildCard("ACTIVITY LOG", buildActivityLog()),
             buildBankCard(),
             buildPlayerCardsSection()
@@ -93,46 +94,18 @@ public class GameRightPanel {
     }
 
     public VBox getRoot() { return root; }
-
+    public GameStateCard getStateCard() { return stateCard; }
     // ================================================================
     // 1. Game-state card
     // ================================================================
 
-    private VBox buildGameStateCard() {
-        stateInstructionLabel = new Label("Menunggu permainan dimulai...");
-        stateInstructionLabel.setFont(FontLoader.interBold(11));
-        stateInstructionLabel.setStyle("-fx-text-fill: " + TEXT_DARK + ";");
-        stateInstructionLabel.setWrapText(true);
-
-        stateDiceLabel = new Label("");
-        stateDiceLabel.setFont(FontLoader.pixel(26));
-        stateDiceLabel.setStyle("-fx-text-fill: #E67E22; -fx-font-weight: bold;");
-        stateDiceLabel.setAlignment(Pos.CENTER);
-        stateDiceLabel.setMaxWidth(Double.MAX_VALUE);
-
-        setManualDiceButton = new javafx.scene.control.Button("SET MANUAL");
-        setManualDiceButton.setFont(FontLoader.pixel(8));
-        setManualDiceButton.getStyleClass().add("action-button");
-        setManualDiceButton.setStyle("-fx-padding: 4 8 4 8;");
-
-        VBox content = new VBox(6);
-        content.setAlignment(Pos.CENTER);
-        content.getChildren().addAll(stateInstructionLabel, stateDiceLabel, setManualDiceButton);
-        return buildCard("CURRENT STATE", content);
-    }
 
     public void setGameInstruction(String text) {
-        if (stateInstructionLabel != null)
-            Platform.runLater(() -> stateInstructionLabel.setText(text));
+        if (stateCard != null) stateCard.setInstruction(text);
     }
 
     public void setDiceAnimation(String text) {
-        if (stateDiceLabel != null)
-            Platform.runLater(() -> stateDiceLabel.setText(text));
-    }
-
-    public javafx.scene.control.Button getSetManualDiceButton() {
-        return setManualDiceButton;
+        if (stateCard != null) stateCard.setDiceVisual(text);
     }
 
     // ================================================================

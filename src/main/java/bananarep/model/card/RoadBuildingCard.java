@@ -13,8 +13,7 @@ public class RoadBuildingCard implements ExperimentCard {
 
     @Override
     public String getDescription() {
-        return "Bangun 2 Pipa Transportasi secara gratis. " +
-                "Penempatan mengikuti aturan pembangunan normal (harus terhubung dengan pipa/bangunanmu).";
+        return "Place 2 Transport Pipes anywhere for free, following normal road-building rules";
     }
 
     @Override

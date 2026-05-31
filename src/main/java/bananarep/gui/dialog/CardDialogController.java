@@ -128,12 +128,14 @@ public class CardDialogController {
 
             if (player.hasLargestArmy()) {
                 cardRow.getChildren().add(buildSpecialCardTile(
-                        "Largest Army", "Pasukan Terbesar — +2 VP",
+                        "Largest Army",
+                        "Awarded to the first player to play 3 Knight Cards. Stolen if another player plays more.",
                         "/assets/cards/LargestArmyHeader.png", hand.size()));
             }
             if (player.hasLongestRoad()) {
                 cardRow.getChildren().add(buildSpecialCardTile(
-                        "Longest Road", "Jalan Terpanjang — +2 VP",
+                        "Longest Road",
+                        "Move the Purple Nimon to any terrain. Steal 1 random resource from a player adjacent to its new location.",
                         "/assets/cards/LongestRoadHeader.png",
                         hand.size() + (player.hasLargestArmy() ? 1 : 0)));
             }

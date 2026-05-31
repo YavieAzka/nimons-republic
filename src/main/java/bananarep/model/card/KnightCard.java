@@ -13,8 +13,7 @@ public class KnightCard implements ExperimentCard {
 
     @Override
     public String getDescription() {
-        return "Pindahkan Nimon Ungu ke tile manapun. " +
-                "Kamu boleh mencuri 1 kartu sumber daya dari pemain yang punya bangunan di tile itu.";
+        return "Move the Purple Nimon to any terrain. Steal 1 random resource from a player adjacent to its new location.";
     }
 
     @Override

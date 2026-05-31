@@ -10,12 +10,12 @@ public class VictoryPointCard implements ExperimentCard {
 
     @Override
     public String getCardName() {
-        return "Victory Point";
+        return "Secret VP";
     }
 
     @Override
     public String getDescription() {
-        return "+1 Poin Prestasi. Tersembunyi dari pemain lain hingga kamu menang.";
+        return "Worth 1 Victory Point. Kept hidden until the game ends or you declare victory.";
     }
 
     @Override

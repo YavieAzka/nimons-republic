@@ -19,12 +19,12 @@ public class MonopolyCard implements ExperimentCard {
 
     @Override
     public String getCardName() {
-        return "Monopoly";
+        return "Nimon Monopoly";
     }
 
     @Override
     public String getDescription() {
-        return "Pilih satu jenis sumber daya. Ambil semua kartu jenis itu dari semua pemain lain.";
+        return "Name 1 resource type. All other players must hand over every card of that type to you";
     }
 
     // Mengambil semua resource jenis chosenResource dari semua pemain lain, lalu

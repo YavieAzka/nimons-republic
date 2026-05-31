@@ -33,7 +33,7 @@ public final class GameFacade implements GameState {
 
     private static volatile GameFacade instance;
     private final GameEventBus bus = GameEventBus.getInstance();
-    
+
     private Player longestRoadHolder = null;
     private Player largestArmyHolder = null;
     private bananarep.model.board.Bank bankWrapper;
@@ -46,33 +46,34 @@ public final class GameFacade implements GameState {
     public static GameFacade getInstance() {
         if (instance == null) {
             synchronized (GameFacade.class) {
-                if (instance == null) instance = new GameFacade();
+                if (instance == null)
+                    instance = new GameFacade();
             }
         }
         return instance;
     }
 
     // ── Manager fields ─────────────────────────────────────────────────
-    private TurnManager       turnManager;
+    private TurnManager turnManager;
     private ProductionManager productionManager;
-    private BuildManager      buildManager;
-    private CardManager       cardManager;
-    private RobberManager     robberManager;
-    private TradeManager      tradeManager;
-    private ScoreManager      scoreManager;
-    private DiceService       diceService;
-    private TimerService      timerService;
-    private Board             board;
-    private SaveLoadService   saveLoadService;
+    private BuildManager buildManager;
+    private CardManager cardManager;
+    private RobberManager robberManager;
+    private TradeManager tradeManager;
+    private ScoreManager scoreManager;
+    private DiceService diceService;
+    private TimerService timerService;
+    private Board board;
+    private SaveLoadService saveLoadService;
 
     // ── Context fields ─────────────────────────────────────────────────
-    private Deck              deck;
-    private TurnContext       turnContext;
-    private BoardContext      boardContext;
-    private PlayerContext     playerContext;
-    private EconomyContext    economyContext;
-    private CardContext       cardContext;
-    private CardPluginLoader  cardPluginLoader;
+    private Deck deck;
+    private TurnContext turnContext;
+    private BoardContext boardContext;
+    private PlayerContext playerContext;
+    private EconomyContext economyContext;
+    private CardContext cardContext;
+    private CardPluginLoader cardPluginLoader;
 
     @Override
     public Bank getBank() {
@@ -119,37 +120,37 @@ public final class GameFacade implements GameState {
      * Dipanggil dari LobbyController setelah semua komponen dikonstruksi.
      */
     public void init(TurnManager turnManager,
-                     ProductionManager productionManager,
-                     BuildManager buildManager,
-                     CardManager cardManager,
-                     RobberManager robberManager,
-                     TradeManager tradeManager,
-                     ScoreManager scoreManager,
-                     DiceService diceService,
-                     TimerService timerService,
-                     Board board,
-                     Deck deck,
-                     TurnContext turnContext,
-                     BoardContext boardContext,
-                     PlayerContext playerContext,
-                     EconomyContext economyContext,
-                     CardContext cardContext) {
-        this.turnManager       = turnManager;
+            ProductionManager productionManager,
+            BuildManager buildManager,
+            CardManager cardManager,
+            RobberManager robberManager,
+            TradeManager tradeManager,
+            ScoreManager scoreManager,
+            DiceService diceService,
+            TimerService timerService,
+            Board board,
+            Deck deck,
+            TurnContext turnContext,
+            BoardContext boardContext,
+            PlayerContext playerContext,
+            EconomyContext economyContext,
+            CardContext cardContext) {
+        this.turnManager = turnManager;
         this.productionManager = productionManager;
-        this.buildManager      = buildManager;
-        this.cardManager       = cardManager;
-        this.robberManager     = robberManager;
-        this.tradeManager      = tradeManager;
-        this.scoreManager      = scoreManager;
-        this.diceService       = diceService;
-        this.timerService      = timerService;
-        this.board             = board;
-        this.deck              = deck;
-        this.turnContext       = turnContext;
-        this.boardContext       = boardContext;
-        this.playerContext     = playerContext;
-        this.economyContext    = economyContext;
-        this.cardContext       = cardContext;
+        this.buildManager = buildManager;
+        this.cardManager = cardManager;
+        this.robberManager = robberManager;
+        this.tradeManager = tradeManager;
+        this.scoreManager = scoreManager;
+        this.diceService = diceService;
+        this.timerService = timerService;
+        this.board = board;
+        this.deck = deck;
+        this.turnContext = turnContext;
+        this.boardContext = boardContext;
+        this.playerContext = playerContext;
+        this.economyContext = economyContext;
+        this.cardContext = cardContext;
 
         if (deck != null) {
             this.cardPluginLoader = new CardPluginLoader(deck);
@@ -162,40 +163,41 @@ public final class GameFacade implements GameState {
      * Inisialisasi lengkap tanpa context (legacy — context diambil dari manager).
      */
     public void init(TurnManager turnManager,
-                     ProductionManager productionManager,
-                     BuildManager buildManager,
-                     CardManager cardManager,
-                     RobberManager robberManager,
-                     TradeManager tradeManager,
-                     ScoreManager scoreManager,
-                     DiceService diceService,
-                     Board board) {
-        this.turnManager       = turnManager;
+            ProductionManager productionManager,
+            BuildManager buildManager,
+            CardManager cardManager,
+            RobberManager robberManager,
+            TradeManager tradeManager,
+            ScoreManager scoreManager,
+            DiceService diceService,
+            Board board) {
+        this.turnManager = turnManager;
         this.productionManager = productionManager;
-        this.buildManager      = buildManager;
-        this.cardManager       = cardManager;
-        this.robberManager     = robberManager;
-        this.tradeManager      = tradeManager;
-        this.scoreManager      = scoreManager;
-        this.diceService       = diceService;
-        this.board             = board;
+        this.buildManager = buildManager;
+        this.cardManager = cardManager;
+        this.robberManager = robberManager;
+        this.tradeManager = tradeManager;
+        this.scoreManager = scoreManager;
+        this.diceService = diceService;
+        this.board = board;
 
         wireCallbacks();
     }
 
     /**
-     * Inisialisasi minimal — dipakai saat testing atau saat Manager lain belum tersedia.
+     * Inisialisasi minimal — dipakai saat testing atau saat Manager lain belum
+     * tersedia.
      * Cocok dipanggil dari GameScreen saat hanya TurnManager dan ProductionManager
      * yang sudah diinisialisasi.
      */
     public void init(TurnManager turnManager,
-                     ProductionManager productionManager,
-                     DiceService diceService,
-                     Board board) {
-        this.turnManager       = turnManager;
+            ProductionManager productionManager,
+            DiceService diceService,
+            Board board) {
+        this.turnManager = turnManager;
         this.productionManager = productionManager;
-        this.diceService       = diceService;
-        this.board             = board;
+        this.diceService = diceService;
+        this.board = board;
 
         wireCallbacks();
     }
@@ -204,24 +206,22 @@ public final class GameFacade implements GameState {
      * Wire semua callback antar-manager setelah init.
      */
     private void wireCallbacks() {
-        if (turnManager == null) return;
+        if (turnManager == null)
+            return;
 
         if (productionManager != null) {
-            turnManager.setOnProduction(() ->
-                productionManager.produce(turnManager.getLastDiceTotal())
-            );
+            turnManager.setOnProduction(() -> productionManager.produce(turnManager.getLastDiceTotal()));
         }
 
         if (robberManager != null) {
-            turnManager.setOnRobberActivated(() ->
-                handleRobberActivation(turnManager.getCurrentPlayer())
-            );
+            turnManager.setOnRobberActivated(() -> handleRobberActivation(turnManager.getCurrentPlayer()));
         }
 
         if (scoreManager != null && productionManager != null) {
             turnManager.setOnCheckVictory(() -> {
                 PlayerContext pCtx = productionManager.getPlayerContext();
-                if (pCtx == null) return;
+                if (pCtx == null)
+                    return;
                 for (Player p : pCtx.getAllPlayers()) {
                     if (scoreManager.hasWon(p)) {
                         declareVictory(p);
@@ -262,9 +262,7 @@ public final class GameFacade implements GameState {
         this.robberManager = robberManager;
         // Re-wire callback setelah robberManager tersedia
         if (turnManager != null) {
-            turnManager.setOnRobberActivated(() ->
-                handleRobberActivation(turnManager.getCurrentPlayer())
-            );
+            turnManager.setOnRobberActivated(() -> handleRobberActivation(turnManager.getCurrentPlayer()));
         }
     }
 
@@ -278,7 +276,8 @@ public final class GameFacade implements GameState {
         if (turnManager != null && productionManager != null) {
             turnManager.setOnCheckVictory(() -> {
                 PlayerContext pCtx = productionManager.getPlayerContext();
-                if (pCtx == null) return;
+                if (pCtx == null)
+                    return;
                 for (Player p : pCtx.getAllPlayers()) {
                     if (scoreManager.hasWon(p)) {
                         declareVictory(p);
@@ -301,15 +300,15 @@ public final class GameFacade implements GameState {
     }
 
     public void setContexts(TurnContext turnContext,
-                             BoardContext boardContext,
-                             PlayerContext playerContext,
-                             EconomyContext economyContext,
-                             CardContext cardContext) {
-        this.turnContext    = turnContext;
-        this.boardContext   = boardContext;
-        this.playerContext  = playerContext;
+            BoardContext boardContext,
+            PlayerContext playerContext,
+            EconomyContext economyContext,
+            CardContext cardContext) {
+        this.turnContext = turnContext;
+        this.boardContext = boardContext;
+        this.playerContext = playerContext;
         this.economyContext = economyContext;
-        this.cardContext    = cardContext;
+        this.cardContext = cardContext;
     }
 
     public void setProductionManager(ProductionManager productionManager) {
@@ -332,12 +331,29 @@ public final class GameFacade implements GameState {
         this.saveLoadService = saveLoadService;
     }
 
-    public ProductionManager getProductionManager() { return productionManager; }
-    public BuildManager getBuildManager() { return buildManager; }
-    public CardManager getCardManager() { return cardManager; }
-    public RobberManager getRobberManager() { return robberManager; }
-    public TradeManager getTradeManager() { return tradeManager; }
-    public SaveLoadService getSaveLoadService() { return saveLoadService; }
+    public ProductionManager getProductionManager() {
+        return productionManager;
+    }
+
+    public BuildManager getBuildManager() {
+        return buildManager;
+    }
+
+    public CardManager getCardManager() {
+        return cardManager;
+    }
+
+    public RobberManager getRobberManager() {
+        return robberManager;
+    }
+
+    public TradeManager getTradeManager() {
+        return tradeManager;
+    }
+
+    public SaveLoadService getSaveLoadService() {
+        return saveLoadService;
+    }
 
     // ══════════════════════════════════════════════════════════════════
     // Game Lifecycle
@@ -371,23 +387,23 @@ public final class GameFacade implements GameState {
         if (timerService != null) {
             timerService.shutdown();
         }
-        turnManager       = null;
+        turnManager = null;
         productionManager = null;
-        buildManager      = null;
-        cardManager       = null;
-        robberManager     = null;
-        tradeManager      = null;
-        scoreManager      = null;
-        diceService       = null;
-        timerService      = null;
-        board             = null;
-        deck              = null;
-        cardPluginLoader  = null;
-        turnContext       = null;
-        boardContext       = null;
-        playerContext     = null;
-        economyContext    = null;
-        cardContext       = null;
+        buildManager = null;
+        cardManager = null;
+        robberManager = null;
+        tradeManager = null;
+        scoreManager = null;
+        diceService = null;
+        timerService = null;
+        board = null;
+        deck = null;
+        cardPluginLoader = null;
+        turnContext = null;
+        boardContext = null;
+        playerContext = null;
+        economyContext = null;
+        cardContext = null;
         bus.clearAll();
     }
 
@@ -400,7 +416,8 @@ public final class GameFacade implements GameState {
      * Jika die1 dan die2 valid (1-6), gunakan mode manual; jika 0, gunakan RNG.
      */
     public void rollDice(Player player, int die1, int die2) {
-        if (turnManager == null) return;
+        if (turnManager == null)
+            return;
         if (die1 >= 1 && die1 <= 6 && die2 >= 1 && die2 <= 6) {
             diceService.setManualRoll(die1, die2);
         }
@@ -412,7 +429,8 @@ public final class GameFacade implements GameState {
     // ══════════════════════════════════════════════════════════════════
 
     private void handleRobberActivation(Player activePlayer) {
-        if (robberManager == null) return;
+        if (robberManager == null)
+            return;
 
         // Discard pemain yang >7 kartu
         Map<Player, Integer> discardReqs = robberManager.getDiscardRequirements();
@@ -422,16 +440,18 @@ public final class GameFacade implements GameState {
         }
         // UI perlu tampilkan DiscardDialog lalu panggil executeDiscard()
         // lalu tampilkan MoveRobberDialog dan panggil moveRobber()
-        
+
     }
 
     /**
      * Pindahkan robber ke tile target (int ID).
      */
     public void moveRobber(Player player, int targetHexId) {
-        if (robberManager == null || board == null) return;
+        if (robberManager == null || board == null)
+            return;
         HexTile target = board.getTileById(targetHexId);
-        if (target == null) return;
+        if (target == null)
+            return;
         robberManager.moveRobber(target);
         // Setelah pindah, UI tampilkan StealDialog jika ada kandidat
         List<Player> candidates = robberManager.getStealCandidates(target, player);
@@ -459,7 +479,8 @@ public final class GameFacade implements GameState {
      * Curi resource acak dari victim setelah robber dipindahkan.
      */
     public void stealResource(Player thief, Player victim) {
-        if (robberManager == null) return;
+        if (robberManager == null)
+            return;
         robberManager.stealRandom(thief, victim);
     }
 
@@ -467,7 +488,8 @@ public final class GameFacade implements GameState {
      * Eksekusi discard resource saat dadu 7 (pemain >7 kartu).
      */
     public void executeDiscard(Player player, Map<ResourceType, Integer> toDiscard) {
-        if (robberManager == null) return;
+        if (robberManager == null)
+            return;
         robberManager.executeDiscard(player, toDiscard);
     }
 
@@ -475,7 +497,8 @@ public final class GameFacade implements GameState {
      * Ambil daftar pemain yang harus discard beserta jumlahnya.
      */
     public Map<Player, Integer> getDiscardRequirements() {
-        if (robberManager == null) return Collections.emptyMap();
+        if (robberManager == null)
+            return Collections.emptyMap();
         return robberManager.getDiscardRequirements();
     }
 
@@ -483,9 +506,11 @@ public final class GameFacade implements GameState {
      * Ambil kandidat pemain yang bisa dicuri di tile tertentu.
      */
     public List<Player> getStealCandidates(int hexId, Player thief) {
-        if (robberManager == null || board == null) return Collections.emptyList();
+        if (robberManager == null || board == null)
+            return Collections.emptyList();
         HexTile target = board.getTileById(hexId);
-        if (target == null) return Collections.emptyList();
+        if (target == null)
+            return Collections.emptyList();
         return robberManager.getStealCandidates(target, thief);
     }
 
@@ -497,15 +522,18 @@ public final class GameFacade implements GameState {
      * Bangun road di path (int ID).
      */
     public void buildRoad(Player player, int pathId, boolean freeRoad) {
-        if (turnManager == null || board == null) return;
+        if (turnManager == null || board == null)
+            return;
         Path path = board.getPathById(pathId);
-        if (path == null) return;
+        if (path == null)
+            return;
 
         try {
             if (turnManager.isSetupPhase()) {
                 String pendingId = turnManager.getPendingSetupIntersectionId();
                 Intersection pending = pendingId != null
-                        ? board.getIntersectionById(Integer.parseInt(pendingId)) : null;
+                        ? board.getIntersectionById(Integer.parseInt(pendingId))
+                        : null;
 
                 if (buildManager != null) {
                     buildManager.buildRoadSetup(player, path, pending);
@@ -520,7 +548,9 @@ public final class GameFacade implements GameState {
                 if (buildManager != null) {
                     buildManager.buildRoad(player, path, freeRoad);
                 }
-                // PINDAHKAN bus.publish KE SINI (Hanya untuk game normal)
+                // Consume token hanya setelah build sukses
+                if (freeRoad && turnContext != null)
+                    turnContext.consumeFreeRoad();
                 bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
             }
         } catch (Exception e) {
@@ -529,13 +559,10 @@ public final class GameFacade implements GameState {
         }
     }
 
-    /**
-     * Bangun road di path (String ID — dipanggil dari UI).
-     * Default: bukan free road.
-     */
     public void buildRoad(Player player, String pathId) {
         try {
-            buildRoad(player, Integer.parseInt(pathId), false);
+            boolean free = turnContext != null && turnContext.getFreeRoadsRemaining() > 0;
+            buildRoad(player, Integer.parseInt(pathId), free);
         } catch (NumberFormatException e) {
             System.err.println("[GameFacade] Invalid path ID: " + pathId);
         }
@@ -545,9 +572,11 @@ public final class GameFacade implements GameState {
      * Bangun settlement/watchtower di intersection (int ID).
      */
     public void buildSettlement(Player player, int intersectionId) {
-        if (turnManager == null || board == null) return;
+        if (turnManager == null || board == null)
+            return;
         Intersection inter = board.getIntersectionById(intersectionId);
-        if (inter == null) return;
+        if (inter == null)
+            return;
         boolean isSetup = turnManager.isSetupPhase();
 
         try {
@@ -587,9 +616,11 @@ public final class GameFacade implements GameState {
      * Upgrade watchtower ke laboratorium di intersection (int ID).
      */
     public void buildCity(Player player, int intersectionId) {
-        if (buildManager == null || board == null) return;
+        if (buildManager == null || board == null)
+            return;
         Intersection inter = board.getIntersectionById(intersectionId);
-        if (inter == null) return;
+        if (inter == null)
+            return;
         buildManager.buildCity(player, inter);
         bus.publish(new GameEvent(EventType.CITY_BUILT, player.getName(), intersectionId));
     }
@@ -609,7 +640,8 @@ public final class GameFacade implements GameState {
      * Beli kartu temuan Dr. Neroifa dari deck.
      */
     public void buyDevelopmentCard(Player player) {
-        if (buildManager == null) return;
+        if (buildManager == null)
+            return;
         buildManager.buyDevelopmentCard(player);
         bus.publish(new GameEvent(EventType.DEV_CARD_BOUGHT, player.getName(), null));
     }
@@ -622,9 +654,11 @@ public final class GameFacade implements GameState {
      * Mainkan Knight Card — pindahkan robber ke target hex.
      */
     public void playKnightCard(Player player, int targetHexId) {
-        if (robberManager == null || board == null) return;
+        if (robberManager == null || board == null)
+            return;
         HexTile target = board.getTileById(targetHexId);
-        if (target == null) return;
+        if (target == null)
+            return;
         robberManager.handleKnightCard(player, target);
         if (scoreManager != null) {
             scoreManager.recalculateLargestArmy();
@@ -644,13 +678,16 @@ public final class GameFacade implements GameState {
     }
 
     /**
-     * Mainkan Monopoly Card — ambil semua resource jenis tertentu dari semua pemain lain.
+     * Mainkan Monopoly Card — ambil semua resource jenis tertentu dari semua pemain
+     * lain.
      */
     public void playMonopoly(Player player, ResourceType resourceType) {
         PlayerContext pCtx = getPlayerContext();
-        if (pCtx == null) return;
+        if (pCtx == null)
+            return;
         for (Player other : pCtx.getAllPlayers()) {
-            if (other.equals(player)) continue;
+            if (other.equals(player))
+                continue;
             int amount = other.getResourceCount(resourceType);
             if (amount > 0) {
                 other.removeResource(resourceType, amount);
@@ -666,7 +703,8 @@ public final class GameFacade implements GameState {
      * akan memanggil applyEffect() yang isinya memanggil kembali ke facade.
      */
     public void playCard(Player player, ExperimentCard card) {
-        if (cardManager == null) return;
+        if (cardManager == null)
+            return;
         if (!cardManager.canPlayCard(player, card)) {
             System.err.println("[GameFacade] Kartu tidak bisa dimainkan: " + card.getCardName());
             return;
@@ -679,7 +717,8 @@ public final class GameFacade implements GameState {
      * Beli kartu temuan via CardManager (draw dari deck).
      */
     public ExperimentCard drawCard(Player player) {
-        if (cardManager == null) return null;
+        if (cardManager == null)
+            return null;
         return cardManager.drawCard(player);
     }
 
@@ -687,7 +726,8 @@ public final class GameFacade implements GameState {
      * Cek apakah kartu bisa dimainkan.
      */
     public boolean canPlayCard(Player player, ExperimentCard card) {
-        if (cardManager == null) return false;
+        if (cardManager == null)
+            return false;
         return cardManager.canPlayCard(player, card);
     }
 
@@ -699,10 +739,12 @@ public final class GameFacade implements GameState {
      * Cari pemain yang bisa jadi target trade.
      */
     public List<Player> getEligibleTradeTargets(Player player,
-                                                 Map<ResourceType, Integer> requestMap) {
-        if (tradeManager == null) return Collections.emptyList();
+            Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null)
+            return Collections.emptyList();
         PlayerContext pCtx = getPlayerContext();
-        if (pCtx == null) return Collections.emptyList();
+        if (pCtx == null)
+            return Collections.emptyList();
         return tradeManager.getEligibleTradeTargets(player, pCtx.getAllPlayers(), requestMap);
     }
 
@@ -710,10 +752,11 @@ public final class GameFacade implements GameState {
      * Eksekusi player-to-player trade setelah kedua pihak setuju.
      */
     public void acceptPlayerTrade(Player offeringPlayer,
-                                   Player requestedPlayer,
-                                   Map<ResourceType, Integer> offerMap,
-                                   Map<ResourceType, Integer> requestMap) {
-        if (tradeManager == null) return;
+            Player requestedPlayer,
+            Map<ResourceType, Integer> offerMap,
+            Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null)
+            return;
         tradeManager.acceptPlayerTrade(offeringPlayer, requestedPlayer, offerMap, requestMap);
         bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), null));
     }
@@ -722,11 +765,12 @@ public final class GameFacade implements GameState {
      * Eksekusi bank/maritime trade.
      */
     public void maritimeTrade(Player player,
-                               ResourceType giveType,
-                               int giveAmount,
-                               ResourceType receiveType,
-                               int receiveAmount) {
-        if (tradeManager == null) return;
+            ResourceType giveType,
+            int giveAmount,
+            ResourceType receiveType,
+            int receiveAmount) {
+        if (tradeManager == null)
+            return;
         int ratio = tradeManager.getBestPortRatio(player, giveType);
         tradeManager.doMaritimeTrade(player, giveType, giveAmount, receiveType, receiveAmount, ratio);
         bus.publish(new GameEvent(EventType.MARITIME_TRADE_DONE, player.getName(),
@@ -737,9 +781,10 @@ public final class GameFacade implements GameState {
      * Cek apakah pemain bisa melakukan maritime trade.
      */
     public boolean canDoMaritimeTrade(Player player,
-                                       ResourceType offerResource,
-                                       ResourceType receiveResource) {
-        if (tradeManager == null) return false;
+            ResourceType offerResource,
+            ResourceType receiveResource) {
+        if (tradeManager == null)
+            return false;
         return tradeManager.canDoMaritimeTrade(player, offerResource, receiveResource);
     }
 
@@ -747,8 +792,9 @@ public final class GameFacade implements GameState {
      * Validasi aturan bisnis untuk penawaran trade.
      */
     public void validateTradeOffer(Map<ResourceType, Integer> offerMap,
-                                    Map<ResourceType, Integer> requestMap) {
-        if (tradeManager == null) return;
+            Map<ResourceType, Integer> requestMap) {
+        if (tradeManager == null)
+            return;
         tradeManager.validateTradeOffer(offerMap, requestMap);
     }
 
@@ -760,7 +806,8 @@ public final class GameFacade implements GameState {
      * Akhiri giliran pemain aktif.
      */
     public void endTurn(Player player) {
-        if (turnManager == null) return;
+        if (turnManager == null)
+            return;
         if (cardManager != null) {
             cardManager.onTurnEnd();
         }
@@ -792,7 +839,7 @@ public final class GameFacade implements GameState {
     public void saveGame(String filePath) {
         if (saveLoadService != null) {
             saveLoadService.save(filePath, turnContext, boardContext,
-                playerContext, economyContext, cardContext, board, deck);
+                    playerContext, economyContext, cardContext, board, deck);
         }
         bus.publish(new GameEvent(EventType.GAME_SAVED, "SYSTEM", filePath));
         System.out.println("[GameFacade] Game saved to: " + filePath);
@@ -858,7 +905,10 @@ public final class GameFacade implements GameState {
         return turnManager != null && turnManager.isSetupPhase();
     }
 
-    /** ID intersection yang baru ditempatkan saat setup (untuk validasi road placement). */
+    /**
+     * ID intersection yang baru ditempatkan saat setup (untuk validasi road
+     * placement).
+     */
     public String getPendingSetupIntersectionId() {
         return turnManager != null ? turnManager.getPendingSetupIntersectionId() : null;
     }
@@ -883,7 +933,6 @@ public final class GameFacade implements GameState {
         return diceService != null ? diceService.getLastDie2() : 0;
     }
 
-
     public boolean canBuildRoad(Player player) {
         return buildManager != null && buildManager.canBuildRoad(player);
     }
@@ -900,7 +949,6 @@ public final class GameFacade implements GameState {
         return buildManager != null && buildManager.canBuyDevelopmentCard(player);
     }
 
-
     /** Total VP pemain (termasuk kartu spesial & rahasia). */
     public int getTotalVP(Player player) {
         return scoreManager != null ? scoreManager.getTotalVP(player) : 0;
@@ -913,16 +961,15 @@ public final class GameFacade implements GameState {
 
     /** Rangkuman VP semua pemain. */
     public Map<String, Integer> getAllVPSummary() {
-        if (scoreManager == null) return Collections.emptyMap();
+        if (scoreManager == null)
+            return Collections.emptyMap();
         return scoreManager.getAllVPSummary();
     }
-
 
     /** Rasio port terbaik yang dimiliki pemain untuk resource tertentu. */
     public int getBestPortRatio(Player player, ResourceType resourceType) {
         return tradeManager != null ? tradeManager.getBestPortRatio(player, resourceType) : 4;
     }
-
 
     /** Sisa waktu timer (detik). */
     public int getTimerSecondsLeft() {
@@ -933,7 +980,6 @@ public final class GameFacade implements GameState {
     public boolean isTimerRunning() {
         return timerService != null && timerService.isRunning();
     }
-
 
     /** Jumlah kartu Knight yang sudah dimainkan pemain. */
     public int getKnightCount(Player player) {
@@ -954,7 +1000,6 @@ public final class GameFacade implements GameState {
     public boolean isDeckEmpty() {
         return deck == null || deck.isEmpty();
     }
-
 
     /** Akses Board (read-only) — dipakai renderer. */
     public Board getBoard() {
@@ -990,23 +1035,54 @@ public final class GameFacade implements GameState {
     }
 
     @Override
-    public TurnContext getTurnContext() { return turnContext; }
-    public BoardContext getBoardContext() { return boardContext; }
-    public EconomyContext getEconomyContext() { return economyContext; }
-    public CardContext getCardContext() { return cardContext; }
-    public Deck getDeck() { return deck; }
-    public DiceService getDiceService() { return diceService; }
-    public TimerService getTimerService() { return timerService; }
-    public TurnManager getTurnManager() { return turnManager; }
-    public ScoreManager getScoreManager() { return scoreManager; }
-    public GameEventBus getEventBus() { return bus; }
+    public TurnContext getTurnContext() {
+        return turnContext;
+    }
+
+    public BoardContext getBoardContext() {
+        return boardContext;
+    }
+
+    public EconomyContext getEconomyContext() {
+        return economyContext;
+    }
+
+    public CardContext getCardContext() {
+        return cardContext;
+    }
+
+    public Deck getDeck() {
+        return deck;
+    }
+
+    public DiceService getDiceService() {
+        return diceService;
+    }
+
+    public TimerService getTimerService() {
+        return timerService;
+    }
+
+    public TurnManager getTurnManager() {
+        return turnManager;
+    }
+
+    public ScoreManager getScoreManager() {
+        return scoreManager;
+    }
+
+    public GameEventBus getEventBus() {
+        return bus;
+    }
 
     /**
      * PlayerContext — dicari dari field langsung, atau dari ProductionManager.
      */
     public PlayerContext getPlayerContext() {
-        if (playerContext != null) return playerContext;
-        if (productionManager != null) return productionManager.getPlayerContext();
+        if (playerContext != null)
+            return playerContext;
+        if (productionManager != null)
+            return productionManager.getPlayerContext();
         return null;
     }
 }

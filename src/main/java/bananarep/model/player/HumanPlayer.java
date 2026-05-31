@@ -251,4 +251,18 @@ public class HumanPlayer implements Player {
                 + ", resources=" + getTotalResourceCount()
                 + ", buildingVP=" + getBuildingVP() + "}";
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj)
+            return true;
+        if (!(obj instanceof HumanPlayer))
+            return false;
+        return this.getName().equals(((HumanPlayer) obj).getName());
+    }
+
+    @Override
+    public int hashCode() {
+        return getName().hashCode();
+    }
 }

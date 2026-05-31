@@ -36,6 +36,7 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
+import bananarep.gui.dialog.CardAcquiredNotification;
 import bananarep.gui.dialog.CardDialogController;
 import bananarep.interfaces.ExperimentCard;
 import bananarep.model.card.KnightCard;
@@ -146,42 +147,45 @@ public class GameScreen extends AnimatedScreen {
         root.setBottom(bottomBar.getRoot());
 
         /*
-        root.setOnKeyPressed(event -> {
-            Player p = facade.getCurrentPlayer();
-            // Shortcut hanya untuk Human Player agar tidak mengganggu state machine bot
-            if (p == null || (p instanceof bananarep.model.player.BotPlayer)) return;
-
-            switch (event.getCode()) {
-                case K -> {
-                    System.out.println("[DEBUG] Shortcut: Adding Knight Card to " + p.getName());
-                    p.addExperimentCardBoughtThisTurn(new KnightCard());
-                    refreshUI();
-                }
-                case R -> {
-                    boolean currentFree = facade.isDebugFreeBuild();
-                    facade.setDebugFreeBuild(!currentFree);
-                    System.out.println("[DEBUG] Shortcut: Free build (ALL) is now " + (!currentFree ? "ENABLED" : "DISABLED"));
-                    refreshUI();
-                    bottomBar.enableBuildAndTradeButtons(); 
-                }
-                case V -> {
-                    if (debugVictoryTriggered) return;
-                    System.out.println("[DEBUG] Shortcut: Adding Secret VP Card to " + p.getName());
-                    p.addExperimentCardBoughtThisTurn(new bananarep.model.card.VictoryPointCard());
-                    p.addSecretVP(1); // Increment counter so ScoreManager sees it
-                    refreshUI();
-                    
-                    // Trigger manual win check for debugging
-                    if (facade.getTotalVP(p) >= 10) {
-                        System.out.println("[DEBUG] VP reached 10! Declaring victory manually...");
-                        debugVictoryTriggered = true;
-                        facade.declareVictory(p);
-                    }
-                }
-                default -> {}
-            }
-        });
-        */
+         * root.setOnKeyPressed(event -> {
+         * Player p = facade.getCurrentPlayer();
+         * // Shortcut hanya untuk Human Player agar tidak mengganggu state machine bot
+         * if (p == null || (p instanceof bananarep.model.player.BotPlayer)) return;
+         * 
+         * switch (event.getCode()) {
+         * case K -> {
+         * System.out.println("[DEBUG] Shortcut: Adding Knight Card to " + p.getName());
+         * p.addExperimentCardBoughtThisTurn(new KnightCard());
+         * refreshUI();
+         * }
+         * case R -> {
+         * boolean currentFree = facade.isDebugFreeBuild();
+         * facade.setDebugFreeBuild(!currentFree);
+         * System.out.println("[DEBUG] Shortcut: Free build (ALL) is now " +
+         * (!currentFree ? "ENABLED" : "DISABLED"));
+         * refreshUI();
+         * bottomBar.enableBuildAndTradeButtons();
+         * }
+         * case V -> {
+         * if (debugVictoryTriggered) return;
+         * System.out.println("[DEBUG] Shortcut: Adding Secret VP Card to " +
+         * p.getName());
+         * p.addExperimentCardBoughtThisTurn(new
+         * bananarep.model.card.VictoryPointCard());
+         * p.addSecretVP(1); // Increment counter so ScoreManager sees it
+         * refreshUI();
+         * 
+         * // Trigger manual win check for debugging
+         * if (facade.getTotalVP(p) >= 10) {
+         * System.out.println("[DEBUG] VP reached 10! Declaring victory manually...");
+         * debugVictoryTriggered = true;
+         * facade.declareVictory(p);
+         * }
+         * }
+         * default -> {}
+         * }
+         * });
+         */
 
         // Wire action buttons
         bottomBar.rollDiceButton.setOnAction(e -> {
@@ -204,8 +208,9 @@ public class GameScreen extends AnimatedScreen {
                     },
                     // 2. Jaring Pengaman UI setelah animasi selesai (Hanya untuk normal play)
                     () -> {
-                        if (facade.isSetupPhase()) return;
-                        
+                        if (facade.isSetupPhase())
+                            return;
+
                         int total = facade.getLastDiceTotal();
                         if (total != 7) {
                             bottomBar.setPhase("BUILD / TRADE");
@@ -375,22 +380,43 @@ public class GameScreen extends AnimatedScreen {
         tokens.add(bus.subscribe(EventType.KNIGHT_ACTIVATED, e -> Platform.runLater(() -> onKnightActivated(e))));
         tokens.add(bus.subscribe(EventType.ROAD_BUILDING_PLAYED,
                 e -> Platform.runLater(() -> onRoadBuildingActivated(e))));
+        tokens.add(bus.subscribe(EventType.LARGEST_ARMY_CLAIMED, e -> Platform.runLater(() -> {
+            String playerName = (String) e.getPayload();
+            Player winner = facade.getPlayerByName(playerName);
+            if (winner != null) {
+                new CardAcquiredNotification(
+                        renderer.getContainer(),
+                        "Largest Army",
+                        "Pasukan Terbesar — +2 VP. " + playerName + " memimpin jumlah Knight!",
+                        "/assets/cards/LargestArmyHeader.png").show();
+            }
+        })));
+        tokens.add(bus.subscribe(EventType.LONGEST_ROAD_CLAIMED, e -> Platform.runLater(() -> {
+            String playerName = (String) e.getPayload();
+            Player winner = facade.getPlayerByName(playerName);
+            if (winner != null) {
+                new CardAcquiredNotification(
+                        renderer.getContainer(),
+                        "Longest Road",
+                        "Jalan Terpanjang — +2 VP. " + playerName + " punya rangkaian jalan terpanjang!",
+                        "/assets/cards/LongestRoadHeader.png").show();
+            }
+        })));
     }
 
     private void refreshUI() {
         Player current = facade.getCurrentPlayer();
         bottomBar.updateResourceHUD(current);
-        
+
         // Update button states based on affordability
         if (current != null) {
             bottomBar.updateBuildButtons(
-                facade.canBuildRoad(current),
-                facade.canBuildSettlement(current),
-                facade.canBuildCity(current),
-                facade.canBuyDevelopmentCard(current)
-            );
+                    facade.canBuildRoad(current),
+                    facade.canBuildSettlement(current),
+                    facade.canBuildCity(current),
+                    facade.canBuyDevelopmentCard(current));
         }
-        
+
         rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
         rightPanel.updateBank(facade.getEconomyContext(), facade.getDeckSize());
     }
@@ -409,10 +435,11 @@ public class GameScreen extends AnimatedScreen {
 
         boolean isSetup = facade.isSetupPhase();
         boolean isNextPlayerBot = (current instanceof bananarep.model.player.BotPlayer);
-        
+
         boolean isPlayerChange = lastActivePlayerName != null && !incomingName.equals(lastActivePlayerName);
-        
-        // Cek transisi spesifik: Jika setup baru saja selesai, jangan tampilkan dialog untuk pemain pertama.
+
+        // Cek transisi spesifik: Jika setup baru saja selesai, jangan tampilkan dialog
+        // untuk pemain pertama.
         if (!isSetup && !normalPlayStarted) {
             normalPlayStarted = true;
         }
@@ -580,7 +607,8 @@ public class GameScreen extends AnimatedScreen {
         renderer.render();
         refreshUI();
         if (facade.getTurnContext().getFreeRoadsRemaining() > 0) {
-            bottomBar.setStatus("Road built! " + facade.getTurnContext().getFreeRoadsRemaining() + " free road(s) remaining.");
+            bottomBar.setStatus(
+                    "Road built! " + facade.getTurnContext().getFreeRoadsRemaining() + " free road(s) remaining.");
             inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_ROAD);
         } else {
             bottomBar.setStatus("Road built!");
@@ -588,7 +616,6 @@ public class GameScreen extends AnimatedScreen {
         }
     }
 
-    
     private void onRobberMoved() {
         int newRobberHexId = facade.getBoardContext().getRobberHexId();
         renderer.setRobberTileId(newRobberHexId);
@@ -633,36 +660,40 @@ public class GameScreen extends AnimatedScreen {
     private boolean victoryProcessed = false;
 
     private void onVictory(GameEvent e) {
-        if (victoryProcessed) return;
+        if (victoryProcessed)
+            return;
         victoryProcessed = true;
 
         String winnerName = (String) e.getPayload();
         Player winner = facade.getPlayerByName(winnerName);
-        
+
         bottomBar.updateButtonStates(false);
         bottomBar.setStatus("🎉 " + winnerName + " WINS!");
         bottomBar.setPhase("GAME OVER");
         rightPanel.addLog("🎉 " + winnerName + " WINS!", Color.web(BananaTheme.GOLD_HEX));
 
-        // Alur Banana Republic: 
-        // 1. Tampilkan dialog kemenangan jika pemenangnya Manusia (untuk reveal Secret VP).
+        // Alur Banana Republic:
+        // 1. Tampilkan dialog kemenangan jika pemenangnya Manusia (untuk reveal Secret
+        // VP).
         // 2. Jika Bot, langsung ke EndingScreen.
-        
+
         if (winner != null && !(winner instanceof bananarep.model.player.BotPlayer)) {
             // Hitung public VP (bangunan + kartu spesial)
             int publicVP = winner.getBuildingVP();
-            if (winner.hasLongestRoad()) publicVP += 2;
-            if (winner.hasLargestArmy()) publicVP += 2;
+            if (winner.hasLongestRoad())
+                publicVP += 2;
+            if (winner.hasLargestArmy())
+                publicVP += 2;
 
             new bananarep.gui.dialog.VictoryDialogController(
-                renderer.getContainer(),
-                winner,
-                publicVP,
-                () -> navigateToEnding()
-            ).show();
+                    renderer.getContainer(),
+                    winner,
+                    publicVP,
+                    () -> navigateToEnding()).show();
         } else {
             // Bot atau data tidak lengkap, tunda sedikit lalu pindah layar
-            javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(3));
+            javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(
+                    javafx.util.Duration.seconds(3));
             pause.setOnFinished(event -> navigateToEnding());
             pause.play();
         }
@@ -712,10 +743,18 @@ public class GameScreen extends AnimatedScreen {
                 renderer.getContainer(),
                 facade.getCardManager(),
                 p,
-                () -> { // onBuyCard
-                    facade.buyDevelopmentCard(p);
-                    bottomBar.updateResourceHUD(p);
-                    refreshUI();
+                () -> {
+                    ExperimentCard drawn = facade.drawCard(p);
+                    if (drawn != null) {
+                        facade.buyDevelopmentCard(p);
+                        bottomBar.updateResourceHUD(p);
+                        refreshUI();
+                        new CardAcquiredNotification(
+                                renderer.getContainer(),
+                                drawn.getCardName(),
+                                drawn.getDescription(),
+                                getCardImagePath(drawn)).show();
+                    }
                 },
                 card -> handleCardPlay(p, card), // onPlayCard
                 () -> {
@@ -810,4 +849,15 @@ public class GameScreen extends AnimatedScreen {
                 }).show();
     }
 
+    private String getCardImagePath(ExperimentCard card) {
+        if (card instanceof bananarep.model.card.KnightCard)
+            return "/assets/cards/KnightCardHeader.png";
+        if (card instanceof bananarep.model.card.VictoryPointCard)
+            return "/assets/cards/SecretVPHeader.png";
+        if (card instanceof bananarep.model.card.RoadBuildingCard)
+            return "/assets/cards/QuickBuildHeader.png";
+        if (card instanceof bananarep.model.card.MonopolyCard)
+            return "/assets/cards/MonopolyHeader.png";
+        return "/assets/dialog/CardIcon.png";
+    }
 }

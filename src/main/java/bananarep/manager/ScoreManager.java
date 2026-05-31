@@ -38,12 +38,17 @@ public class ScoreManager {
      * Hitung total VP pemain saat ini (termasuk kartu spesial & rahasia).
      */
     public int getTotalVP(Player player) {
-        int vp = 0;
-        vp += player.getBuildingVP();
-        vp += player.getSecretVictoryPoints();
-        if (player.hasLongestRoad()) vp += SPECIAL_CARD_VP;
-        if (player.hasLargestArmy()) vp += SPECIAL_CARD_VP;
-        return vp;
+        int buildingVp = player.getBuildingVP();
+        int secretVp = player.getSecretVictoryPoints();
+        int roadVp = player.hasLongestRoad() ? SPECIAL_CARD_VP : 0;
+        int armyVp = player.hasLargestArmy() ? SPECIAL_CARD_VP : 0;
+        
+        int total = buildingVp + secretVp + roadVp + armyVp;
+        
+        System.out.printf("[VP CHECK] Player: %s | Total: %d (Build: %d, SecretCard: %d, Road: %d, Army: %d)%n",
+                player.getName(), total, buildingVp, secretVp, roadVp, armyVp);
+                
+        return total;
     }
 
     /**
@@ -139,7 +144,7 @@ public class ScoreManager {
     public void checkWin(Player player) {
         if (hasWon(player)) {
             bananarep.infra.GameEventBus.getInstance().publish(
-                new bananarep.infra.GameEvent(bananarep.infra.GameEvent.EventType.VICTORY_DECLARED, player.getName())
+                new bananarep.infra.GameEvent(bananarep.infra.GameEvent.EventType.VICTORY_DECLARED, player.getName(), player.getName())
             );
         }
     }

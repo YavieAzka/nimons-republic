@@ -175,17 +175,21 @@ public class VictoryDialogController {
             none.setTextFill(Color.web("#9A8060"));
             cardList.getChildren().add(none);
         } else {
-            int totalSecretVP = vpCards.size(); // tiap VictoryPointCard = +1 VP
             for (int i = 0; i < vpCards.size(); i++) {
-                cardList.getChildren().add(buildSecretCardRow(vpCards.get(i), totalSecretVP, i));
+                cardList.getChildren().add(buildSecretCardRow(vpCards.get(i), i));
             }
         }
 
-        section.getChildren().addAll(header, divider, cardList);
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(cardList);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(240); // Tampilkan ~3 kartu, sisanya scroll
+        scroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
+
+        section.getChildren().addAll(header, divider, scroll);
         return section;
     }
 
-    private HBox buildSecretCardRow(VictoryPointCard card, int totalVP, int index) {
+    private HBox buildSecretCardRow(VictoryPointCard card, int index) {
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(12, 16, 12, 16));
@@ -202,7 +206,7 @@ public class VictoryDialogController {
         Label name = new Label("Secret Victory Point");
         name.setFont(FontLoader.interBold(13));
         name.setTextFill(Color.web(BananaTheme.BROWN_HEX));
-        Label desc = new Label("You have a total of " + totalVP + " additional VP");
+        Label desc = new Label("Hidden point discovered!");
         desc.setFont(FontLoader.inter(11));
         desc.setTextFill(Color.web("#7A6030"));
         info.getChildren().addAll(name, desc);
@@ -210,7 +214,7 @@ public class VictoryDialogController {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label vpLabel = new Label("+" + totalVP);
+        Label vpLabel = new Label("+1");
         vpLabel.setFont(FontLoader.pixel(22));
         vpLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
 

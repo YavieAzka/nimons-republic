@@ -145,6 +145,7 @@ public class GameScreen extends AnimatedScreen {
         root.setRight(rightPanel.getRoot());
         root.setBottom(bottomBar.getRoot());
 
+        /*
         root.setOnKeyPressed(event -> {
             Player p = facade.getCurrentPlayer();
             // Shortcut hanya untuk Human Player agar tidak mengganggu state machine bot
@@ -167,6 +168,7 @@ public class GameScreen extends AnimatedScreen {
                     if (debugVictoryTriggered) return;
                     System.out.println("[DEBUG] Shortcut: Adding Secret VP Card to " + p.getName());
                     p.addExperimentCardBoughtThisTurn(new bananarep.model.card.VictoryPointCard());
+                    p.addSecretVP(1); // Increment counter so ScoreManager sees it
                     refreshUI();
                     
                     // Trigger manual win check for debugging
@@ -179,6 +181,7 @@ public class GameScreen extends AnimatedScreen {
                 default -> {}
             }
         });
+        */
 
         // Wire action buttons
         bottomBar.rollDiceButton.setOnAction(e -> {
@@ -621,7 +624,12 @@ public class GameScreen extends AnimatedScreen {
         }
     }
 
+    private boolean victoryProcessed = false;
+
     private void onVictory(GameEvent e) {
+        if (victoryProcessed) return;
+        victoryProcessed = true;
+
         String winnerName = (String) e.getPayload();
         Player winner = facade.getPlayerByName(winnerName);
         

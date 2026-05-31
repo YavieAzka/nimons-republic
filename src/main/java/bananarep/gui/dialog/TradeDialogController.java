@@ -26,6 +26,15 @@ import java.util.Map;
 
 public class TradeDialogController {
 
+    private static TradeDialogController activeInstance = null;
+    private boolean isCounterOffer = false;
+    private Runnable onClose;
+    private Runnable onRejectCallback;
+
+    public void setOnRejectCallback(Runnable onRejectCallback) {
+        this.onRejectCallback = onRejectCallback;
+    }
+
     private final Pane overlayHost;
     private final GameFacade facade;
     private final Player offeringPlayer;
@@ -72,15 +81,51 @@ public class TradeDialogController {
         }
     }
 
+    public TradeDialogController(Pane overlayHost, GameFacade facade, Player offeringPlayer, Player selectedTargetPlayer, Map<ResourceType, Integer> initialOfferMap, Map<ResourceType, Integer> initialRequestMap, Runnable onComplete) {
+        this.overlayHost = overlayHost;
+        this.facade = facade;
+        this.offeringPlayer = offeringPlayer;
+        this.selectedTargetPlayer = selectedTargetPlayer;
+        this.onComplete = onComplete;
+        this.isCounterOffer = true;
+
+        for (ResourceType r : ResourceType.values()) {
+            offerMap.put(r, initialOfferMap.getOrDefault(r, 0));
+            requestMap.put(r, initialRequestMap.getOrDefault(r, 0));
+        }
+    }
+
+    public void setOnClose(Runnable onClose) {
+        this.onClose = onClose;
+    }
+
     public void show() {
-        overlayPane = buildOverlay();
-        overlayHost.getChildren().add(overlayPane);
-        AnimationUtils.animateInFromTop(overlayPane);
+        if (activeInstance != null) {
+            return;
+        }
+        activeInstance = this;
+        try {
+            overlayPane = buildOverlay();
+            overlayHost.getChildren().add(overlayPane);
+            AnimationUtils.animateInFromTop(overlayPane);
+        } catch (Exception e) {
+            activeInstance = null;
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     public void hide() {
+        if (activeInstance == this) {
+            activeInstance = null;
+        }
         if (overlayPane != null) {
-            AnimationUtils.animateOut(overlayPane, () -> overlayHost.getChildren().remove(overlayPane));
+            AnimationUtils.animateOut(overlayPane, () -> {
+                overlayHost.getChildren().remove(overlayPane);
+                if (onClose != null) {
+                    onClose.run();
+                }
+            });
         }
     }
 
@@ -115,15 +160,24 @@ public class TradeDialogController {
         tabHeader.setPadding(new Insets(10, 24, 10, 24));
         tabHeader.setStyle("-fx-background-color: #FEF0A9; -fx-background-radius: 0;");
 
-        domesticTab = new Label("Domestic Trade");
-        domesticTab.setFont(FontLoader.pixelBold(14));
-        domesticTab.setOnMouseClicked(e -> switchTab(true));
+        if (isCounterOffer) {
+            domesticTab = new Label("Counter-Offer");
+            domesticTab.setFont(FontLoader.pixelBold(14));
+            domesticTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+            domesticTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
+                    + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0;");
+            tabHeader.getChildren().add(domesticTab);
+        } else {
+            domesticTab = new Label("Domestic Trade");
+            domesticTab.setFont(FontLoader.pixelBold(14));
+            domesticTab.setOnMouseClicked(e -> switchTab(true));
 
-        maritimeTab = new Label("Maritime Trade");
-        maritimeTab.setFont(FontLoader.pixelBold(14));
-        maritimeTab.setOnMouseClicked(e -> switchTab(false));
+            maritimeTab = new Label("Maritime Trade");
+            maritimeTab.setFont(FontLoader.pixelBold(14));
+            maritimeTab.setOnMouseClicked(e -> switchTab(false));
 
-        tabHeader.getChildren().addAll(domesticTab, maritimeTab);
+            tabHeader.getChildren().addAll(domesticTab, maritimeTab);
+        }
         return tabHeader;
     }
 
@@ -132,25 +186,33 @@ public class TradeDialogController {
         bodyContainer.getChildren().clear();
 
         if (domestic) {
-            domesticTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
-            domesticTab.setOpacity(1.0);
-            domesticTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
-                    + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            if (domesticTab != null) {
+                domesticTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+                domesticTab.setOpacity(1.0);
+                domesticTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
+                        + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            }
 
-            maritimeTab.setTextFill(Color.web("#9A8060"));
-            maritimeTab.setOpacity(0.65);
-            maritimeTab.setStyle("-fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            if (maritimeTab != null) {
+                maritimeTab.setTextFill(Color.web("#9A8060"));
+                maritimeTab.setOpacity(0.65);
+                maritimeTab.setStyle("-fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            }
 
             bodyContainer.getChildren().add(buildDomesticBody());
         } else {
-            maritimeTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
-            maritimeTab.setOpacity(1.0);
-            maritimeTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
-                    + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            if (maritimeTab != null) {
+                maritimeTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
+                maritimeTab.setOpacity(1.0);
+                maritimeTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
+                        + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            }
 
-            domesticTab.setTextFill(Color.web("#9A8060"));
-            domesticTab.setOpacity(0.65);
-            domesticTab.setStyle("-fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            if (domesticTab != null) {
+                domesticTab.setTextFill(Color.web("#9A8060"));
+                domesticTab.setOpacity(0.65);
+                domesticTab.setStyle("-fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            }
 
             bodyContainer.getChildren().add(buildMaritimeBody());
         }
@@ -248,7 +310,9 @@ public class TradeDialogController {
         minus.setTextFill(Color.WHITE);
         minus.setAlignment(Pos.CENTER);
 
-        Label countLabel = new Label("0x");
+        Map<ResourceType, Integer> targetMap = isGive ? offerMap : requestMap;
+        int val = targetMap.getOrDefault(type, 0);
+        Label countLabel = new Label(val + "x");
         countLabel.setFont(FontLoader.interBold(12));
         countLabel.setTextFill(Color.web(BananaTheme.BROWN_HEX));
         countLabel.setMinWidth(26);
@@ -262,7 +326,6 @@ public class TradeDialogController {
         updateStepperStyle(minus, plus, type, isGive);
 
         minus.setOnMouseClicked(e -> {
-            Map<ResourceType, Integer> targetMap = isGive ? offerMap : requestMap;
             int current = targetMap.get(type);
             if (current > 0) {
                 targetMap.put(type, current - 1);
@@ -274,7 +337,6 @@ public class TradeDialogController {
         });
 
         plus.setOnMouseClicked(e -> {
-            Map<ResourceType, Integer> targetMap = isGive ? offerMap : requestMap;
             int current = targetMap.get(type);
             int maxLimit = isGive ? offeringPlayer.getResourceCount(type) : 99;
             if (current < maxLimit) {
@@ -382,7 +444,7 @@ public class TradeDialogController {
                 refreshSubmitButton();
             });
         } else {
-            if (isSelected) {
+            if (isSelected && !isCounterOffer) {
                 selectedTargetPlayer = null;
                 Platform.runLater(this::refreshSubmitButton);
             }
@@ -397,10 +459,20 @@ public class TradeDialogController {
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(12, 24, 16, 24));
 
-        BananaButton cancelBtn = new BananaButton("CANCEL");
+        BananaButton cancelBtn = new BananaButton(isCounterOffer ? "REJECT" : "CANCEL");
         cancelBtn.setPrefWidth(140);
-        cancelBtn.setColors(BananaTheme.CREAM_HEX, BananaTheme.CREAM_HEX, BananaTheme.BROWN_HEX);
-        cancelBtn.setOnAction(e -> hide());
+        if (isCounterOffer) {
+            cancelBtn.setColors("#A85A32", "#BC6B42", "#FFFFFF");
+            cancelBtn.setBorderColor("#5C3018");
+        } else {
+            cancelBtn.setColors(BananaTheme.CREAM_HEX, BananaTheme.CREAM_HEX, BananaTheme.BROWN_HEX);
+        }
+        cancelBtn.setOnAction(e -> {
+            hide();
+            if (isCounterOffer && onRejectCallback != null) {
+                onRejectCallback.run();
+            }
+        });
 
         submitBtn = new BananaButton("SUBMIT OFFER");
         submitBtn.setPrefWidth(160);
@@ -417,18 +489,12 @@ public class TradeDialogController {
             if (isDomesticTab) {
                 if (selectedTargetPlayer == null)
                     return;
-                TradeCommand tradeCmd = new TradeCommand(
-                        facade.getTradeManager(),
-                        offeringPlayer,
-                        selectedTargetPlayer,
-                        offerMap,
-                        requestMap);
-                tradeCmd.executeCmd();
 
-                facade.getEventBus().publish(new GameEvent(
-                        GameEvent.EventType.TRADE_ACCEPTED,
-                        offeringPlayer.getName(),
-                        null));
+                hide();
+
+                // State 1: Initiate multi-stage player-to-player trade flow
+                TradeFlowCoordinator coordinator = new TradeFlowCoordinator(overlayHost, facade, onComplete);
+                coordinator.startTradeFlow(offeringPlayer, selectedTargetPlayer, offerMap, requestMap);
             } else {
                 if (selectedGiveResource == null || selectedReceiveResource == null)
                     return;
@@ -447,11 +513,11 @@ public class TradeDialogController {
                         GameEvent.EventType.MARITIME_TRADE_DONE,
                         offeringPlayer.getName(),
                         selectedGiveResource + ":" + giveAmount + "->" + selectedReceiveResource));
-            }
-
-            hide();
-            if (onComplete != null) {
-                onComplete.run();
+                
+                hide();
+                if (onComplete != null) {
+                    onComplete.run();
+                }
             }
         } catch (Exception ex) {
             javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
@@ -496,6 +562,9 @@ public class TradeDialogController {
     }
 
     private List<Player> getOtherPlayers() {
+        if (isCounterOffer) {
+            return selectedTargetPlayer != null ? List.of(selectedTargetPlayer) : List.of();
+        }
         return facade.getAllPlayers().stream()
                 .filter(p -> !p.equals(offeringPlayer))
                 .toList();

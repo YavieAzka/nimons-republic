@@ -11,13 +11,12 @@ import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.Pane;
 
 /**
  * Bottom bar GameScreen: resource bar, timer, action buttons.
@@ -325,13 +324,12 @@ public class GameBottomBar {
     /**
      * Update build buttons based on whether the player can afford them.
      */
-    public void updateBuildButtons(boolean canRoad, boolean canSettlement, boolean canCity, boolean canCard) {
+    public void updateBuildButtons(boolean canRoad, boolean canSettlement, boolean canCity) {
         // Only update if it's the right phase (roll is done)
         if (rollDiceButton.isDisable()) {
             buildRoadButton.setDisable(!canRoad);
             buildWatchtowerButton.setDisable(!canSettlement);
             upgradeLabButton.setDisable(!canCity);
-            buyCardButton.setDisable(!canCard);
         }
     }
 

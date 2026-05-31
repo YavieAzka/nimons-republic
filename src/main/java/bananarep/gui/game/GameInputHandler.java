@@ -10,7 +10,7 @@ import javafx.scene.layout.BorderPane;
 
 public class GameInputHandler {
     
-    public enum ClickMode { NONE, PLACE_SETTLEMENT, PLACE_ROAD, MOVE_ROBBER }
+    public enum ClickMode { NONE, PLACE_SETTLEMENT, PLACE_ROAD, MOVE_ROBBER, UPGRADE_LAB }
     
     private ClickMode clickMode = ClickMode.NONE;
     private final GameFacade facade;
@@ -36,9 +36,16 @@ public class GameInputHandler {
             double[] px = renderer.intersectionToPixel(i);
             if (Math.hypot(px[0] - mx, px[1] - my) < minDist) { minDist = Math.hypot(px[0] - mx, px[1] - my); nearest = i; }
         }
-        if (nearest != null && isIntersectionValidForSettlement(nearest)) {
+        
+        if (nearest != null) {
             Player p = facade.getCurrentPlayer();
-            if (p != null) facade.buildSettlement(p, String.valueOf(nearest.getId()));
+            if (p == null) return;
+            
+            if (clickMode == ClickMode.PLACE_SETTLEMENT && isIntersectionValidForSettlement(nearest)) {
+                facade.buildSettlement(p, String.valueOf(nearest.getId()));
+            } else if (clickMode == ClickMode.UPGRADE_LAB && isIntersectionValidForLab(nearest)) {
+                facade.buildCity(p, String.valueOf(nearest.getId()));
+            }
         }
     }
 
@@ -88,6 +95,17 @@ public class GameInputHandler {
                     break;
                 }
             }
+        } else if (clickMode == ClickMode.UPGRADE_LAB) {
+            double minDist = renderer.getHexSize() * 0.3;
+            for (Intersection i : board.getAllIntersections()) {
+                if (!isIntersectionValidForLab(i)) continue;
+                double[] px = renderer.intersectionToPixel(i);
+                if (Math.hypot(px[0] - mx, px[1] - my) < minDist) {
+                    isHoveringTarget = true;
+                    currentHoveredIntersectionId = i.getId();
+                    break;
+                }
+            }
         } else if (clickMode == ClickMode.PLACE_ROAD) {
             double minDist = renderer.getHexSize() * 0.3;
             for (Path p : board.getAllPaths()) {
@@ -130,21 +148,44 @@ public class GameInputHandler {
 
     private boolean isIntersectionValidForSettlement(Intersection intersection) {
         if (board == null || intersection == null || !intersection.isEmpty()) return false;
+        
+        // Distance Rule
         for (Intersection neighbor : board.getAdjacentIntersections(intersection)) {
             if (!neighbor.isEmpty()) return false;
         }
-        return true;
+        
+        if (facade.isSetupPhase()) return true;
+        
+        // Normal Turn: Must connect to player road
+        Player p = facade.getCurrentPlayer();
+        if (p == null) return false;
+        return facade.getBuildManager().getValidator().isIntersectionConnectedToPlayerRoad(board, p, intersection);
+    }
+
+    private boolean isIntersectionValidForLab(Intersection intersection) {
+        if (board == null || intersection == null || intersection.isEmpty()) return false;
+        Player p = facade.getCurrentPlayer();
+        if (p == null) return false;
+        
+        bananarep.model.player.Building b = intersection.getBuilding();
+        return b != null && b.getOwner().equals(p) && b.getBuildingType().equals("WATCHTOWER");
     }
 
     private boolean isPathValidForHighlight(Path path) {
         if (board == null || path == null || !path.isEmpty()) return false;
+        Player p = facade.getCurrentPlayer();
+        if (p == null) return false;
+
         if (facade.isSetupPhase()) {
             String pendingNodeId = facade.getPendingSetupIntersectionId();
             if (pendingNodeId != null) {
                 return board.getIntersectionsOfPath(path).stream()
                         .anyMatch(i -> String.valueOf(i.getId()).equals(pendingNodeId));
             }
+            return false; // Should not happen in road setup step
         }
-        return true;
+        
+        // Normal Turn: Must connect to player network
+        return facade.getBuildManager().getValidator().isPathConnectedToPlayer(board, p, path);
     }
 }

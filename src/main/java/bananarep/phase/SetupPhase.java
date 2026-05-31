@@ -62,8 +62,9 @@ public class SetupPhase implements TurnPhase {
     @Override
     public void exit() {
         turnContext.setSetupPhase(false);
+        Player first = turnContext.getCurrentPlayer();
         bus.publish(new GameEvent(EventType.TURN_STARTED, "SYSTEM",
-                "Setup selesai — permainan normal dimulai"));
+                "Setup Selesai! Permainan normal dimulai. " + first.getName() + " mendapatkan giliran pertama."));
     }
 
     // --- LOGIKA PENENTUAN URUTAN (BARU) ---
@@ -161,6 +162,10 @@ public class SetupPhase implements TurnPhase {
             if (setupPlayerIndex >= n) {
                 setupPlayerIndex = n - 1;
                 currentStep = SetupStep.ROUND2_PLACE_SETTLEMENT;
+                Player current = getCurrentSetupPlayer();
+                bus.publish(new GameEvent(EventType.TURN_STARTED, current.getName(), 
+                    "Round 1 Selesai. " + current.getName() + " mendapatkan giliran lagi (Snake Draft). Tempatkan Pos Pantau kedua."));
+                return;
             } else {
                 currentStep = SetupStep.ROUND1_PLACE_SETTLEMENT;
             }

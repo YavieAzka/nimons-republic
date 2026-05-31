@@ -19,6 +19,10 @@ public class KnightCard implements ExperimentCard {
 
     @Override
     public void applyEffect(GameState state, Player player) {
-        // TODO: koordinasi dengan RobberManager (selesai setelah Orang 2 done)
+        bananarep.infra.GameEventBus.getInstance().publish(
+                new bananarep.infra.GameEvent(
+                        bananarep.infra.GameEvent.EventType.KNIGHT_ACTIVATED,
+                        player.getName(),
+                        null));
     }
 }

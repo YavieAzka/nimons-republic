@@ -361,7 +361,9 @@ public class CardDialogController {
         if (!(footer.getUserData() instanceof javafx.scene.control.Button playBtn))
             return;
 
-        boolean canPlay = selectedCard != null && cardManager.canPlayCard(player, selectedCard);
+        boolean canPlay = selectedCard != null
+                && !(selectedCard instanceof VictoryPointCard)
+                && cardManager.canPlayCard(player, selectedCard);
         playBtn.setDisable(!canPlay);
         playBtn.setText(canPlay ? "PLAY CARD" : (selectedCard != null ? "CAN'T PLAY" : "PLAY CARD"));
         applyDialogBtnStyle(playBtn, true, false);

@@ -39,6 +39,7 @@ public class GameBottomBar {
     // Buttons
     public Button rollDiceButton, tradeButton, buildRoadButton;
     public Button buildWatchtowerButton, upgradeLabButton, buyCardButton, endTurnButton;
+    public Button settingsButton;
     
     private ImageView roadIconIv, watchtowerIconIv, labIconIv;
 
@@ -241,10 +242,12 @@ public class GameBottomBar {
         buyCardButton         = actionBtn("🃏", "CARD",     "card-button", false);
         endTurnButton         = actionBtn("▶", "END TURN", "end-turn-button", false);
 
+        settingsButton        = actionBtn("⚙", "SETTING", "settings-button", true);
+
         box.getChildren().addAll(
             rollDiceButton, tradeButton, buildRoadButton,
             buildWatchtowerButton, upgradeLabButton, buyCardButton,
-            endTurnButton
+            endTurnButton, settingsButton
         );
         return box;
     }

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Queue;
 
 import bananarep.gui.base.AnimatedScreen;
+import bananarep.gui.dialog.CardAcquiredNotification;
 import bananarep.gui.dialog.CardDialogController;
 import bananarep.gui.dialog.DiscardDialogController;
 import bananarep.gui.dialog.StealDialogController;
@@ -39,7 +40,6 @@ import javafx.application.Platform;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
-import bananarep.gui.dialog.CardAcquiredNotification;
 
 /**
  * GameScreen — layar utama game.
@@ -260,6 +260,7 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.upgradeLabButton.setOnAction(e -> handleUpgradeLab());
         bottomBar.buyCardButton.setOnAction(e -> handleBuyCard());
         bottomBar.endTurnButton.setOnAction(e -> handleEndTurn());
+        bottomBar.settingsButton.setOnAction(e -> handleSettings());
 
         // Wire overlay click untuk papan
         renderer.getOverlay().setOnMouseClicked(event -> {
@@ -827,6 +828,22 @@ public class GameScreen extends AnimatedScreen {
         Player p = facade.getCurrentPlayer();
         if (p != null)
             facade.endTurn(p);
+    }
+    
+    private void handleSettings() {
+        // Asumsi: Rekan Anda sudah membuat PluginDialogController atau SettingsDialog
+        // Panggil dialog tersebut di sini agar menimpa layar permainan
+        
+        if (facade == null) return;
+        
+        // Membuka jendela dialog Setting / Plugin
+        new bananarep.gui.dialog.PluginDialogController(
+            renderer.getContainer(),                                // 1. overlayHost
+            facade,                                                 // 2. gameFacade
+            facade.getDeck(),                                       // 3. deck (diambil dari facade)
+            renderer.getContainer().getScene().getWindow(),         // 4. ownerWindow (diambil dari window aktif)
+            () -> {}                                                // 5. onClose (kosongkan saja)
+        ).show();
     }
 
     private void handleSetManualDice() {

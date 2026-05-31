@@ -234,6 +234,11 @@ public class BuildManager {
     // ================================================================
 
     private void chargePlayer(Player player, ResourceType[] cost) {
+        // Skip charging if debug free build is active
+        if (gameState.isDebugFreeBuild()) {
+            return;
+        }
+
         int[] needed = new int[ResourceType.values().length];
         for (ResourceType r : cost)
             needed[r.ordinal()]++;
@@ -257,6 +262,11 @@ public class BuildManager {
     }
 
     private boolean hasResources(Player player, ResourceType[] cost) {
+        // Always return true if debug free build is active
+        if (gameState.isDebugFreeBuild()) {
+            return true;
+        }
+
         int[] needed = new int[ResourceType.values().length];
         for (ResourceType r : cost)
             needed[r.ordinal()]++;

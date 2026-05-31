@@ -89,6 +89,7 @@ public class CardManager {
         // KnightCard: increment knight counter
         if (card instanceof KnightCard) {
             player.playKnightCard();
+            gameState.recalculateLargestArmy();
         }
 
         // Set flag kalau bukan VictoryPointCard

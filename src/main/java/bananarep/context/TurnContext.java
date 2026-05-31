@@ -10,6 +10,7 @@ public class TurnContext {
     private TurnPhase currentPhase;
     private boolean isSetupPhase;
     private int freeRoadsRemaining = 0;
+    private boolean debugFreeBuild = false;
 
     public TurnContext(List<Player> turnOrder) {
         this.turnOrder = turnOrder;
@@ -68,5 +69,13 @@ public class TurnContext {
 
     public void resetFreeRoads() {
         this.freeRoadsRemaining = 0;
+    }
+
+    public boolean isDebugFreeBuild() {
+        return debugFreeBuild;
+    }
+
+    public void setDebugFreeBuild(boolean debugFreeBuild) {
+        this.debugFreeBuild = debugFreeBuild;
     }
 }

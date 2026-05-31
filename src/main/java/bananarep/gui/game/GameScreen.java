@@ -27,6 +27,7 @@ import bananarep.manager.RobberManager;
 import bananarep.manager.ScoreManager;
 import bananarep.manager.TradeManager;
 import bananarep.manager.TurnManager;
+import bananarep.context.TurnContext;
 import bananarep.model.board.Board;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.ResourceType;
@@ -111,6 +112,8 @@ public class GameScreen extends AnimatedScreen {
     // SEMUA field harus diinisialisasi di sini
     // ================================================================
 
+    private boolean debugVictoryTriggered = false;
+
     @Override
     protected void buildUI() {
         // Inisiasi semua field di sini karena super() memanggil buildUI()
@@ -136,12 +139,46 @@ public class GameScreen extends AnimatedScreen {
 
         String cssUrl = getClass().getResource("/css/game-style.css").toExternalForm();
         root.getStylesheets().add(cssUrl);
-
         root.setStyle("-fx-background-color: #1a2744;");
         root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         root.setCenter(renderer.getContainer());
         root.setRight(rightPanel.getRoot());
         root.setBottom(bottomBar.getRoot());
+
+        root.setOnKeyPressed(event -> {
+            Player p = facade.getCurrentPlayer();
+            // Shortcut hanya untuk Human Player agar tidak mengganggu state machine bot
+            if (p == null || (p instanceof bananarep.model.player.BotPlayer)) return;
+
+            switch (event.getCode()) {
+                case K -> {
+                    System.out.println("[DEBUG] Shortcut: Adding Knight Card to " + p.getName());
+                    p.addExperimentCardBoughtThisTurn(new KnightCard());
+                    refreshUI();
+                }
+                case R -> {
+                    boolean currentFree = facade.isDebugFreeBuild();
+                    facade.setDebugFreeBuild(!currentFree);
+                    System.out.println("[DEBUG] Shortcut: Free build (ALL) is now " + (!currentFree ? "ENABLED" : "DISABLED"));
+                    refreshUI();
+                    bottomBar.enableBuildAndTradeButtons(); 
+                }
+                case V -> {
+                    if (debugVictoryTriggered) return;
+                    System.out.println("[DEBUG] Shortcut: Adding Secret VP Card to " + p.getName());
+                    p.addExperimentCardBoughtThisTurn(new bananarep.model.card.VictoryPointCard());
+                    refreshUI();
+                    
+                    // Trigger manual win check for debugging
+                    if (facade.getTotalVP(p) >= 10) {
+                        System.out.println("[DEBUG] VP reached 10! Declaring victory manually...");
+                        debugVictoryTriggered = true;
+                        facade.declareVictory(p);
+                    }
+                }
+                default -> {}
+            }
+        });
 
         // Wire action buttons
         bottomBar.rollDiceButton.setOnAction(e -> {
@@ -585,19 +622,42 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void onVictory(GameEvent e) {
+        String winnerName = (String) e.getPayload();
+        Player winner = facade.getPlayerByName(winnerName);
+        
         bottomBar.updateButtonStates(false);
-        bottomBar.setStatus("🎉 " + e.getPayload() + " WINS!");
+        bottomBar.setStatus("🎉 " + winnerName + " WINS!");
         bottomBar.setPhase("GAME OVER");
-        rightPanel.addLog("🎉 " + e.getPayload() + " WINS!", Color.web(BananaTheme.GOLD_HEX));
+        rightPanel.addLog("🎉 " + winnerName + " WINS!", Color.web(BananaTheme.GOLD_HEX));
 
-        // Navigate to Ending Screen after a short delay
-        javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(3));
-        pause.setOnFinished(event -> {
-            EndingScreen endingScreen = new EndingScreen(players);
-            bananarep.gui.SceneManager.getInstance().setScreen(bananarep.gui.SceneManager.Screen.ENDING, endingScreen);
-            bananarep.gui.SceneManager.getInstance().navigate(bananarep.gui.SceneManager.Screen.ENDING);
-        });
-        pause.play();
+        // Alur Banana Republic: 
+        // 1. Tampilkan dialog kemenangan jika pemenangnya Manusia (untuk reveal Secret VP).
+        // 2. Jika Bot, langsung ke EndingScreen.
+        
+        if (winner != null && !(winner instanceof bananarep.model.player.BotPlayer)) {
+            // Hitung public VP (bangunan + kartu spesial)
+            int publicVP = winner.getBuildingVP();
+            if (winner.hasLongestRoad()) publicVP += 2;
+            if (winner.hasLargestArmy()) publicVP += 2;
+
+            new bananarep.gui.dialog.VictoryDialogController(
+                renderer.getContainer(),
+                winner,
+                publicVP,
+                () -> navigateToEnding()
+            ).show();
+        } else {
+            // Bot atau data tidak lengkap, tunda sedikit lalu pindah layar
+            javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(3));
+            pause.setOnFinished(event -> navigateToEnding());
+            pause.play();
+        }
+    }
+
+    private void navigateToEnding() {
+        EndingScreen endingScreen = new EndingScreen(players);
+        bananarep.gui.SceneManager.getInstance().setScreen(bananarep.gui.SceneManager.Screen.ENDING, endingScreen);
+        bananarep.gui.SceneManager.getInstance().navigate(bananarep.gui.SceneManager.Screen.ENDING);
     }
 
     // ================================================================

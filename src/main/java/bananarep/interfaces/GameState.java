@@ -19,6 +19,9 @@ public interface GameState {
     boolean isSetupPhase();
     TurnContext getTurnContext();
     
+    default boolean isDebugFreeBuild() { return false; }
+    default void setDebugFreeBuild(boolean debug) {}
+    
     default int getTotalVP(Player player) { return 0; }
     default boolean hasWon(Player player) { return false; }
     
@@ -59,4 +62,6 @@ public interface GameState {
     // Setters for achievements
     void setLongestRoadHolder(Player player);
     void setLargestArmyHolder(Player player);
+    
+    default void recalculateLargestArmy() {}
 }

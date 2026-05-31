@@ -108,6 +108,13 @@ public final class GameFacade implements GameState {
     }
 
     @Override
+    public void recalculateLargestArmy() {
+        if (scoreManager != null) {
+            scoreManager.recalculateLargestArmy();
+        }
+    }
+
+    @Override
     public void drawDevelopmentCard(Player player) {
         if (cardManager != null) {
             cardManager.drawCard(player);
@@ -1008,6 +1015,17 @@ public final class GameFacade implements GameState {
 
     @Override
     public TurnContext getTurnContext() { return turnContext; }
+    
+    @Override
+    public boolean isDebugFreeBuild() {
+        return turnContext != null && turnContext.isDebugFreeBuild();
+    }
+    
+    @Override
+    public void setDebugFreeBuild(boolean debug) {
+        if (turnContext != null) turnContext.setDebugFreeBuild(debug);
+    }
+
     public BoardContext getBoardContext() { return boardContext; }
     public EconomyContext getEconomyContext() { return economyContext; }
     public CardContext getCardContext() { return cardContext; }

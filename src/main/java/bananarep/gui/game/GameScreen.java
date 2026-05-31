@@ -588,7 +588,6 @@ public class GameScreen extends AnimatedScreen {
 
     private void onDiceSeven(GameEvent e) {
         rightPanel.setGameInstruction("Dadu 7! Buang kartu jika perlu, lalu pindahkan Nimon Ungu.");
-        System.out.println("[DEBUG] onDiceSeven dipanggil, source: " + e.getSource());
         bottomBar.rollDiceButton.setDisable(true);
         rightPanel.setDiceAnimation("🎲 7");
         refreshUI();
@@ -795,7 +794,6 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void handleCardPlay(Player player, ExperimentCard card) {
-        System.out.println("[DEBUG] handleCardPlay: " + card.getCardName());
         if (card instanceof MonopolyCard) {
             List<ResourceType> choices = java.util.Arrays.asList(ResourceType.values());
             ChoiceDialog<ResourceType> picker = new ChoiceDialog<>(ResourceType.WOOD, choices);
@@ -809,13 +807,11 @@ public class GameScreen extends AnimatedScreen {
                 refreshUI();
             });
         } else {
-            System.out.println("[DEBUG] calling facade.playCard for: " + card.getCardName());
             facade.playCard(player, card);
         }
     }
 
     private void onKnightActivated(GameEvent e) {
-        System.out.println("[DEBUG] onKnightActivated! setting MOVE_ROBBER");
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
     }
@@ -849,13 +845,10 @@ public class GameScreen extends AnimatedScreen {
     // ================================================================
 
     private void onResourceDiscarded(GameEvent e) {
-        System.out.println("[DEBUG] onResourceDiscarded: " + e.getSource() + " harus buang " + e.getPayload());
     }
 
     private void processNextDiscard() {
-        System.out.println("[DEBUG] processNextDiscard dipanggil, queue size: " + discardQueue.size());
         if (discardQueue.isEmpty()) {
-            System.out.println("[DEBUG] Queue kosong — set MOVE_ROBBER");
             inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
             bottomBar.setStatus("Move the Purple Nimon to a new tile.");
             bottomBar.endTurnButton.setDisable(false);
@@ -867,7 +860,6 @@ public class GameScreen extends AnimatedScreen {
         Map.Entry<Player, Integer> next = discardQueue.poll();
         Player player = next.getKey();
         rightPanel.setGameInstruction(player.getName() + " harus membuang " + next.getValue() + " kartu.");
-        System.out.println("[DEBUG] Menampilkan DiscardDialog untuk: " + player.getName());
 
         new DiscardDialogController(
                 renderer.getContainer(),

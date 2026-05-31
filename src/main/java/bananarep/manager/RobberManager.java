@@ -46,9 +46,6 @@ public class RobberManager {
                     "PurpleNimon tidak bisa tetap di tile yang sama (tile " + targetTile.getId() + ").");
 
         boardContext.setRobberHexId(targetTile.getId());
-        GameEventBus.getInstance().publish(
-                new GameEvent(GameEvent.EventType.ROBBER_MOVED,
-                        "SYSTEM", String.valueOf(targetTile.getId())));
     }
 
     public List<Player> getStealCandidates(HexTile targetTile, Player thief) {

@@ -17,10 +17,13 @@ public class RoadBuildingCard implements ExperimentCard {
                 "Penempatan mengikuti aturan pembangunan normal (harus terhubung dengan pipa/bangunanmu).";
     }
 
-    // Memberi pemain 2 "road token" gratis yang akan dikonsumsi oleh BuildManager
     @Override
     public void applyEffect(GameState state, Player player) {
-        // TODO: set flag freeRoadsRemaining = 2 di PlayerContext atau TurnContext
-        // Koordinasi dengan Orang 2 (TurnContext) atau Orang 3 (BuildManager)
+        state.getTurnContext().setFreeRoadsRemaining(2);
+        bananarep.infra.GameEventBus.getInstance().publish(
+                new bananarep.infra.GameEvent(
+                        bananarep.infra.GameEvent.EventType.ROAD_BUILDING_PLAYED,
+                        player.getName(),
+                        null));
     }
 }

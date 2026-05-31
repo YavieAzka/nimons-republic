@@ -265,6 +265,8 @@ public class CardDialogController {
 
         javafx.scene.control.Button buyBtn = makeDialogButton("BUY CARD FROM BANK", false, false);
         buyBtn.setPrefWidth(240);
+        buyBtn.setDisable(!cardManager.canBuyCard(player));
+        buyBtn.setTooltip(new javafx.scene.control.Tooltip("Butuh 1 ORE + 1 WHEAT + 1 BANANA"));
         buyBtn.setOnAction(e -> {
             hide();
             if (onBuyCard != null)
@@ -324,8 +326,6 @@ public class CardDialogController {
 
     // Selection Logic
     private void selectCard(ExperimentCard card, VBox tile) {
-        VBox cardArea = (VBox) tile.getParent().getParent().getParent().getParent();
-
         Node scrollNode = tile.getParent().getParent();
         if (scrollNode instanceof ScrollPane scroll) {
             HBox row = (HBox) scroll.getContent();

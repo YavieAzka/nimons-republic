@@ -68,6 +68,7 @@ public class StealDialogController {
 
         VBox dialog = new VBox(0);
         dialog.setMaxWidth(640);
+        dialog.setMaxHeight(480);
         dialog.setStyle(
                 "-fx-background-color: #FEFCE8;" +
                         "-fx-background-radius: 16;" +
@@ -277,6 +278,7 @@ public class StealDialogController {
         confirmBtn.setDisable(true);
         confirmBtn.setOnAction(e -> {
             if (selectedVictim != null) {
+                confirmBtn.setDisable(true);
                 hide();
                 if (onConfirm != null)
                     onConfirm.onSteal(selectedVictim);

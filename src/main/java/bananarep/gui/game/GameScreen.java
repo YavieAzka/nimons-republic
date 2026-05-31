@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Queue;
 
 import bananarep.gui.base.AnimatedScreen;
+import bananarep.gui.dialog.CardDialogController;
 import bananarep.gui.dialog.DiscardDialogController;
 import bananarep.gui.dialog.StealDialogController;
 import bananarep.gui.dialog.TurnTransitionController;
@@ -19,6 +20,7 @@ import bananarep.infra.GameEventBus;
 import bananarep.infra.GameEventBus.SubscriptionToken;
 import bananarep.infra.GameFacade;
 import bananarep.infra.TimerService;
+import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
 import bananarep.manager.BuildManager;
 import bananarep.manager.CardManager;
@@ -27,21 +29,16 @@ import bananarep.manager.RobberManager;
 import bananarep.manager.ScoreManager;
 import bananarep.manager.TradeManager;
 import bananarep.manager.TurnManager;
-import bananarep.context.TurnContext;
 import bananarep.model.board.Board;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.ResourceType;
 import bananarep.model.board.StandardMapGenerator;
+import bananarep.model.card.MonopolyCard;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.paint.Color;
-import bananarep.gui.dialog.CardDialogController;
-import bananarep.interfaces.ExperimentCard;
-import bananarep.model.card.KnightCard;
-import bananarep.model.card.MonopolyCard;
-import bananarep.model.card.RoadBuildingCard;
-import javafx.scene.control.ChoiceDialog;
 
 /**
  * GameScreen — layar utama game.
@@ -386,8 +383,7 @@ public class GameScreen extends AnimatedScreen {
             bottomBar.updateBuildButtons(
                 facade.canBuildRoad(current),
                 facade.canBuildSettlement(current),
-                facade.canBuildCity(current),
-                facade.canBuyDevelopmentCard(current)
+                facade.canBuildCity(current)
             );
         }
         

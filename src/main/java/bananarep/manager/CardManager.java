@@ -129,4 +129,13 @@ public class CardManager {
     public boolean isCardPlayedThisTurn() {
         return cardPlayedThisTurn;
     }
+
+    public boolean canBuyCard(Player player) {
+        if (player == null)
+            return false;
+        return deck != null && !deck.isEmpty()
+                && player.getResourceCount(bananarep.model.board.ResourceType.ORE) >= 1
+                && player.getResourceCount(bananarep.model.board.ResourceType.WHEAT) >= 1
+                && player.getResourceCount(bananarep.model.board.ResourceType.BANANA) >= 1;
+    }
 }

@@ -261,6 +261,76 @@ public class BotPlayer implements Player {
     }
 
     @Override
+    public TradeDecisionResponse decideTrade(Map<ResourceType, Integer> offerMap, Map<ResourceType, Integer> requestMap) {
+        // 1. Cek kecukupan sumber daya yang diminta
+        for (ResourceType r : ResourceType.values()) {
+            int needed = requestMap.getOrDefault(r, 0);
+            if (needed > 0 && getResourceCount(r) < needed) {
+                return new TradeDecisionResponse(TradeDecisionResponse.Decision.REJECT, null, null);
+            }
+        }
+
+        // 2. Hitung nilai utilitas transaksi berdasarkan kelangkaan kartu Bot
+        int utilityGain = 0;
+        for (ResourceType r : ResourceType.values()) {
+            int offered = offerMap.getOrDefault(r, 0);
+            int requested = requestMap.getOrDefault(r, 0);
+            int val = Math.max(1, 5 - getResourceCount(r));
+            utilityGain += (offered * val) - (requested * val);
+        }
+
+        // 3. Ambil keputusan
+        if (utilityGain >= 2) {
+            return new TradeDecisionResponse(TradeDecisionResponse.Decision.ACCEPT, null, null);
+        } else if (utilityGain < -1) {
+            return new TradeDecisionResponse(TradeDecisionResponse.Decision.REJECT, null, null);
+        } else {
+            Map<ResourceType, Integer> counterOfferMap = new EnumMap<>(ResourceType.class);
+            Map<ResourceType, Integer> counterRequestMap = new EnumMap<>(ResourceType.class);
+
+            for (ResourceType r : ResourceType.values()) {
+                counterOfferMap.put(r, requestMap.getOrDefault(r, 0));
+                counterRequestMap.put(r, offerMap.getOrDefault(r, 0));
+            }
+
+            // Tingkatkan counter-offer untuk Bot, minta tambahan 1 resource langka
+            ResourceType bestToReceive = null;
+            int maxVal = -1;
+            for (ResourceType r : ResourceType.values()) {
+                if (counterRequestMap.getOrDefault(r, 0) > 0) {
+                    int val = Math.max(1, 5 - getResourceCount(r));
+                    if (val > maxVal) {
+                        maxVal = val;
+                        bestToReceive = r;
+                    }
+                }
+            }
+
+            if (bestToReceive != null) {
+                counterRequestMap.put(bestToReceive, counterRequestMap.get(bestToReceive) + 1);
+            } else {
+                // Alternatif: Kurangi 1 dari resource yang diberikan bot jika jumlahnya > 1
+                ResourceType bestToReduce = null;
+                int minVal = 999;
+                for (ResourceType r : ResourceType.values()) {
+                    if (counterOfferMap.getOrDefault(r, 0) > 1) {
+                        int val = Math.max(1, 5 - getResourceCount(r));
+                        if (val < minVal) {
+                            minVal = val;
+                            bestToReduce = r;
+                        }
+                    }
+                }
+                if (bestToReduce != null) {
+                    counterOfferMap.put(bestToReduce, counterOfferMap.get(bestToReduce) - 1);
+                }
+            }
+
+            return new TradeDecisionResponse(TradeDecisionResponse.Decision.COUNTER, counterOfferMap, counterRequestMap);
+        }
+    }
+
+    @Override
     public String toString() {
         return "BotPlayer{name='" + name + "', strategy=" + strategy.getStrategyName()
                 + ", color=" + color + ", buildingVP=" + getBuildingVP() + "}";

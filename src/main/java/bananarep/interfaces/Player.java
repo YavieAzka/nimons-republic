@@ -87,4 +87,11 @@ public interface Player {
 
     /** Reset flag baru-dibeli di akhir giliran. */
     void clearBoughtThisTurnFlags();
+
+    /** Evaluasi proposal trading domestik untuk BotPlayer. Mengembalikan null untuk pemain manusia. */
+    default bananarep.model.player.TradeDecisionResponse decideTrade(
+            java.util.Map<bananarep.model.board.ResourceType, Integer> offerMap,
+            java.util.Map<bananarep.model.board.ResourceType, Integer> requestMap) {
+        return null;
+    }
 }

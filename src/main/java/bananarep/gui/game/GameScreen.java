@@ -158,10 +158,14 @@ public class GameScreen extends AnimatedScreen {
                     // 1. Aksi utama di Backend
                     () -> {
                         facade.rollDice(p, 0, 0);
-                        rightPanel.getStateCard().setDiceVisual("🎲 " + facade.getLastDiceTotal());
+                        if (!facade.isSetupPhase()) {
+                            rightPanel.getStateCard().setDiceVisual("🎲 " + facade.getLastDiceTotal());
+                        }
                     },
-                    // 2. Jaring Pengaman UI setelah animasi selesai
+                    // 2. Jaring Pengaman UI setelah animasi selesai (Hanya untuk normal play)
                     () -> {
+                        if (facade.isSetupPhase()) return;
+                        
                         int total = facade.getLastDiceTotal();
                         if (total != 7) {
                             bottomBar.setPhase("BUILD / TRADE");
@@ -336,6 +340,17 @@ public class GameScreen extends AnimatedScreen {
     private void refreshUI() {
         Player current = facade.getCurrentPlayer();
         bottomBar.updateResourceHUD(current);
+        
+        // Update button states based on affordability
+        if (current != null) {
+            bottomBar.updateBuildButtons(
+                facade.canBuildRoad(current),
+                facade.canBuildSettlement(current),
+                facade.canBuildCity(current),
+                facade.canBuyDevelopmentCard(current)
+            );
+        }
+        
         rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
         rightPanel.updateBank(facade.getEconomyContext(), facade.getDeckSize());
     }
@@ -352,11 +367,17 @@ public class GameScreen extends AnimatedScreen {
         String incomingName = e.getSource();
         String payloadStr = (e.getPayload() instanceof String) ? (String) e.getPayload() : "";
 
-        // Dialog hanya muncul saat pemain benar-benar berganti
-        // dan bukan sekadar transisi instruksi dalam giliran yang sama
-        boolean isPlayerChange = lastActivePlayerName != null
-                && !incomingName.equals(lastActivePlayerName)
-                && current != null;
+        boolean isSetup = facade.isSetupPhase();
+        boolean isNextPlayerBot = (current instanceof bananarep.model.player.BotPlayer);
+        
+        boolean isPlayerChange = lastActivePlayerName != null && !incomingName.equals(lastActivePlayerName);
+        
+        // Cek transisi spesifik: Jika setup baru saja selesai, jangan tampilkan dialog untuk pemain pertama.
+        if (!isSetup && !normalPlayStarted) {
+            normalPlayStarted = true;
+        }
+
+        boolean shouldShowDialog = isPlayerChange && !isNextPlayerBot;
 
         final Player capturedCurrent = current;
         Runnable applyUI = () -> {
@@ -428,7 +449,7 @@ public class GameScreen extends AnimatedScreen {
             rightPanel.addLog(e.getSource() + "'s turn started", Color.web(BananaTheme.BROWN_HEX));
         };
 
-        if (isPlayerChange) {
+        if (shouldShowDialog) {
             bottomBar.disableAllActionButtons();
             bottomBar.rollDiceButton.setDisable(true);
             inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);

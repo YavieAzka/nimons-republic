@@ -709,13 +709,20 @@ public final class GameFacade implements GameState {
     /**
      * Eksekusi player-to-player trade setelah kedua pihak setuju.
      */
-    public void acceptPlayerTrade(Player offeringPlayer,
+    @Override
+    public boolean acceptPlayerTrade(Player offeringPlayer,
                                    Player requestedPlayer,
                                    Map<ResourceType, Integer> offerMap,
                                    Map<ResourceType, Integer> requestMap) {
-        if (tradeManager == null) return;
-        tradeManager.acceptPlayerTrade(offeringPlayer, requestedPlayer, offerMap, requestMap);
-        bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), null));
+        if (tradeManager == null) return false;
+        try {
+            tradeManager.acceptPlayerTrade(offeringPlayer, requestedPlayer, offerMap, requestMap);
+            bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), null));
+            return true;
+        } catch (Exception e) {
+            System.err.println("[GameFacade] Trade failed: " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -761,6 +768,16 @@ public final class GameFacade implements GameState {
      */
     public void endTurn(Player player) {
         if (turnManager == null) return;
+        
+        // Validasi: Pastikan pemain yang meminta akhiri giliran adalah pemain aktif saat ini
+        Player current = getCurrentPlayer();
+        if (current == null || !current.equals(player)) {
+            System.out.println("[GameFacade] Peringatan: " + player.getName() + 
+                " mencoba mengakhiri giliran, tapi pemain aktif adalah " + 
+                (current != null ? current.getName() : "null"));
+            return;
+        }
+
         if (cardManager != null) {
             cardManager.onTurnEnd();
         }

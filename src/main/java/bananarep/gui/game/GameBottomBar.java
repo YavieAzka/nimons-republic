@@ -322,6 +322,19 @@ public class GameBottomBar {
         endTurnButton.setDisable(!rollDone);
     }
 
+    /**
+     * Update build buttons based on whether the player can afford them.
+     */
+    public void updateBuildButtons(boolean canRoad, boolean canSettlement, boolean canCity, boolean canCard) {
+        // Only update if it's the right phase (roll is done)
+        if (rollDiceButton.isDisable()) {
+            buildRoadButton.setDisable(!canRoad);
+            buildWatchtowerButton.setDisable(!canSettlement);
+            upgradeLabButton.setDisable(!canCity);
+            buyCardButton.setDisable(!canCard);
+        }
+    }
+
     public void enableBuildAndTradeButtons() {
         rollDiceButton.setDisable(true);
         tradeButton.setDisable(false);

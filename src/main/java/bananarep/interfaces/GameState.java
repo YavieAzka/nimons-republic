@@ -4,6 +4,8 @@ import java.util.List;
 import bananarep.model.board.ResourceType;
 import bananarep.context.TurnContext;
 import java.util.Map;
+import java.util.Collections;
+import bananarep.interfaces.ExperimentCard;
 
 public interface GameState {
 
@@ -17,9 +19,21 @@ public interface GameState {
     boolean isSetupPhase();
     TurnContext getTurnContext();
     
+    default int getTotalVP(Player player) { return 0; }
+    default boolean hasWon(Player player) { return false; }
+    
     // --- Actions ---
     void logAction(String message);
     void drawDevelopmentCard(Player player);
+    
+    // Card
+    default void playCard(Player player, ExperimentCard card) {}
+    
+    // Building Queries
+    default boolean canBuildRoad(Player player) { return false; }
+    default boolean canBuildSettlement(Player player) { return false; }
+    default boolean canBuildCity(Player player) { return false; }
+    default boolean canBuyDevelopmentCard(Player player) { return false; }
     
     // Building
     void buildRoad(Player player, String pathId);
@@ -36,6 +50,11 @@ public interface GameState {
     
     // Trade
     void maritimeTrade(Player player, ResourceType giveType, int giveAmount, ResourceType receiveType, int receiveAmount);
+    
+    default int getBestPortRatio(Player player, ResourceType type) { return 4; }
+    default boolean acceptPlayerTrade(Player offering, Player requested, Map<ResourceType, Integer> offerMap, Map<ResourceType, Integer> requestMap) { return false; }
+    default List<Player> getEligibleTradeTargets(Player player, Map<ResourceType, Integer> requestMap) { return Collections.emptyList(); }
+    default boolean canDoMaritimeTrade(Player player, ResourceType offerResource, ResourceType receiveResource) { return false; }
     
     // Setters for achievements
     void setLongestRoadHolder(Player player);

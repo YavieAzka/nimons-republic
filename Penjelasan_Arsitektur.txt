@@ -1,4 +1,4 @@
-Penjelasan Arsitektur Banana Republic
+﻿Penjelasan Arsitektur Banana Republic
 
 ### Core Systems & Logic
 
@@ -203,3 +203,87 @@ ImageUtils merupakan sekumpulan alat bantu statis yang dirancang untuk menyederh
 Kelas ini tidak menyimpan status data (stateless) karena murni berisi metode utilitas. Fokus utamanya adalah memberikan abstraksi di atas API JavaFX yang terkadang verbose saat berurusan dengan path file atau filter warna. Hal ini membuat kode di tingkat Controller menjadi lebih bersih dan mudah dibaca.
 
 Metode loadIcon() memungkinkan pemuatan gambar dengan penyesuaian ukuran instan, sangat berguna untuk ikon tombol atau dialog. Metode unik lainnya adalah fungsi manipulasi pigmen seperti applyGoldTint() atau applyGreenTintSilhouette(), yang menggunakan filter warna untuk mengubah warna aset gambar tunggal (misal: ikon abu-abu menjadi emas) tanpa harus menyediakan banyak file gambar berbeda untuk setiap variasi warna.
+
+### Daftar Penggunaan Konsep Pemrograman Berorientasi Objek
+
+#### Inheritance
+- Kelas Laboratory (src/main/java/bananarep/model/player/Laboratory.java) merupakan anak dari kelas Building (src/main/java/bananarep/model/player/Building.java)
+- Kelas Watchtower (src/main/java/bananarep/model/player/Watchtower.java) merupakan anak dari kelas Building (src/main/java/bananarep/model/player/Building.java)
+- Kelas Road (src/main/java/bananarep/model/player/Road.java) merupakan anak dari kelas Building (src/main/java/bananarep/model/player/Building.java)
+- Kelas BotPluginLoader (src/main/java/bananarep/plugin/BotPluginLoader.java) merupakan anak dari kelas PluginLoader (src/main/java/bananarep/plugin/PluginLoader.java)
+
+#### Composition
+- Kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) memiliki satu kelas TurnManager (src/main/java/bananarep/manager/TurnManager.java), satu kelas BoardContext (src/main/java/bananarep/context/BoardContext.java), satu kelas PlayerContext (src/main/java/bananarep/context/PlayerContext.java), dan banyak manajer lainnya.
+- Kelas BoardContext (src/main/java/bananarep/context/BoardContext.java) memiliki banyak kelas HexTile (src/main/java/bananarep/model/board/HexTile.java) dan banyak kelas Harbor (src/main/java/bananarep/model/board/Harbor.java)
+- Kelas PlayerContext (src/main/java/bananarep/context/PlayerContext.java) memiliki banyak kelas Player (src/main/java/bananarep/interfaces/Player.java)
+
+#### Interface
+- Interface Player (src/main/java/bananarep/interfaces/Player.java)
+- Interface GameState (src/main/java/bananarep/interfaces/GameState.java)
+- Interface ExperimentCard (src/main/java/bananarep/interfaces/ExperimentCard.java)
+- Interface TurnPhase (src/main/java/bananarep/interfaces/TurnPhase.java)
+- Interface PlayerStrategy (src/main/java/bananarep/interfaces/PlayerStrategy.java)
+
+#### Method Overriding dan Method Overloading
+- Method getBank pada kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) melakukan overriding dari interface GameState.
+- Method applyEffect pada kelas KnightCard (src/main/java/bananarep/model/card/KnightCard.java) melakukan overriding dari interface ExperimentCard.
+- Method init pada kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) memiliki beberapa overload dengan parameter yang berbeda.
+- Method moveRobber pada kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) memiliki overload untuk parameter int dan String.
+
+#### Polymorphism
+- Method playCard pada kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) menerima parameter interface ExperimentCard, namun dapat dijalankan dengan objek KnightCard, MonopolyCard, atau kartu temuan lainnya.
+- Kelas PlayerContext (src/main/java/bananarep/context/PlayerContext.java) memiliki atribut List of Player, namun daftar tersebut diisi dengan objek HumanPlayer atau BotPlayer.
+
+#### Java API Collection
+- Kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) memiliki Map untuk kebutuhan handleRobberActivation.
+- Kelas BoardContext (src/main/java/bananarep/context/BoardContext.java) memanfaatkan Java API stream filter dan collect pada method getTilesByToken.
+- Kelas PlayerContext (src/main/java/bananarep/context/PlayerContext.java) menggunakan List untuk menyimpan semua pemain.
+
+#### SOLID
+- S: Kelas BuildManager (src/main/java/bananarep/manager/BuildManager.java) hanya bertugas untuk mengelola validasi dan eksekusi pembangunan, sedangkan urusan giliran diatur oleh TurnManager (src/main/java/bananarep/manager/TurnManager.java).
+- S: Kelas DiceService (src/main/java/bananarep/infra/DiceService.java) hanya bertanggung jawab untuk logika pengocokan dadu.
+- O: Interface ExperimentCard (src/main/java/bananarep/interfaces/ExperimentCard.java) memungkinkan penambahan jenis kartu baru (termasuk via plugin) tanpa harus mengubah kode logika permainan yang sudah ada.
+- O: Interface MapGeneratorPlugin (src/main/java/bananarep/interfaces/MapGeneratorPlugin.java) memungkinkan pembuatan berbagai variasi algoritma pembuatan peta tanpa menyentuh kelas Board.
+- L: Objek HumanPlayer dan BotPlayer dapat digunakan secara bergantian di mana pun interface Player (src/main/java/bananarep/interfaces/Player.java) dibutuhkan tanpa merusak perilaku sistem.
+- I: Interface TurnPhase (src/main/java/bananarep/interfaces/TurnPhase.java) hanya mendefinisikan metode siklus hidup fase yang spesifik, sehingga implementasinya tidak terbebani oleh metode yang tidak relevan.
+- D: Kelas GameFacade (src/main/java/bananarep/infra/GameFacade.java) bergantung pada abstraksi seperti interface Player dan ExperimentCard daripada bergantung langsung pada kelas konkretnya.
+- D: TurnManager bergantung pada interface TurnPhase untuk mengelola transisi antar tahap permainan.
+
+### Implementasi Fitur Lanjut
+
+#### Multithreading
+Aplikasi Banana Republic memanfaatkan multithreading untuk menjaga antarmuka pengguna (UI) tetap responsif saat melakukan tugas-tugas di latar belakang serta untuk keperluan animasi yang mulus.
+- **TimerService (src/main/java/bananarep/infra/TimerService.java)**: Menggunakan `ScheduledExecutorService` untuk menjalankan thread khusus (`timer-thread`) yang menghitung mundur waktu giliran pemain. Dibuat threading agar penghitungan waktu tidak memblokir UI thread, dan pembaruan ke UI dilakukan secara aman menggunakan `Platform.runLater()`.
+- **AnimationTimer (src/main/java/bananarep/gui/base/AnimatedScreen.java)**: Digunakan oleh kelas-kela visual (seperti `MainMenuScreen` dan `EndingScreen`) untuk merender animasi awan dan kembang api. Thread ini berjalan sinkron dengan refresh rate monitor untuk menjamin kelancaran visual.
+- **GameEventBus (src/main/java/bananarep/infra/GameEventBus.java)**: Menggunakan struktur data thread-safe seperti `ConcurrentHashMap` dan `CopyOnWriteArrayList` untuk menangani publikasi kejadian game yang bisa dipicu dari berbagai thread (misal: dari timer atau bot).
+- **Double-Checked Locking (src/main/java/bananarep/infra/GameFacade.java)**: Menggunakan keyword `volatile` dan `synchronized` pada implementasi Singleton untuk memastikan instansi manajer hanya dibuat satu kali meskipun diakses oleh banyak thread secara bersamaan.
+
+#### Assertion
+Konsep assertion diimplementasikan pada fungsi-fungsi krusial untuk memastikan integritas algoritma dan validitas status permainan (Game State).
+- **ProductionManager (src/main/java/bananarep/manager/ProductionManager.java)**: Method `produce(int diceTotal)` memiliki `assert diceTotal >= 2 && diceTotal <= 12 && diceTotal != 7` untuk memastikan logika produksi hanya dijalankan pada hasil dadu yang valid dan bukan angka 7 (yang merupakan tugas Robber).
+- **HumanPlayer (src/main/java/bananarep/model/player/HumanPlayer.java)**: Method `removeResource(ResourceType type, int amount)` menggunakan `assert getResourceCount(type) >= amount` untuk menjamin bahwa saldo sumber daya pemain tidak pernah menjadi negatif setelah sebuah transaksi.
+- **TradeManager (src/main/java/bananarep/manager/TradeManager.java)**: Method `acceptPlayerTrade` melakukan serangkaian assertion untuk memastikan kedua pemain yang terlibat tidak null dan Map penawaran sumber daya telah terisi dengan benar sebelum transaksi dieksekusi.
+- **LargestArmyCard & LongestRoadCard (src/main/java/bananarep/model/card/)**: Menggunakan assertion untuk memastikan bahwa pemindahan kepemilikan kartu prestasi hanya terjadi jika pemain baru telah memenuhi batas minimum (misal: minimal 3 Knight atau minimal 5 jalan tersambung).
+- BuildManager (src/main/java/bananarep/manager/BuildManager.java): Digunakan secara internal melalui Command pattern untuk memastikan seluruh dependensi manajer telah terinjeksi dengan benar sebelum aksi pembangunan dilakukan.
+
+### Bonus Yang Dikerjakan
+
+#### 1. Pemain Bot (Bot Plugin System)
+Aplikasi menyediakan fitur Pemain Bot yang dapat dikendalikan oleh algoritma kecerdasan buatan. Bot ini tidak hanya sekadar hardcoded, melainkan diimplementasikan menggunakan sistem plugin yang modular.
+- **Pendekatan**: Menggunakan **Pola Desain Strategy** dan **Dynamic Class Loading**. Logika keputusan bot dipisahkan ke dalam interface `PlayerStrategy`. Kelas `BotPluginLoader` memanfaatkan `URLClassLoader` untuk memuat file `.jar` eksternal yang berisi implementasi strategi baru secara dinamis saat aplikasi berjalan. Hal ini memungkinkan pengguna menambahkan tingkat kesulitan bot yang berbeda tanpa perlu mengompilasi ulang kode utama aplikasi.
+
+#### 2. BGM & SFX Engine
+Sistem audio yang komprehensif untuk meningkatkan pengalaman bermain melalui musik latar (BGM) dan efek suara (SFX) yang responsif terhadap kejadian dalam game.
+- **Pendekatan**: Mengimplementasikan `SoundManager` sebagai **Singleton** untuk mengelola seluruh siklus hidup audio. Menggunakan kelas `AudioClip` dari JavaFX untuk efek suara instan (seperti bunyi pembangunan atau pelemparan dadu) karena memiliki latensi rendah, dan `MediaPlayer` untuk musik latar yang looping (seperti di layar Lobby atau Ending). Sistem ini juga dilengkapi dengan mekanisme cache untuk mencegah pemuatan ulang file audio yang sama secara berulang.
+
+#### 3. Animasi Background
+Untuk menciptakan suasana permainan yang lebih hidup dan estetis, aplikasi dilengkapi dengan berbagai elemen visual dinamis di berbagai layar utama.
+- **Pendekatan**: Menggunakan `AnimationTimer` dan sistem partikel berbasis `Canvas`. 
+    - Pada **MainMenuScreen**, terdapat sistem partikel awan yang bergerak secara horizontal dengan kecepatan acak untuk mensimulasikan atmosfer pulau.
+    - Pada **EndingScreen**, terdapat simulasi kembang api yang kompleks di mana setiap ledakan dihitung secara matematis menggunakan hukum fisika sederhana (gravitasi dan dissipasi partikel) dan dirender langsung ke `GraphicsContext2D` untuk menjaga performa tetap optimal.
+    - Menggunakan **JavaFX Transitions** (`FadeTransition`, `TranslateTransition`, `RotateTransition`) untuk animasi masuk/keluar elemen UI agar terlihat lebih halus dan modern.
+
+#### 4. Generator Peta Algoritmik (Map Infrastructure)
+Meskipun fitur pemuatan plugin peta bersifat opsional, aplikasi telah membangun infrastruktur dasar yang sangat solid untuk mendukung variasi peta.
+- **Pendekatan**: Mengimplementasikan `StandardMapGenerator` yang menggunakan **Cube Coordinates System** untuk merepresentasikan peta heksagonal. Logika pembuatan peta dilakukan secara algoritmik (derive intersection dan path dari koordinat ubin) daripada hardcoded manual, sehingga sistem sangat siap jika ingin dikembangkan lebih lanjut untuk mendukung generator peta acak atau pemuatan peta kustom melalui interface `MapGeneratorPlugin`.
+

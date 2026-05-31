@@ -50,6 +50,7 @@ public class BotManager {
     }
 
     private final Map<Player, String> lastProcessedKey = new HashMap<>();
+    private boolean isExecutingTurn = false;
 
     private void handleTurnStarted(GameEvent e) {
         Player current = facade.getCurrentPlayer();
@@ -66,13 +67,11 @@ public class BotManager {
         String instruction = e.getPayload() != null ? e.getPayload().toString() : "";
         
         // Buat key yang unik: NamaBot + Instruksi + (Step jika setup)
+        // Dadu tie-breaker tetap aman karena instruksi/step akan berubah jika terjadi tie.
         String uniqueKey = botName + "|" + instruction;
         if (facade.isSetupPhase()) {
             try {
                 uniqueKey += "|" + facade.getTurnManager().getSetupPhase().getCurrentStep();
-                if (instruction.toLowerCase().contains("dadu") || instruction.toLowerCase().contains("urutan")) {
-                    uniqueKey += "|ev" + System.identityHashCode(e);
-                }
             } catch (Exception ex) {
                 // Ignore
             }
@@ -82,6 +81,7 @@ public class BotManager {
             return;
         }
         lastProcessedKey.put(bot, uniqueKey);
+        isExecutingTurn = false; // Reset flag for new turn event
 
         System.out.println("[BotManager] Turn started for bot: " + botName + ". Instruction: " + instruction);
 
@@ -96,11 +96,8 @@ public class BotManager {
                 }
 
                 if (facade.isSetupPhase()) {
-                    System.out.println("[BotManager] Bot " + botName + " executing SETUP turn. Step: " + 
-                        facade.getTurnManager().getSetupPhase().getCurrentStep());
                     executeSetupTurn(bot, instruction);
                 } else {
-                    System.out.println("[BotManager] Bot " + botName + " executing NORMAL turn.");
                     executeNormalTurn(bot);
                 }
             } catch (Exception ex) {
@@ -113,56 +110,57 @@ public class BotManager {
     }
 
     private void executeSetupTurn(BotPlayer bot, String instruction) {
-        String lowerInstr = instruction.toLowerCase();
-
-        if (lowerInstr.contains("dadu") || lowerInstr.contains("urutan")) {
-            System.out.println("[BotManager] Bot " + bot.getName() + " rolling for order.");
-            facade.rollDice(bot, 0, 0);
-            return;
-        }
-
-        if (lowerInstr.contains("pantau") || lowerInstr.contains("pos") || lowerInstr.contains("settlement")) {
-            List<Intersection> allInters = facade.getBoard().getAllIntersections();
-            List<Intersection> validIntersections = allInters.stream()
-                    .filter(i -> isIntersectionValidForSettlement(i))
-                    .collect(Collectors.toList());
-            
-            System.out.println("[BotManager] Bot " + bot.getName() + " found " + validIntersections.size() + 
-                " valid intersections out of " + allInters.size() + " total.");
-            
-            if (!validIntersections.isEmpty()) {
-                Collections.shuffle(validIntersections);
-                Intersection choice = validIntersections.get(0);
-                System.out.println("[BotManager] Bot " + bot.getName() + " building Pos Pantau at " + choice.getId());
-                facade.buildSettlement(bot, String.valueOf(choice.getId()));
-            } else {
-                System.err.println("[BotManager] FATAL: No valid intersection found for " + bot.getName());
+        bananarep.phase.SetupPhase.SetupStep step = facade.getTurnManager().getSetupPhase().getCurrentStep();
+        System.out.println("[BotManager] executeSetupTurn for " + bot.getName() + " | Step: " + step);
+        
+        switch (step) {
+            case DETERMINE_ORDER -> {
+                System.out.println("[BotManager] Bot " + bot.getName() + " rolling for order.");
+                facade.rollDice(bot, 0, 0);
             }
-        } else if (lowerInstr.contains("pipa") || lowerInstr.contains("transportasi") || lowerInstr.contains("road")) {
-            String pendingId = facade.getPendingSetupIntersectionId();
-            if (pendingId != null) {
-                Intersection inter = facade.getBoard().getIntersectionById(Integer.parseInt(pendingId));
-                List<Path> validPaths = facade.getBoard().getPathsFromIntersection(inter).stream()
-                        .filter(p -> p.isEmpty())
+            case ROUND1_PLACE_SETTLEMENT, ROUND2_PLACE_SETTLEMENT -> {
+                List<Intersection> allInters = facade.getBoard().getAllIntersections();
+                List<Intersection> validIntersections = allInters.stream()
+                        .filter(i -> isIntersectionValidForSettlement(i))
                         .collect(Collectors.toList());
                 
-                System.out.println("[BotManager] Bot " + bot.getName() + " found " + validPaths.size() + " valid paths at intersection " + pendingId);
-                
-                if (!validPaths.isEmpty()) {
-                    Collections.shuffle(validPaths);
-                    Path choice = validPaths.get(0);
-                    System.out.println("[BotManager] Bot " + bot.getName() + " building Pipa Transportasi at path " + choice.getId());
-                    facade.buildRoad(bot, String.valueOf(choice.getId()));
+                if (!validIntersections.isEmpty()) {
+                    Collections.shuffle(validIntersections);
+                    Intersection choice = validIntersections.get(0);
+                    System.out.println("[BotManager] Bot " + bot.getName() + " building Pos Pantau at " + choice.getId());
+                    facade.buildSettlement(bot, String.valueOf(choice.getId()));
                 } else {
-                    System.err.println("[BotManager] FATAL: No valid path found at " + pendingId + " for " + bot.getName());
+                    System.err.println("[BotManager] FATAL: No valid intersection found for " + bot.getName());
                 }
-            } else {
-                System.err.println("[BotManager] ERROR: pendingId is null for road turn!");
             }
+            case ROUND1_PLACE_ROAD, ROUND2_PLACE_ROAD -> {
+                String pendingId = facade.getPendingSetupIntersectionId();
+                if (pendingId != null) {
+                    Intersection inter = facade.getBoard().getIntersectionById(Integer.parseInt(pendingId));
+                    List<Path> validPaths = facade.getBoard().getPathsFromIntersection(inter).stream()
+                            .filter(p -> p.isEmpty())
+                            .collect(Collectors.toList());
+                    
+                    if (!validPaths.isEmpty()) {
+                        Collections.shuffle(validPaths);
+                        Path choice = validPaths.get(0);
+                        System.out.println("[BotManager] Bot " + bot.getName() + " building Pipa Transportasi at path " + choice.getId());
+                        facade.buildRoad(bot, String.valueOf(choice.getId()));
+                    } else {
+                        System.err.println("[BotManager] FATAL: No valid path found at " + pendingId + " for " + bot.getName());
+                    }
+                }
+            }
+            default -> {}
         }
     }
 
     private void executeNormalTurn(BotPlayer bot) {
+        if (isExecutingTurn) {
+            System.out.println("[BotManager] Already executing turn for " + bot.getName() + ", skip.");
+            return;
+        }
+
         // 1. Roll dice jika belum
         if (!facade.hasRolledThisTurn()) {
             System.out.println("[BotManager] Bot " + bot.getName() + " rolling dice.");
@@ -170,11 +168,16 @@ public class BotManager {
             
             // Tunggu sebentar setelah roll sebelum melakukan aksi lain
             PauseTransition pause = new PauseTransition(Duration.seconds(1.0));
-            pause.setOnFinished(e -> executeNormalTurn(bot));
+            pause.setOnFinished(e -> {
+                if (facade.getCurrentPlayer() == bot) {
+                    executeNormalTurn(bot);
+                }
+            });
             pause.play();
             return;
         }
 
+        isExecutingTurn = true;
         // 2. Eksekusi strategi bot (pembangunan, perdagangan, main kartu)
         System.out.println("[BotManager] Bot " + bot.getName() + " calling strategy.takeTurn()");
         bot.executeTurn(facade);
@@ -182,7 +185,14 @@ public class BotManager {
         // 3. Akhiri giliran
         System.out.println("[BotManager] Bot " + bot.getName() + " ending turn.");
         PauseTransition endPause = new PauseTransition(Duration.seconds(1.0));
-        endPause.setOnFinished(e -> facade.endTurn(bot));
+        endPause.setOnFinished(e -> {
+            isExecutingTurn = false;
+            if (facade.getCurrentPlayer() == bot) {
+                facade.endTurn(bot);
+            } else {
+                System.out.println("[BotManager] Bot " + bot.getName() + " sudah bukan player aktif, skip endTurn.");
+            }
+        });
         endPause.play();
     }
 

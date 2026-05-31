@@ -6,17 +6,12 @@ import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.Player;
 import bananarep.manager.RobberManager;
 import bananarep.model.board.ResourceType;
-import javafx.animation.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.util.Duration;
-import bananarep.gui.dialog.DialogUtils;
 import bananarep.gui.utils.AnimationUtils;
 import bananarep.gui.utils.ImageUtils;
 
@@ -102,7 +97,8 @@ public class DiscardDialogController {
 
         int total = player.getTotalResourceCount();
         Label desc = new Label(
-                "A " + diceRoll + " was rolled. " + player.getName() + ", you have " + total + " cards. You must discard " + requiredDiscard);
+                "A " + diceRoll + " was rolled. " + player.getName() + ", you have " + total
+                        + " cards. You must discard " + requiredDiscard);
         desc.setFont(FontLoader.interBold(14));
         desc.setTextFill(Color.web(BananaTheme.BROWN_HEX));
         desc.setAlignment(Pos.CENTER);

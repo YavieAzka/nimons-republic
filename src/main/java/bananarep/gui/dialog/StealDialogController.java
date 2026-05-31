@@ -11,15 +11,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
-import javafx.scene.control.ScrollBar;
 import bananarep.gui.components.BananaButton;
 import java.util.List;
-import bananarep.gui.dialog.DialogUtils;
 import bananarep.gui.utils.AnimationUtils;
 import bananarep.gui.utils.ImageUtils;
 

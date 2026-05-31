@@ -143,39 +143,39 @@ public class GameScreen extends AnimatedScreen {
         root.setRight(rightPanel.getRoot());
         root.setBottom(bottomBar.getRoot());
 
-        // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
-        root.setOnKeyPressed(event -> {
-            Player p = facade.getCurrentPlayer();
-            if (p == null || p instanceof bananarep.model.player.BotPlayer)
-                return;
-            if (!facade.hasRolledThisTurn())
-                return; // hanya setelah roll
+        // // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
+        // root.setOnKeyPressed(event -> {
+        // Player p = facade.getCurrentPlayer();
+        // if (p == null || p instanceof bananarep.model.player.BotPlayer)
+        // return;
+        // if (!facade.hasRolledThisTurn())
+        // return; // hanya setelah roll
 
-            switch (event.getCode()) {
-                case W -> {
-                    p.addResource(ResourceType.WOOD, 5);
-                    refreshUI();
-                }
-                case B -> {
-                    p.addResource(ResourceType.BRICK, 5);
-                    refreshUI();
-                }
-                case H -> {
-                    p.addResource(ResourceType.WHEAT, 5);
-                    refreshUI();
-                }
-                case O -> {
-                    p.addResource(ResourceType.ORE, 5);
-                    refreshUI();
-                }
-                case N -> {
-                    p.addResource(ResourceType.BANANA, 5);
-                    refreshUI();
-                }
-                default -> {
-                }
-            }
-        });
+        // switch (event.getCode()) {
+        // case W -> {
+        // p.addResource(ResourceType.WOOD, 5);
+        // refreshUI();
+        // }
+        // case B -> {
+        // p.addResource(ResourceType.BRICK, 5);
+        // refreshUI();
+        // }
+        // case H -> {
+        // p.addResource(ResourceType.WHEAT, 5);
+        // refreshUI();
+        // }
+        // case O -> {
+        // p.addResource(ResourceType.ORE, 5);
+        // refreshUI();
+        // }
+        // case N -> {
+        // p.addResource(ResourceType.BANANA, 5);
+        // refreshUI();
+        // }
+        // default -> {
+        // }
+        // }
+        // });
 
         /*
          * root.setOnKeyPressed(event -> {

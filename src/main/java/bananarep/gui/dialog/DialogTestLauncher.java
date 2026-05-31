@@ -21,12 +21,9 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import bananarep.gui.dialog.DialogUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -113,21 +110,47 @@ public class DialogTestLauncher extends Application {
             }
 
             @Override
-            public void buildRoad(Player p, String id) {}
+            public void buildRoad(Player p, String id) {
+            }
+
             @Override
-            public void buildSettlement(Player p, String id) {}
+            public void buildSettlement(Player p, String id) {
+            }
+
             @Override
-            public void buildCity(Player p, String id) {}
+            public void buildCity(Player p, String id) {
+            }
+
             @Override
-            public void buyDevelopmentCard(Player p) {}
+            public void buyDevelopmentCard(Player p) {
+            }
+
             @Override
-            public void moveRobber(Player p, String id) {}
-            @Override public void stealResource(Player t, Player v) {}
-            @Override public void endTurn(Player p) {}
-            @Override public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {}
-            @Override public boolean isSetupPhase() { return false; }
-            @Override public TurnContext getTurnContext() { return null; }
-            };
+            public void moveRobber(Player p, String id) {
+            }
+
+            @Override
+            public void stealResource(Player t, Player v) {
+            }
+
+            @Override
+            public void endTurn(Player p) {
+            }
+
+            @Override
+            public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+            }
+
+            @Override
+            public boolean isSetupPhase() {
+                return false;
+            }
+
+            @Override
+            public TurnContext getTurnContext() {
+                return null;
+            }
+        };
 
         return new CardManager(cardCtx, pCtx, turnCtx, deck, gs) {
             @Override
@@ -321,37 +344,112 @@ public class DialogTestLauncher extends Application {
             PlayerContext pCtx = new PlayerContext(List.of(thief, v1, v2));
 
             bananarep.interfaces.GameState dummyState = new bananarep.interfaces.GameState() {
-                @Override public List<Player> getAllPlayers() { return List.of(thief, v1, v2); }
-                @Override public Bank getBank() {
+                @Override
+                public List<Player> getAllPlayers() {
+                    return List.of(thief, v1, v2);
+                }
+
+                @Override
+                public Bank getBank() {
                     return new Bank() {
-                        @Override public boolean hasResource(ResourceType r, int amt) { return true; }
-                        @Override public void takeResource(ResourceType r, int amt) {}
-                        @Override public void returnResource(ResourceType r, int amt) {}
-                        @Override public int getStock(ResourceType r) { return 19; }
+                        @Override
+                        public boolean hasResource(ResourceType r, int amt) {
+                            return true;
+                        }
+
+                        @Override
+                        public void takeResource(ResourceType r, int amt) {
+                        }
+
+                        @Override
+                        public void returnResource(ResourceType r, int amt) {
+                        }
+
+                        @Override
+                        public int getStock(ResourceType r) {
+                            return 19;
+                        }
                     };
                 }
-                @Override public void logAction(String msg) { log(msg); }
-                @Override public boolean isDeckEmpty() { return false; }
-                @Override public void drawDevelopmentCard(Player p) {}
-                @Override public Player getLongestRoadHolder() { return null; }
-                @Override public void setLongestRoadHolder(Player p) {}
-                @Override public Player getLargestArmyHolder() { return null; }
-                @Override public void setLargestArmyHolder(Player p) {}
 
-                @Override public void buildRoad(Player p, String id) {}
-                @Override public void buildSettlement(Player p, String id) {}
-                @Override public void buildCity(Player p, String id) {}
-                @Override public void buyDevelopmentCard(Player p) {}
-                @Override public void moveRobber(Player p, String id) {}
-                @Override public void stealResource(Player t, Player v) {}
-                @Override public void endTurn(Player p) {}
-                @Override public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {}
-                @Override public boolean isSetupPhase() { return false; }
-                @Override public TurnContext getTurnContext() { return null; }
-                };
+                @Override
+                public void logAction(String msg) {
+                    log(msg);
+                }
 
-            bananarep.model.board.Board standardBoard = new bananarep.model.board.StandardMapGenerator().generateBoard();
-            
+                @Override
+                public boolean isDeckEmpty() {
+                    return false;
+                }
+
+                @Override
+                public void drawDevelopmentCard(Player p) {
+                }
+
+                @Override
+                public Player getLongestRoadHolder() {
+                    return null;
+                }
+
+                @Override
+                public void setLongestRoadHolder(Player p) {
+                }
+
+                @Override
+                public Player getLargestArmyHolder() {
+                    return null;
+                }
+
+                @Override
+                public void setLargestArmyHolder(Player p) {
+                }
+
+                @Override
+                public void buildRoad(Player p, String id) {
+                }
+
+                @Override
+                public void buildSettlement(Player p, String id) {
+                }
+
+                @Override
+                public void buildCity(Player p, String id) {
+                }
+
+                @Override
+                public void buyDevelopmentCard(Player p) {
+                }
+
+                @Override
+                public void moveRobber(Player p, String id) {
+                }
+
+                @Override
+                public void stealResource(Player t, Player v) {
+                }
+
+                @Override
+                public void endTurn(Player p) {
+                }
+
+                @Override
+                public void maritimeTrade(Player p, ResourceType gt, int ga, ResourceType rt, int ra) {
+                }
+
+                @Override
+                public boolean isSetupPhase() {
+                    return false;
+                }
+
+                @Override
+                public TurnContext getTurnContext() {
+                    return null;
+                }
+            };
+
+            bananarep.model.board.Board standardBoard = new bananarep.model.board.StandardMapGenerator()
+                    .generateBoard();
+
             // Place building to unlock a couple of harbors for thief (e.g. Wood, general)
             int placedCount = 0;
             for (bananarep.model.board.Harbor h : standardBoard.getAllHarbors()) {
@@ -360,14 +458,14 @@ public class DialogTestLauncher extends Application {
                 if (inter != null && inter.getBuilding() == null) {
                     inter.setBuilding(new bananarep.model.player.Watchtower(thief, interId));
                     placedCount++;
-                    if (placedCount >= 3) break;
+                    if (placedCount >= 3)
+                        break;
                 }
             }
 
             bananarep.manager.TradeManager tm = new bananarep.manager.TradeManager(
-                dummyState,
-                standardBoard
-            );
+                    dummyState,
+                    standardBoard);
 
             dummyFacade.init(null, null, null, null, null, tm, null, null, standardBoard);
             dummyFacade.setContexts(null, null, pCtx, null, null);

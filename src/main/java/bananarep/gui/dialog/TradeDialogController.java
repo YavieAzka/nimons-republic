@@ -19,8 +19,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -136,7 +134,8 @@ public class TradeDialogController {
         if (domestic) {
             domesticTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
             domesticTab.setOpacity(1.0);
-            domesticTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            domesticTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
+                    + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
 
             maritimeTab.setTextFill(Color.web("#9A8060"));
             maritimeTab.setOpacity(0.65);
@@ -146,7 +145,8 @@ public class TradeDialogController {
         } else {
             maritimeTab.setTextFill(Color.web(BananaTheme.BROWN_HEX));
             maritimeTab.setOpacity(1.0);
-            maritimeTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
+            maritimeTab.setStyle("-fx-border-color: transparent transparent " + BananaTheme.BROWN_HEX
+                    + " transparent; -fx-border-width: 0 0 3 0; -fx-padding: 0 0 2 0; -fx-cursor: hand;");
 
             domesticTab.setTextFill(Color.web("#9A8060"));
             domesticTab.setOpacity(0.65);
@@ -194,10 +194,9 @@ public class TradeDialogController {
         refreshPlayerList();
 
         body.getChildren().addAll(
-            giveLabel, giveRow,
-            receiveLabel, receiveRow,
-            offerLabel, playerListContainer
-        );
+                giveLabel, giveRow,
+                receiveLabel, receiveRow,
+                offerLabel, playerListContainer);
         return body;
     }
 
@@ -209,11 +208,11 @@ public class TradeDialogController {
         tile.setPadding(new Insets(8, 6, 8, 6));
         tile.setStyle(
                 "-fx-background-color: " + BananaTheme.GOLD_HEX + ";" +
-                "-fx-background-radius: 10;" +
-                "-fx-border-color: #C8A830;" +
-                "-fx-border-width: 2;" +
-                "-fx-border-radius: 10;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 4, 0, 0, 1);");
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: #C8A830;" +
+                        "-fx-border-width: 2;" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 4, 0, 0, 1);");
 
         Node icon = loadResourceIcon(type, 40);
         StackPane iconBox = new StackPane(icon);
@@ -300,28 +299,26 @@ public class TradeDialogController {
         boolean canPlus = current < maxLimit;
 
         minus.setStyle(
-            "-fx-background-color: " + (canMinus ? BananaTheme.GOLD_DARK_HEX : "rgba(0,0,0,0.15)") + ";" +
-            "-fx-background-radius: 12;" +
-            "-fx-min-width: 22;" +
-            "-fx-min-height: 22;" +
-            "-fx-max-width: 22;" +
-            "-fx-max-height: 22;" +
-            "-fx-alignment: center;" +
-            "-fx-cursor: " + (canMinus ? "hand" : "default") + ";" +
-            "-fx-opacity: " + (canMinus ? "1.0" : "0.5") + ";"
-        );
+                "-fx-background-color: " + (canMinus ? BananaTheme.GOLD_DARK_HEX : "rgba(0,0,0,0.15)") + ";" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-min-width: 22;" +
+                        "-fx-min-height: 22;" +
+                        "-fx-max-width: 22;" +
+                        "-fx-max-height: 22;" +
+                        "-fx-alignment: center;" +
+                        "-fx-cursor: " + (canMinus ? "hand" : "default") + ";" +
+                        "-fx-opacity: " + (canMinus ? "1.0" : "0.5") + ";");
 
         plus.setStyle(
-            "-fx-background-color: " + (canPlus ? BananaTheme.GOLD_DARK_HEX : "rgba(0,0,0,0.15)") + ";" +
-            "-fx-background-radius: 12;" +
-            "-fx-min-width: 22;" +
-            "-fx-min-height: 22;" +
-            "-fx-max-width: 22;" +
-            "-fx-max-height: 22;" +
-            "-fx-alignment: center;" +
-            "-fx-cursor: " + (canPlus ? "hand" : "default") + ";" +
-            "-fx-opacity: " + (canPlus ? "1.0" : "0.5") + ";"
-        );
+                "-fx-background-color: " + (canPlus ? BananaTheme.GOLD_DARK_HEX : "rgba(0,0,0,0.15)") + ";" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-min-width: 22;" +
+                        "-fx-min-height: 22;" +
+                        "-fx-max-width: 22;" +
+                        "-fx-max-height: 22;" +
+                        "-fx-alignment: center;" +
+                        "-fx-cursor: " + (canPlus ? "hand" : "default") + ";" +
+                        "-fx-opacity: " + (canPlus ? "1.0" : "0.5") + ";");
     }
 
     private void refreshPlayerList() {
@@ -352,14 +349,13 @@ public class TradeDialogController {
         String bgCol = isSelected ? getPlayerRgbaColor(p.getColor()) : "transparent";
 
         tile.setStyle(
-            "-fx-background-color: " + bgCol + ";" +
-            "-fx-background-radius: 8;" +
-            "-fx-border-color: " + borderCol + ";" +
-            "-fx-border-width: " + borderW + ";" +
-            "-fx-border-radius: 8;" +
-            "-fx-opacity: " + (isEligible ? "1.0" : "0.5") + ";" +
-            "-fx-cursor: " + (isEligible ? "hand" : "default") + ";"
-        );
+                "-fx-background-color: " + bgCol + ";" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-color: " + borderCol + ";" +
+                        "-fx-border-width: " + borderW + ";" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-opacity: " + (isEligible ? "1.0" : "0.5") + ";" +
+                        "-fx-cursor: " + (isEligible ? "hand" : "default") + ";");
 
         String colorName = p.getColor().name();
         String minionPath = switch (colorName) {
@@ -375,7 +371,8 @@ public class TradeDialogController {
         name.setFont(FontLoader.pixelBold(10));
         name.setTextFill(Color.web(BananaTheme.BROWN_HEX));
         if (isSelected) {
-            name.setStyle("-fx-border-color: transparent transparent " + getPlayerHexColor(p.getColor()) + " transparent; -fx-border-width: 0 0 1.5 0;");
+            name.setStyle("-fx-border-color: transparent transparent " + getPlayerHexColor(p.getColor())
+                    + " transparent; -fx-border-width: 0 0 1.5 0;");
         }
 
         if (isEligible) {
@@ -418,40 +415,38 @@ public class TradeDialogController {
     private void handleSubmit() {
         try {
             if (isDomesticTab) {
-                if (selectedTargetPlayer == null) return;
+                if (selectedTargetPlayer == null)
+                    return;
                 TradeCommand tradeCmd = new TradeCommand(
-                    facade.getTradeManager(),
-                    offeringPlayer,
-                    selectedTargetPlayer,
-                    offerMap,
-                    requestMap
-                );
+                        facade.getTradeManager(),
+                        offeringPlayer,
+                        selectedTargetPlayer,
+                        offerMap,
+                        requestMap);
                 tradeCmd.executeCmd();
 
                 facade.getEventBus().publish(new GameEvent(
-                    GameEvent.EventType.TRADE_ACCEPTED,
-                    offeringPlayer.getName(),
-                    null
-                ));
+                        GameEvent.EventType.TRADE_ACCEPTED,
+                        offeringPlayer.getName(),
+                        null));
             } else {
-                if (selectedGiveResource == null || selectedReceiveResource == null) return;
+                if (selectedGiveResource == null || selectedReceiveResource == null)
+                    return;
                 int giveAmount = selectedRatio;
                 TradeCommand tradeCmd = new TradeCommand(
-                    facade.getTradeManager(),
-                    offeringPlayer,
-                    selectedGiveResource,
-                    giveAmount,
-                    selectedReceiveResource,
-                    1,
-                    selectedRatio
-                );
+                        facade.getTradeManager(),
+                        offeringPlayer,
+                        selectedGiveResource,
+                        giveAmount,
+                        selectedReceiveResource,
+                        1,
+                        selectedRatio);
                 tradeCmd.executeCmd();
 
                 facade.getEventBus().publish(new GameEvent(
-                    GameEvent.EventType.MARITIME_TRADE_DONE,
-                    offeringPlayer.getName(),
-                    selectedGiveResource + ":" + giveAmount + "->" + selectedReceiveResource
-                ));
+                        GameEvent.EventType.MARITIME_TRADE_DONE,
+                        offeringPlayer.getName(),
+                        selectedGiveResource + ":" + giveAmount + "->" + selectedReceiveResource));
             }
 
             hide();
@@ -459,7 +454,8 @@ public class TradeDialogController {
                 onComplete.run();
             }
         } catch (Exception ex) {
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.ERROR);
             alert.initOwner(overlayPane.getScene().getWindow());
             alert.setTitle("Trade Error");
             alert.setHeaderText(null);
@@ -469,11 +465,12 @@ public class TradeDialogController {
     }
 
     private void refreshSubmitButton() {
-        if (submitBtn == null) return;
+        if (submitBtn == null)
+            return;
 
         if (!isDomesticTab) {
-            boolean valid = selectedGiveResource != null 
-                    && selectedReceiveResource != null 
+            boolean valid = selectedGiveResource != null
+                    && selectedReceiveResource != null
                     && selectedGiveResource != selectedReceiveResource
                     && offeringPlayer.getResourceCount(selectedGiveResource) >= selectedRatio;
             submitBtn.setDisable(!valid);
@@ -505,7 +502,8 @@ public class TradeDialogController {
     }
 
     private String getPlayerHexColor(PlayerColor color) {
-        if (color == null) return "#C8A830";
+        if (color == null)
+            return "#C8A830";
         return switch (color) {
             case RED -> "#E25C3A";
             case BLUE -> "#4A8FD4";
@@ -517,7 +515,8 @@ public class TradeDialogController {
     }
 
     private String getPlayerRgbaColor(PlayerColor color) {
-        if (color == null) return "transparent";
+        if (color == null)
+            return "transparent";
         return switch (color) {
             case RED -> "rgba(226, 92, 58, 0.22)";
             case BLUE -> "rgba(74, 143, 212, 0.22)";
@@ -563,7 +562,8 @@ public class TradeDialogController {
         }
         for (bananarep.model.board.Intersection intersection : facade.getBoard().getAllIntersections()) {
             bananarep.model.player.Building building = intersection.getBuilding();
-            if (building == null || !building.getOwner().equals(offeringPlayer)) continue;
+            if (building == null || !building.getOwner().equals(offeringPlayer))
+                continue;
 
             List<bananarep.model.board.Harbor> harbors = facade.getBoard().getHarborsAtIntersection(intersection);
             for (bananarep.model.board.Harbor harbor : harbors) {
@@ -609,21 +609,19 @@ public class TradeDialogController {
         receiveResourceRowContainer.setAlignment(Pos.CENTER_LEFT);
 
         body.getChildren().addAll(
-            pickLabel, scrollPane,
-            giveSectionBox,
-            receiveLabel, receiveResourceRowContainer
-        );
+                pickLabel, scrollPane,
+                giveSectionBox,
+                receiveLabel, receiveResourceRowContainer);
 
         // Find default unlocked trade option (first usable option)
         List<HarborOption> options = List.of(
-            new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
-            new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
-            new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
-            new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
-            new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
-            new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
-            new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png")
-        );
+                new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
+                new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
+                new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
+                new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
+                new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
+                new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
+                new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png"));
 
         for (HarborOption opt : options) {
             boolean isUnlocked = (opt.ratio == 4) || hasHarbor(opt.ratio, opt.resourceType);
@@ -631,7 +629,8 @@ public class TradeDialogController {
             if (opt.isSpecific) {
                 hasEnoughResource = offeringPlayer.getResourceCount(opt.resourceType) >= opt.ratio;
             } else {
-                hasEnoughResource = List.of(ResourceType.values()).stream().anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
+                hasEnoughResource = List.of(ResourceType.values()).stream()
+                        .anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
             }
             if (isUnlocked && hasEnoughResource) {
                 selectedRatio = opt.ratio;
@@ -649,33 +648,35 @@ public class TradeDialogController {
     }
 
     private void refreshMaritimeUI() {
-        if (harborCardsListContainer == null) return;
+        if (harborCardsListContainer == null)
+            return;
         harborCardsListContainer.getChildren().clear();
 
         List<HarborOption> options = List.of(
-            new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
-            new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
-            new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
-            new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
-            new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
-            new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
-            new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png")
-        );
+                new HarborOption("Bank Trade", 4, false, null, "/assets/buildings/bank/Bank.png"),
+                new HarborOption("Wood Port", 2, true, ResourceType.WOOD, "/assets/icons/resources/Wood.png"),
+                new HarborOption("Brick Port", 2, true, ResourceType.BRICK, "/assets/icons/resources/Brick.png"),
+                new HarborOption("Wheat Port", 2, true, ResourceType.WHEAT, "/assets/icons/resources/Wheat.png"),
+                new HarborOption("Rock Port", 2, true, ResourceType.ORE, "/assets/icons/resources/Rock.png"),
+                new HarborOption("Banana Port", 2, true, ResourceType.BANANA, "/assets/icons/resources/Banana.png"),
+                new HarborOption("General Port", 3, false, null, "/assets/icons/others/GeneralIcon.png"));
 
         for (HarborOption opt : options) {
             boolean isUnlocked = (opt.ratio == 4) || hasHarbor(opt.ratio, opt.resourceType);
 
-            // A card is usable if unlocked AND the player has enough of the offered resource to meet the ratio
+            // A card is usable if unlocked AND the player has enough of the offered
+            // resource to meet the ratio
             boolean hasEnoughResource;
             if (opt.isSpecific) {
                 hasEnoughResource = offeringPlayer.getResourceCount(opt.resourceType) >= opt.ratio;
             } else {
-                hasEnoughResource = List.of(ResourceType.values()).stream().anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
+                hasEnoughResource = List.of(ResourceType.values()).stream()
+                        .anyMatch(r -> offeringPlayer.getResourceCount(r) >= opt.ratio);
             }
 
             boolean isUsable = isUnlocked && hasEnoughResource;
-            boolean isSelected = (selectedRatio == opt.ratio) 
-                    && (selectedHarborIsSpecific == opt.isSpecific) 
+            boolean isSelected = (selectedRatio == opt.ratio)
+                    && (selectedHarborIsSpecific == opt.isSpecific)
                     && (selectedHarborResourceType == opt.resourceType);
 
             HBox card = new HBox(12);
@@ -701,14 +702,13 @@ public class TradeDialogController {
             String cursor = isUsable ? "hand" : "default";
 
             card.setStyle(
-                "-fx-background-color: " + bgCol + ";" +
-                "-fx-background-radius: 12;" +
-                "-fx-border-color: " + borderCol + ";" +
-                "-fx-border-width: " + borderW + ";" +
-                "-fx-border-radius: 12;" +
-                "-fx-opacity: " + opacity + ";" +
-                "-fx-cursor: " + cursor + ";"
-            );
+                    "-fx-background-color: " + bgCol + ";" +
+                            "-fx-background-radius: 12;" +
+                            "-fx-border-color: " + borderCol + ";" +
+                            "-fx-border-width: " + borderW + ";" +
+                            "-fx-border-radius: 12;" +
+                            "-fx-opacity: " + opacity + ";" +
+                            "-fx-cursor: " + cursor + ";");
 
             // 1. Icon Box
             Node icon = ImageUtils.loadIcon(getClass(), opt.iconPath, 36, "⚓");
@@ -743,14 +743,14 @@ public class TradeDialogController {
             ratioLabel.setFont(FontLoader.pixelBold(12));
             ratioLabel.setTextFill(Color.web("#5B3A1C"));
             ratioLabel.setStyle(
-                "-fx-background-color: #E2C04A;" +
-                "-fx-background-radius: 8;" +
-                "-fx-padding: 3 8 3 8;" +
-                "-fx-alignment: center;"
-            );
+                    "-fx-background-color: #E2C04A;" +
+                            "-fx-background-radius: 8;" +
+                            "-fx-padding: 3 8 3 8;" +
+                            "-fx-alignment: center;");
 
             // 4. Lock Icon Box
-            String lockIconPath = isUnlocked ? "/assets/icons/others/UnlockedLock.png" : "/assets/icons/others/LockedLock.png";
+            String lockIconPath = isUnlocked ? "/assets/icons/others/UnlockedLock.png"
+                    : "/assets/icons/others/LockedLock.png";
             Node lockIcon = ImageUtils.loadIcon(getClass(), lockIconPath, 20, isUnlocked ? "🔓" : "🔒");
             StackPane lockBox = new StackPane(lockIcon);
             lockBox.setMinSize(24, 24);
@@ -767,7 +767,8 @@ public class TradeDialogController {
                     if (opt.isSpecific) {
                         selectedGiveResource = opt.resourceType;
                     } else {
-                        if (selectedGiveResource != null && offeringPlayer.getResourceCount(selectedGiveResource) < selectedRatio) {
+                        if (selectedGiveResource != null
+                                && offeringPlayer.getResourceCount(selectedGiveResource) < selectedRatio) {
                             selectedGiveResource = null;
                         }
                     }
@@ -837,13 +838,12 @@ public class TradeDialogController {
 
         tile.setStyle(
                 "-fx-background-color: " + bgCol + ";" +
-                "-fx-background-radius: 8;" +
-                "-fx-border-color: " + borderCol + ";" +
-                "-fx-border-width: " + (isSelected ? "2.5" : "1.5") + ";" +
-                "-fx-border-radius: 8;" +
-                "-fx-opacity: " + opacity + ";" +
-                "-fx-cursor: " + cursor + ";"
-        );
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-color: " + borderCol + ";" +
+                        "-fx-border-width: " + (isSelected ? "2.5" : "1.5") + ";" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-opacity: " + opacity + ";" +
+                        "-fx-cursor: " + cursor + ";");
 
         Node icon = loadResourceIcon(type, 30);
         tile.getChildren().add(icon);

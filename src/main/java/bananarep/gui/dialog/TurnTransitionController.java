@@ -9,11 +9,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 
 public class TurnTransitionController {
 
@@ -25,8 +22,8 @@ public class TurnTransitionController {
 
     public TurnTransitionController(Pane overlayHost, Player nextPlayer, Runnable onReady) {
         this.overlayHost = overlayHost;
-        this.nextPlayer  = nextPlayer;
-        this.onReady     = onReady;
+        this.nextPlayer = nextPlayer;
+        this.onReady = onReady;
     }
 
     public void show() {
@@ -58,8 +55,7 @@ public class TurnTransitionController {
         dialog.getChildren().addAll(
                 buildAvatar(),
                 buildTextBlock(),
-                buildReadyButton()
-        );
+                buildReadyButton());
 
         StackPane.setAlignment(dialog, Pos.CENTER);
         overlay.getChildren().add(dialog);
@@ -70,22 +66,22 @@ public class TurnTransitionController {
 
     private Node buildAvatar() {
         String path = switch (nextPlayer.getColor()) {
-            case RED    -> "/assets/minions/RedMinion.png";
-            case BLUE   -> "/assets/minions/BlueMinion.png";
-            case GREEN  -> "/assets/minions/GreenMinion.png";
+            case RED -> "/assets/minions/RedMinion.png";
+            case BLUE -> "/assets/minions/BlueMinion.png";
+            case GREEN -> "/assets/minions/GreenMinion.png";
             case YELLOW -> "/assets/minions/YellowMinion.png";
-            default     -> "/assets/minions/BlueMinion.png";
+            default -> "/assets/minions/BlueMinion.png";
         };
 
         Node icon = ImageUtils.loadIcon(getClass(), path, 120);
 
         // Bounding box dengan warna pastel sesuai warna pemain
         String borderHex = switch (nextPlayer.getColor()) {
-            case RED    -> "#F4A0A0";
-            case BLUE   -> "#A0B8F0";
-            case GREEN  -> "#A0D4A0";
+            case RED -> "#F4A0A0";
+            case BLUE -> "#A0B8F0";
+            case GREEN -> "#A0D4A0";
             case YELLOW -> "#F0D870";
-            default     -> "#C0C0C0";
+            default -> "#C0C0C0";
         };
 
         StackPane avatarBox = new StackPane(icon);
@@ -94,12 +90,11 @@ public class TurnTransitionController {
         avatarBox.setAlignment(Pos.CENTER);
         avatarBox.setStyle(
                 "-fx-background-color: " + borderHex + ";" +
-                "-fx-background-radius: 16;" +
-                "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
-                "-fx-border-width: 3;" +
-                "-fx-border-radius: 16;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 12, 0, 0, 4);"
-        );
+                        "-fx-background-radius: 16;" +
+                        "-fx-border-color: " + BananaTheme.GOLD_DARK_HEX + ";" +
+                        "-fx-border-width: 3;" +
+                        "-fx-border-radius: 16;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 12, 0, 0, 4);");
         return avatarBox;
     }
 
@@ -128,12 +123,13 @@ public class TurnTransitionController {
         VBox wrapper = new VBox(12);
         wrapper.setAlignment(Pos.CENTER);
 
-        bananarep.gui.components.BananaButton btn =
-                new bananarep.gui.components.BananaButton("I AM READY. START MY TURN >");
+        bananarep.gui.components.BananaButton btn = new bananarep.gui.components.BananaButton(
+                "I AM READY. START MY TURN >");
         btn.setPrefWidth(320);
         btn.setOnAction(e -> {
             hide();
-            if (onReady != null) onReady.run();
+            if (onReady != null)
+                onReady.run();
         });
 
         Label hint = new Label("PASS THE DEVICE TO THE NEXT PLAYER");

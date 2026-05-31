@@ -5,19 +5,14 @@ import bananarep.gui.components.BananaButton;
 import bananarep.gui.theme.BananaTheme;
 import bananarep.interfaces.Player;
 import bananarep.model.card.VictoryPointCard;
-import bananarep.interfaces.ExperimentCard;
 import javafx.animation.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
-import bananarep.gui.dialog.DialogUtils;
 import bananarep.gui.utils.AnimationUtils;
 import bananarep.gui.utils.ImageUtils;
 
@@ -183,7 +178,8 @@ public class VictoryDialogController {
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(cardList);
         scroll.setFitToWidth(true);
         scroll.setPrefHeight(240); // Tampilkan ~3 kartu, sisanya scroll
-        scroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
+        scroll.setStyle(
+                "-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
 
         section.getChildren().addAll(header, divider, scroll);
         return section;

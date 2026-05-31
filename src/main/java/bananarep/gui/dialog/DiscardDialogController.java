@@ -102,7 +102,7 @@ public class DiscardDialogController {
 
         int total = player.getTotalResourceCount();
         Label desc = new Label(
-                "A " + diceRoll + " was rolled. You have " + total + " cards. You must discard " + requiredDiscard);
+                "A " + diceRoll + " was rolled. " + player.getName() + ", you have " + total + " cards. You must discard " + requiredDiscard);
         desc.setFont(FontLoader.interBold(14));
         desc.setTextFill(Color.web(BananaTheme.BROWN_HEX));
         desc.setAlignment(Pos.CENTER);

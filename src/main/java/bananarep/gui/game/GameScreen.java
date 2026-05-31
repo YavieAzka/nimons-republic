@@ -579,10 +579,16 @@ public class GameScreen extends AnimatedScreen {
     private void onRoadBuilt() {
         renderer.render();
         refreshUI();
-        bottomBar.setStatus("Road built!");
-        inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
+        if (facade.getTurnContext().getFreeRoadsRemaining() > 0) {
+            bottomBar.setStatus("Road built! " + facade.getTurnContext().getFreeRoadsRemaining() + " free road(s) remaining.");
+            inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_ROAD);
+        } else {
+            bottomBar.setStatus("Road built!");
+            inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
+        }
     }
 
+    
     private void onRobberMoved() {
         int newRobberHexId = facade.getBoardContext().getRobberHexId();
         renderer.setRobberTileId(newRobberHexId);

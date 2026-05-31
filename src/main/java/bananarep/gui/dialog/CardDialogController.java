@@ -20,8 +20,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
-import bananarep.gui.components.BananaButton;
-import bananarep.gui.dialog.DialogUtils;
 import bananarep.gui.utils.AnimationUtils;
 import bananarep.gui.utils.ImageUtils;
 
@@ -126,6 +124,18 @@ public class CardDialogController {
                 boolean playable = cardManager.canPlayCard(player, card);
                 Node cardNode = buildCardTile(card, playable, i);
                 cardRow.getChildren().add(cardNode);
+            }
+
+            // Tambah kartu spesial jika dimiliki pemain
+            if (player.hasLargestArmy()) {
+                Node card = buildSpecialCardTile("Largest Army", "Pasukan Terbesar — +2 VP",
+                        "/assets/cards/LargestArmyHeader.png", hand.size());
+                cardRow.getChildren().add(card);
+            }
+            if (player.hasLongestRoad()) {
+                Node card = buildSpecialCardTile("Longest Road", "Jalan Terpanjang — +2 VP",
+                        "/assets/cards/LongestRoadHeader.png", hand.size() + 1);
+                cardRow.getChildren().add(card);
             }
         }
 
@@ -240,6 +250,80 @@ public class CardDialogController {
         });
         tile.setOnMouseClicked(e -> selectCard(card, tile));
 
+        tile.setOpacity(0);
+        tile.setTranslateY(20);
+        PauseTransition delay = new PauseTransition(Duration.millis(60 * index));
+        delay.setOnFinished(ev -> {
+            FadeTransition ft = new FadeTransition(Duration.millis(200), tile);
+            ft.setToValue(1);
+            ft.play();
+            TranslateTransition tt = new TranslateTransition(Duration.millis(200), tile);
+            tt.setToY(0);
+            tt.play();
+        });
+        delay.play();
+
+        return tile;
+    }
+
+    private Node buildSpecialCardTile(String name, String desc, String imgPath, int index) {
+        VBox tile = new VBox(0);
+        tile.setMinWidth(160);
+        tile.setMaxWidth(160);
+        tile.setAlignment(Pos.TOP_CENTER);
+        tile.setStyle(buildCardStyle(null, false));
+
+        StackPane header = new StackPane();
+        header.setPrefHeight(70);
+        header.setStyle("-fx-background-color: #D4E8D4;");
+        try {
+            var stream = getClass().getResourceAsStream(imgPath);
+            if (stream != null) {
+                ImageView iv = new ImageView(new Image(stream));
+                iv.setFitWidth(160);
+                iv.setFitHeight(70);
+                iv.setPreserveRatio(true);
+                header.getChildren().add(iv);
+            }
+        } catch (Exception ignored) {
+        }
+
+        VBox body = new VBox(6);
+        body.setPadding(new Insets(10, 10, 8, 10));
+        body.setStyle("-fx-background-color: #F5F0E8; -fx-border-color: #6A8F6A; -fx-border-width: 0 1.5 0 1.5;");
+        VBox.setVgrow(body, Priority.ALWAYS);
+
+        Label nameLabel = new Label(name);
+        nameLabel.setFont(FontLoader.pixel(13));
+        nameLabel.setWrapText(true);
+        nameLabel.setMaxWidth(140);
+        nameLabel.setStyle("-fx-text-fill: " + BananaTheme.BROWN_HEX + "; -fx-text-alignment: center;");
+        nameLabel.setAlignment(Pos.CENTER);
+
+        Label descLabel = new Label(desc);
+        descLabel.setFont(FontLoader.inter(10));
+        descLabel.setWrapText(true);
+        descLabel.setMaxWidth(140);
+        descLabel.setStyle("-fx-text-fill: " + BananaTheme.BROWN_HEX + "; -fx-text-alignment: center;");
+        descLabel.setAlignment(Pos.CENTER);
+        VBox.setVgrow(descLabel, Priority.ALWAYS);
+
+        body.getChildren().addAll(nameLabel, descLabel);
+
+        Label badge = new Label("SPECIAL CARD");
+        badge.setFont(FontLoader.pixel(8));
+        badge.setMaxWidth(Double.MAX_VALUE);
+        badge.setAlignment(Pos.CENTER);
+        badge.setPadding(new Insets(5, 8, 7, 8));
+        badge.setStyle(
+                "-fx-background-color: rgba(100,180,100,0.2);" +
+                        "-fx-text-fill: " + BananaTheme.BROWN_HEX + ";" +
+                        "-fx-border-color: #6A8F6A;" +
+                        "-fx-border-width: 0 1.5 1.5 1.5;");
+
+        tile.getChildren().addAll(header, body, badge);
+
+        // Animasi masuk
         tile.setOpacity(0);
         tile.setTranslateY(20);
         PauseTransition delay = new PauseTransition(Duration.millis(60 * index));

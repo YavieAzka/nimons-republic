@@ -111,7 +111,7 @@ public class CardDialogController {
 
         List<ExperimentCard> hand = player.getExperimentCardsInHand();
 
-        if (hand.isEmpty()) {
+        if (hand.isEmpty() && !player.hasLargestArmy() && !player.hasLongestRoad()) {
             Label empty = new Label("Kamu tidak punya kartu di tangan.");
             empty.setFont(FontLoader.inter(14));
             empty.setTextFill(Color.web("#9A8060"));
@@ -126,16 +126,16 @@ public class CardDialogController {
                 cardRow.getChildren().add(cardNode);
             }
 
-            // Tambah kartu spesial jika dimiliki pemain
             if (player.hasLargestArmy()) {
-                Node card = buildSpecialCardTile("Largest Army", "Pasukan Terbesar — +2 VP",
-                        "/assets/cards/LargestArmyHeader.png", hand.size());
-                cardRow.getChildren().add(card);
+                cardRow.getChildren().add(buildSpecialCardTile(
+                        "Largest Army", "Pasukan Terbesar — +2 VP",
+                        "/assets/cards/LargestArmyHeader.png", hand.size()));
             }
             if (player.hasLongestRoad()) {
-                Node card = buildSpecialCardTile("Longest Road", "Jalan Terpanjang — +2 VP",
-                        "/assets/cards/LongestRoadHeader.png", hand.size() + 1);
-                cardRow.getChildren().add(card);
+                cardRow.getChildren().add(buildSpecialCardTile(
+                        "Longest Road", "Jalan Terpanjang — +2 VP",
+                        "/assets/cards/LongestRoadHeader.png",
+                        hand.size() + (player.hasLargestArmy() ? 1 : 0)));
             }
         }
 

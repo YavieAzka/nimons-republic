@@ -437,6 +437,9 @@ public class GameScreen extends AnimatedScreen {
                         "/assets/cards/LongestRoadHeader.png").show();
             }
         })));
+        tokens.add(bus.subscribe(EventType.MARITIME_TRADE_DONE, e -> Platform.runLater(() -> onMaritimeTrade(e))));
+        tokens.add(bus.subscribe(EventType.GAME_SAVED, e -> Platform.runLater(() -> onGameSaved(e))));
+        tokens.add(bus.subscribe(EventType.GAME_LOADED, e -> Platform.runLater(() -> onGameLoaded(e))));
     }
 
     private void refreshUI() {
@@ -626,7 +629,29 @@ public class GameScreen extends AnimatedScreen {
 
     private void onTradeAccepted(GameEvent e) {
         refreshUI();
-        rightPanel.addLog("Trade executed successfully!", Color.web("#4AAA4A"));
+        String target = e.getPayload() instanceof String ? (String) e.getPayload() : null;
+        if (target != null) {
+            rightPanel.addLog(e.getSource() + " successfully completed a trade with " + target + ".", Color.web("#4AAA4A"));
+        } else {
+            rightPanel.addLog(e.getSource() + " successfully completed a trade.", Color.web("#4AAA4A"));
+        }
+    }
+
+    private void onMaritimeTrade(GameEvent e) {
+        refreshUI();
+        rightPanel.addLog(e.getSource() + " traded with the Bank.", Color.web("#4AAA4A"));
+    }
+
+    private void onGameSaved(GameEvent e) {
+        String path = (String) e.getPayload();
+        String fileName = path != null ? new java.io.File(path).getName() : "savegame.json";
+        rightPanel.addLog("Game saved to: " + fileName + ".", Color.web("#2196F3"));
+    }
+
+    private void onGameLoaded(GameEvent e) {
+        String path = (String) e.getPayload();
+        String fileName = path != null ? new java.io.File(path).getName() : "savegame.json";
+        rightPanel.addLog("Game loaded from: " + fileName + ".", Color.web("#2196F3"));
     }
 
     private void onBuildingPlaced(GameEvent e) {

@@ -781,7 +781,7 @@ public final class GameFacade implements GameState {
             return false;
         try {
             tradeManager.acceptPlayerTrade(offeringPlayer, requestedPlayer, offerMap, requestMap);
-            bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), null));
+            bus.publish(new GameEvent(EventType.TRADE_ACCEPTED, offeringPlayer.getName(), requestedPlayer.getName()));
             return true;
         } catch (Exception e) {
             System.err.println("[GameFacade] Trade failed: " + e.getMessage());

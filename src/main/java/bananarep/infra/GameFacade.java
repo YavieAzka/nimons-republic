@@ -553,7 +553,10 @@ public final class GameFacade implements GameState {
                 // Event di-publish oleh SetupPhase, jangan publish lagi di sini.
             } else {
                 if (buildManager != null) {
-                    buildManager.buildRoad(player, path, freeRoad);
+                    bananarep.command.BuildRoadCommand cmd = new bananarep.command.BuildRoadCommand(
+                        buildManager, this, player, path, freeRoad
+                    );
+                    cmd.executeCmd();
                 }
                 // Consume token hanya setelah build sukses
                 if (freeRoad && turnContext != null)
@@ -561,6 +564,7 @@ public final class GameFacade implements GameState {
                 bus.publish(new GameEvent(EventType.ROAD_BUILT, player.getName(), pathId));
             }
         } catch (Exception e) {
+            logAction("Error: " + e.getMessage());
             System.err.println("[Pembangunan Pipa Gagal] " + e.getMessage());
             e.printStackTrace();
         }
@@ -588,7 +592,10 @@ public final class GameFacade implements GameState {
 
         try {
             if (buildManager != null) {
-                buildManager.buildSettlement(player, inter, isSetup);
+                bananarep.command.BuildWatchtowerCommand cmd = new bananarep.command.BuildWatchtowerCommand(
+                    buildManager, this, player, inter, isSetup
+                );
+                cmd.executeCmd();
             } else if (isSetup) {
                 if (inter.getBuilding() == null) {
                     inter.setBuilding(new bananarep.model.player.Watchtower(player, inter.getId()));
@@ -603,6 +610,7 @@ public final class GameFacade implements GameState {
                 bus.publish(new GameEvent(EventType.SETTLEMENT_BUILT, player.getName(), intersectionId));
             }
         } catch (Exception e) {
+            logAction("Error: " + e.getMessage());
             System.err.println("[Pembangunan Pos Pantau Gagal] " + e.getMessage());
             e.printStackTrace();
         }
@@ -628,7 +636,12 @@ public final class GameFacade implements GameState {
         Intersection inter = board.getIntersectionById(intersectionId);
         if (inter == null)
             return;
-        buildManager.buildCity(player, inter);
+        
+        bananarep.command.UpgradeToLabCommand cmd = new bananarep.command.UpgradeToLabCommand(
+            buildManager, this, player, inter
+        );
+        cmd.executeCmd();
+        
         bus.publish(new GameEvent(EventType.CITY_BUILT, player.getName(), intersectionId));
     }
 
@@ -649,7 +662,8 @@ public final class GameFacade implements GameState {
     public void buyDevelopmentCard(Player player) {
         if (buildManager == null)
             return;
-        buildManager.buyDevelopmentCard(player);
+        bananarep.command.BuyCardCommand cmd = new bananarep.command.BuyCardCommand(player, buildManager);
+        cmd.executeCmd();
         bus.publish(new GameEvent(EventType.DEV_CARD_BOUGHT, player.getName(), null));
     }
 

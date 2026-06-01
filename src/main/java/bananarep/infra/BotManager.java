@@ -150,9 +150,15 @@ public class BotManager {
                         .collect(Collectors.toList());
 
                 if (!validIntersections.isEmpty()) {
-                    Collections.shuffle(validIntersections);
+                    // Urutkan berdasarkan nilai produksi (Greedy)
+                    validIntersections.sort((a, b) -> {
+                        double valA = calculateIntersectionValue(a);
+                        double valB = calculateIntersectionValue(b);
+                        return Double.compare(valB, valA); // Descending
+                    });
+
                     Intersection choice = validIntersections.get(0);
-                    System.out.println("[BotManager] Bot " + bot.getName() + " building Pos Pantau at " + choice.getId());
+                    System.out.println("[BotManager] Bot " + bot.getName() + " building Pos Pantau at " + choice.getId() + " (Value: " + calculateIntersectionValue(choice) + ")");
                     facade.buildSettlement(bot, String.valueOf(choice.getId()));
                 } else {
                     System.err.println("[BotManager] FATAL: No valid intersection found for " + bot.getName());
@@ -456,5 +462,23 @@ public class BotManager {
             if (!neighbor.isEmpty()) return false;
         }
         return true;
+    }
+
+    /**
+     * Menghitung nilai greedy sebuah intersection berdasarkan tiles di sekitarnya.
+     * Skor dihitung dari probabilitas kemunculan angka (dots) pada token.
+     */
+    private double calculateIntersectionValue(Intersection inter) {
+        if (facade.getBoard() == null) return 0;
+        List<HexTile> tiles = facade.getBoard().getTilesOfIntersection(inter);
+        double totalValue = 0;
+        for (HexTile tile : tiles) {
+            if (tile.getTerrain() == bananarep.model.board.TerrainType.DESERT) continue;
+            int token = tile.getNumToken();
+            // Probabilitas 2 dadu: 6 - |7 - n| dots
+            int dots = 6 - Math.abs(7 - token);
+            totalValue += dots;
+        }
+        return totalValue;
     }
 }

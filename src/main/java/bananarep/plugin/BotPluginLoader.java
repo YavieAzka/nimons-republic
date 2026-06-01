@@ -11,7 +11,7 @@ public class BotPluginLoader extends PluginLoader {
 
         if (!(instance instanceof PlayerStrategy)) {
             throw new PluginLoadException(
-                    "Kelas " + className + " tidak mengimplementasikan PlayerStrategy");
+                    "Class " + className + " does not implement PlayerStrategy");
         }
 
         PlayerStrategy strategy = (PlayerStrategy) instance;

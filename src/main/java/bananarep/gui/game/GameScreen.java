@@ -144,39 +144,39 @@ public class GameScreen extends AnimatedScreen {
         root.setRight(rightPanel.getRoot());
         root.setBottom(bottomBar.getRoot());
 
-        // // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
-        // root.setOnKeyPressed(event -> {
-        // Player p = facade.getCurrentPlayer();
-        // if (p == null || p instanceof bananarep.model.player.BotPlayer)
-        // return;
-        // if (!facade.hasRolledThisTurn())
-        // return; // hanya setelah roll
+        // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
+        root.setOnKeyPressed(event -> {
+            Player p = facade.getCurrentPlayer();
+            if (p == null || p instanceof bananarep.model.player.BotPlayer)
+                return;
+            if (!facade.hasRolledThisTurn())
+                return; // hanya setelah roll
 
-        // switch (event.getCode()) {
-        // case W -> {
-        // p.addResource(ResourceType.WOOD, 5);
-        // refreshUI();
-        // }
-        // case B -> {
-        // p.addResource(ResourceType.BRICK, 5);
-        // refreshUI();
-        // }
-        // case H -> {
-        // p.addResource(ResourceType.WHEAT, 5);
-        // refreshUI();
-        // }
-        // case O -> {
-        // p.addResource(ResourceType.ORE, 5);
-        // refreshUI();
-        // }
-        // case N -> {
-        // p.addResource(ResourceType.BANANA, 5);
-        // refreshUI();
-        // }
-        // default -> {
-        // }
-        // }
-        // });
+            switch (event.getCode()) {
+                case W -> {
+                    p.addResource(ResourceType.WOOD, 5);
+                    refreshUI();
+                }
+                case B -> {
+                    p.addResource(ResourceType.BRICK, 5);
+                    refreshUI();
+                }
+                case H -> {
+                    p.addResource(ResourceType.WHEAT, 5);
+                    refreshUI();
+                }
+                case O -> {
+                    p.addResource(ResourceType.ORE, 5);
+                    refreshUI();
+                }
+                case N -> {
+                    p.addResource(ResourceType.BANANA, 5);
+                    refreshUI();
+                }
+                default -> {
+                }
+            }
+        });
 
         /*
          * root.setOnKeyPressed(event -> {
@@ -656,7 +656,7 @@ public class GameScreen extends AnimatedScreen {
         inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
 
         Player activePlayer = facade.getCurrentPlayer();
-        
+
         // JANGAN memunculkan dialog mencuri jika pemain aktif saat ini adalah bot!
         if (activePlayer instanceof bananarep.model.player.BotPlayer) {
             bottomBar.setStatus("Purple Nimon moved by bot!");
@@ -822,7 +822,8 @@ public class GameScreen extends AnimatedScreen {
 
     private void onKnightActivated(GameEvent e) {
         Player current = facade.getCurrentPlayer();
-        if (current instanceof bananarep.model.player.BotPlayer) return;
+        if (current instanceof bananarep.model.player.BotPlayer)
+            return;
 
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
@@ -831,7 +832,8 @@ public class GameScreen extends AnimatedScreen {
 
     private void onRoadBuildingActivated(GameEvent e) {
         Player current = facade.getCurrentPlayer();
-        if (current instanceof bananarep.model.player.BotPlayer) return;
+        if (current instanceof bananarep.model.player.BotPlayer)
+            return;
 
         inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_ROAD);
         bottomBar.setStatus("Bangun 2 jalan gratis — klik 2 path (Road Building Card).");
@@ -844,20 +846,22 @@ public class GameScreen extends AnimatedScreen {
         if (p != null)
             facade.endTurn(p);
     }
-    
+
     private void handleSettings() {
         // Asumsi: Rekan Anda sudah membuat PluginDialogController atau SettingsDialog
         // Panggil dialog tersebut di sini agar menimpa layar permainan
-        
-        if (facade == null) return;
-        
+
+        if (facade == null)
+            return;
+
         // Membuka jendela dialog Setting / Plugin
         new bananarep.gui.dialog.PluginDialogController(
-            renderer.getContainer(),                                // 1. overlayHost
-            facade,                                                 // 2. gameFacade
-            facade.getDeck(),                                       // 3. deck (diambil dari facade)
-            renderer.getContainer().getScene().getWindow(),         // 4. ownerWindow (diambil dari window aktif)
-            () -> {}                                                // 5. onClose (kosongkan saja)
+                renderer.getContainer(), // 1. overlayHost
+                facade, // 2. gameFacade
+                facade.getDeck(), // 3. deck (diambil dari facade)
+                renderer.getContainer().getScene().getWindow(), // 4. ownerWindow (diambil dari window aktif)
+                () -> {
+                } // 5. onClose (kosongkan saja)
         ).show();
     }
 

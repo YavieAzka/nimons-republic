@@ -76,9 +76,9 @@ public class CardManager {
 
     public void playCard(Player player, ExperimentCard card) {
         if (player == null || card == null)
-            throw new IllegalArgumentException("Player dan card tidak boleh null");
+            throw new IllegalArgumentException("Player and card cannot be null");
         if (!canPlayCard(player, card))
-            throw new IllegalStateException("Kartu tidak bisa dimainkan sekarang");
+            throw new IllegalStateException("Card cannot be played right now");
 
         // Hapus dari tangan — tidak perlu instanceof
         player.removeExperimentCard(card);

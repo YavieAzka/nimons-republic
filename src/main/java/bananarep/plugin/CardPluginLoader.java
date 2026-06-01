@@ -18,7 +18,7 @@ public class CardPluginLoader extends PluginLoader {
 
         if (!(instance instanceof ExperimentCard)) {
             throw new PluginLoadException(
-                    "Kelas " + className + " tidak mengimplementasikan ExperimentCard");
+                    "Class " + className + " does not implement ExperimentCard");
         }
 
         ExperimentCard card = (ExperimentCard) instance;

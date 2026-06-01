@@ -141,16 +141,16 @@ public class ScoreManager {
 
             if (newHolder != null) {
                 newHolder.setHasLongestRoad(true);
-                gameState.logAction("Jalan Terpanjang sekarang dipegang oleh " + newHolder.getName()
-                        + " (panjang: " + newHolder.getLongestRoadLength() + ").");
+                gameState.logAction(newHolder.getName() + " now holds the Longest Road ("
+                        + newHolder.getLongestRoadLength() + " roads). +2 VP!");
                 bananarep.infra.GameEventBus.getInstance().publish(
                         new bananarep.infra.GameEvent(
                                 bananarep.infra.GameEvent.EventType.LONGEST_ROAD_CLAIMED,
                                 newHolder.getName(), newHolder.getName()));
                 checkWin(newHolder);
             } else {
-                String reason = (globalMax < LONGEST_ROAD_MIN) ? "panjang < 5" : "seri antar contender baru";
-                gameState.logAction("Kartu Jalan Terpanjang dikembalikan ke bank (" + reason + ").");
+                String reason = (globalMax < LONGEST_ROAD_MIN) ? "less than 5 roads" : "tied between players";
+                gameState.logAction("Longest Road card returned to the bank (" + reason + ").");
             }
         }
     }
@@ -187,8 +187,8 @@ public class ScoreManager {
                     currentHolder.setHasLargestArmy(false);
                 newHolder.setHasLargestArmy(true);
                 gameState.setLargestArmyHolder(newHolder);
-                gameState.logAction("Pasukan Terbesar sekarang dipegang oleh " + newHolder.getName()
-                        + " (jumlah: " + maxKnights + ").");
+                gameState.logAction(newHolder.getName() + " now holds the Largest Army ("
+                        + maxKnights + " knights). +2 VP!");
                 bananarep.infra.GameEventBus.getInstance().publish(
                         new bananarep.infra.GameEvent(
                                 bananarep.infra.GameEvent.EventType.LARGEST_ARMY_CLAIMED,

@@ -24,6 +24,7 @@ classDiagram
     GameFacade o-- CardManager : uses
     GameFacade o-- RobberManager : uses
     GameFacade o-- TradeManager : uses
+    GameFacade o-- SaveLoadService : uses
     GameFacade o-- GameEventBus : uses
 
     BuildManager o-- ScoreManager : uses
@@ -117,6 +118,10 @@ classDiagram
         -productionManager: ProductionManager
         -buildManager: BuildManager
         -scoreManager: ScoreManager
+        -cardManager: CardManager
+        -robberManager: RobberManager
+        -tradeManager: TradeManager
+        -saveLoadService: SaveLoadService
         -bus: GameEventBus
         +init(...) void
         +startGame() void
@@ -180,6 +185,28 @@ classDiagram
         -economyContext: EconomyContext
         +produce(int diceTotal) void
         +giveInitialResources(Player p, int interId) void
+    }
+
+    %% Class: TradeManager
+    class TradeManager {
+        -gameState: GameState
+        -board: Board
+        +getEligibleTradeTargets(Player, List, Map) List~Player~
+        +canAcceptTrade(Player, Map) boolean
+        +validateTradeOffer(Map, Map) void
+        +acceptPlayerTrade(Player, Player, Map, Map) void
+        +getBestPortRatio(Player, ResourceType) int
+        +doMaritimeTrade(Player, ResourceType, int, ResourceType, int, int) void
+        +canDoMaritimeTrade(Player, ResourceType, ResourceType) boolean
+    }
+
+    %% Class: SaveLoadService
+    class SaveLoadService {
+        +save(String, TurnContext, BoardContext, PlayerContext, EconomyContext, CardContext, Board, Deck) void
+        +load(String) void
+        -setPrivateField(Object, String, Object) void
+        -getPrivateField(Object, String) Object
+        -createCardByName(String) ExperimentCard
     }
 
     %% Class: GameEventBus
@@ -446,6 +473,12 @@ ProductionManager bertanggung jawab atas seluruh mekanisme ekonomi yang berkaita
 Atribut utamanya meliputi akses ke objek `Board` untuk memetakan ubin ke persimpangan, serta berbagai konteks ekonomi untuk memperbarui saldo bank dan pemain. Ia menyimpan logika tentang bagaimana ubin "pisang", "kayu", atau "bijih" menghasilkan sumber daya bagi para pemilik Pos Pantau dan Laboratorium yang bersentuhan dengan ubin tersebut.
 
 Metode sentralnya adalah `produce(int diceTotal)`, yang dipanggil setiap kali dadu dilempar. Metode ini akan mencari semua ubin dengan angka yang cocok, mengidentifikasi semua bangunan milik pemain di sekitarnya, dan memberikan jumlah sumber daya yang tepat (1 untuk Pos Pantau, 2 untuk Laboratorium). Ia juga memiliki metode `giveInitialResources()` untuk memberikan modal awal kepada pemain pada putaran kedua fase setup.
+
+#### TradeManager
+TradeManager bertanggung jawab atas seluruh sistem perdagangan dalam permainan Banana Republic, baik perdagangan antar-pemain (Domestic Trade) maupun perdagangan dengan bank (Maritime Trade). Manajer ini menerapkan validasi aturan bisnis yang ketat (seperti larangan pemberian kartu secara cuma-cuma atau penukaran sumber daya sejenis) serta menghitung rasio pelabuhan terbaik yang dimiliki oleh pemain (2:1, 3:1, atau 4:1) berdasarkan lokasi persimpangan yang dikuasai.
+
+#### SaveLoadService
+SaveLoadService adalah komponen infrastruktur yang bertanggung jawab untuk menyimpan (Save) dan memuat kembali (Load) status permainan lengkap ke/dari file eksternal dalam format JSON menggunakan pustaka Gson. Kelas ini menggunakan Data Transfer Objects (DTO) datar untuk menghindari referensi sirkular dan memanfaatkan mekanisme refleksi Java untuk memulihkan status terenkapsulasi secara aman dari berbagai konteks permainan (`TurnContext`, `BoardContext`, `PlayerContext`, `EconomyContext`, dan `CardContext`).
 
 ### Building Hierarchy
 

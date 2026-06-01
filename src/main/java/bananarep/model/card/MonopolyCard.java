@@ -9,7 +9,7 @@ public class MonopolyCard implements ExperimentCard {
     private ResourceType chosenResource;
 
     public void setChosenResource(ResourceType resource) {
-        assert resource != null : "Resource yang dipilih tidak boleh null";
+        assert resource != null : "Chosen resource cannot be null";
         this.chosenResource = resource;
     }
 
@@ -31,7 +31,7 @@ public class MonopolyCard implements ExperimentCard {
     // memberikannya ke pemain yang memainkan kartu ini.
     @Override
     public void applyEffect(GameState state, Player player) {
-        assert chosenResource != null : "chosenResource harus diset sebelum applyEffect dipanggil";
+        assert chosenResource != null : "Chosen resource must be set before calling applyEffect";
 
         for (Player other : state.getAllPlayers()) {
             if (other.equals(player))
@@ -43,5 +43,7 @@ public class MonopolyCard implements ExperimentCard {
                 player.addResource(chosenResource, amount);
             }
         }
+        state.logAction(player.getName() + " used a Monopoly Card and took all " + chosenResource.name()
+                + " from other players.");
     }
 }

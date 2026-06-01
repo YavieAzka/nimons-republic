@@ -15,6 +15,7 @@ public final class GameEvent {
 
         // Sumber daya
         RESOURCE_PRODUCED, // payload = ResourceProducedPayload
+        PRODUCTION_SUMMARY, // payload = ProductionSummaryPayload
         RESOURCE_STOLEN, // payload = ResourceStolenPayload
         RESOURCE_DISCARDED, // payload = ResourceDiscardedPayload
         BANK_SHORTAGE, // payload = ResourceType
@@ -106,6 +107,14 @@ public final class GameEvent {
             this.playerName = playerName;
             this.resourceType = resourceType;
             this.amount = amount;
+        }
+    }
+
+    public static final class ProductionSummaryPayload {
+        public final java.util.Map<String, java.util.Map<String, Integer>> distribution;
+
+        public ProductionSummaryPayload(java.util.Map<String, java.util.Map<String, Integer>> distribution) {
+            this.distribution = distribution;
         }
     }
 

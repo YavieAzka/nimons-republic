@@ -405,6 +405,7 @@ public class GameScreen extends AnimatedScreen {
         tokens.add(bus.subscribe(EventType.TIMER_TICK, e -> Platform.runLater(() -> onTimerTick(e))));
         tokens.add(bus.subscribe(EventType.TIMER_EXPIRED, e -> Platform.runLater(() -> onTimerExpired(e))));
         tokens.add(bus.subscribe(EventType.RESOURCE_PRODUCED, e -> Platform.runLater(() -> onResourceProduced())));
+        tokens.add(bus.subscribe(EventType.PRODUCTION_SUMMARY, e -> Platform.runLater(() -> onProductionSummary(e))));
         tokens.add(bus.subscribe(EventType.SETTLEMENT_BUILT, e -> Platform.runLater(() -> onBuildingPlaced(e))));
         tokens.add(bus.subscribe(EventType.CITY_BUILT, e -> Platform.runLater(() -> onBuildingPlaced(e))));
         tokens.add(bus.subscribe(EventType.ROAD_BUILT, e -> Platform.runLater(() -> onRoadBuilt())));
@@ -625,6 +626,19 @@ public class GameScreen extends AnimatedScreen {
 
     private void onResourceProduced() {
         refreshUI();
+    }
+
+    private void onProductionSummary(GameEvent e) {
+        GameEvent.ProductionSummaryPayload payload = e.getPayloadAs(GameEvent.ProductionSummaryPayload.class);
+        if (payload == null || payload.distribution == null)
+            return;
+
+        for (Map.Entry<String, Map<String, Integer>> entry : payload.distribution.entrySet()) {
+            String name = entry.getKey();
+            Player p = facade.getPlayerByName(name);
+            Color pCol = (p != null) ? renderer.playerColor(p) : Color.BLACK;
+            rightPanel.addRichLog(name, pCol, entry.getValue());
+        }
     }
 
     private void onTradeAccepted(GameEvent e) {

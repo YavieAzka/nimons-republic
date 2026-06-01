@@ -19,7 +19,7 @@ import bananarep.model.player.Building;
  * * Trade hanya boleh dilakukan di Fase 2 (setelah dadu dilempar).
  * * Transaksi harus melibatkan pemain aktif
  * * * pemain non-aktif tidak bisa berdagang di antara sesama mereka.
- * * Tidak boleh "memberi" kartu secara cuma-cuma 
+ * * Tidak boleh "memberi" kartu secara cuma-cuma
  * * * (setiap transaksi harus ada pertukaran dari kedua pihak)
  * * Tidak boleh menukar sumber daya sejenis (misalnya 2 Kayu ditukar 1 Kayu)
  *
@@ -38,7 +38,7 @@ import bananarep.model.player.Building;
  * * Pihak yang mendapat Counter kembali ke Tahap 2
  * * Berlanjut hingga salah satu pihak Accept/Reject
  *
- * Maritime Trade: 
+ * Maritime Trade:
  * Rasio ditentukan oleh pelabuhan yang dimiliki pemain:
  * * 4:1 – default (tanpa pelabuhan)
  * * 3:1 – Generic Port
@@ -65,8 +65,8 @@ public class TradeManager {
      * @return daftar pemain yang bisa menerima penawaran
      */
     public List<Player> getEligibleTradeTargets(Player offeringPlayer,
-                                                List<Player> allPlayers,
-                                                Map<ResourceType, Integer> requestMap) {
+            List<Player> allPlayers,
+            Map<ResourceType, Integer> requestMap) {
         return allPlayers.stream()
                 .filter(p -> !p.equals(offeringPlayer))
                 .filter(p -> canAcceptTrade(p, requestMap))
@@ -83,7 +83,8 @@ public class TradeManager {
     public boolean canAcceptTrade(Player respondingPlayer, Map<ResourceType, Integer> requestMap) {
         for (Map.Entry<ResourceType, Integer> entry : requestMap.entrySet()) {
             int needed = entry.getValue();
-            if (needed <= 0) continue;
+            if (needed <= 0)
+                continue;
             if (respondingPlayer.getResourceCount(entry.getKey()) < needed) {
                 return false;
             }
@@ -92,32 +93,33 @@ public class TradeManager {
     }
 
     /**
-     * Validasi aturan bisnis untuk penawaran Player Trade sebelum dikirim atau diterima. 
+     * Validasi aturan bisnis untuk penawaran Player Trade sebelum dikirim atau
+     * diterima.
      * 
-     * @param offerMap                  resource yang diberikan offeringPlayer (boleh campuran)
-     * @param requestMap                resource yang diberikan requestedPlayer (boleh campuran)
-     * @throws IllegalTradeException    jika salah satu aturan dilanggar
+     * @param offerMap   resource yang diberikan offeringPlayer (boleh campuran)
+     * @param requestMap resource yang diberikan requestedPlayer (boleh campuran)
+     * @throws IllegalTradeException jika salah satu aturan dilanggar
      */
     public void validateTradeOffer(Map<ResourceType, Integer> offerMap, Map<ResourceType, Integer> requestMap) {
-        int totalOffer   = offerMap.values().stream().mapToInt(v -> Math.max(v, 0)).sum();
+        int totalOffer = offerMap.values().stream().mapToInt(v -> Math.max(v, 0)).sum();
         int totalRequest = requestMap.values().stream().mapToInt(v -> Math.max(v, 0)).sum();
 
         if (totalOffer == 0) {
             throw new IllegalTradeException(
-                "Penawaran tidak valid: sisi OFFER tidak boleh kosong (larangan hibah).");
+                    "Penawaran tidak valid: sisi OFFER tidak boleh kosong (larangan hibah).");
         }
         if (totalRequest == 0) {
             throw new IllegalTradeException(
-                "Penawaran tidak valid: sisi REQUEST tidak boleh kosong (larangan hibah).");
+                    "Penawaran tidak valid: sisi REQUEST tidak boleh kosong (larangan hibah).");
         }
 
         for (ResourceType r : ResourceType.values()) {
-            int offered   = offerMap.getOrDefault(r, 0);
+            int offered = offerMap.getOrDefault(r, 0);
             int requested = requestMap.getOrDefault(r, 0);
             if (offered > 0 && requested > 0) {
                 throw new IllegalTradeException(
-                    "Penawaran tidak valid: resource " + r.name()
-                    + " muncul di kedua sisi. Tidak boleh menukar sumber daya sejenis.");
+                        "Penawaran tidak valid: resource " + r.name()
+                                + " muncul di kedua sisi. Tidak boleh menukar sumber daya sejenis.");
             }
         }
     }
@@ -136,10 +138,10 @@ public class TradeManager {
      * @throws IllegalTradeException jika validasi gagal
      */
     public void acceptPlayerTrade(Player offeringPlayer,
-                                  Player requestedPlayer,
-                                  Map<ResourceType, Integer> offerMap,
-                                  Map<ResourceType, Integer> requestMap) {
-        
+            Player requestedPlayer,
+            Map<ResourceType, Integer> offerMap,
+            Map<ResourceType, Integer> requestMap) {
+
         assert offeringPlayer != null : "offeringPlayer tidak boleh null";
         assert requestedPlayer != null : "requestedPlayer tidak boleh null";
         assert offerMap != null : "offerMap tidak boleh null";
@@ -150,33 +152,34 @@ public class TradeManager {
         // cek offeringPlayer
         for (Map.Entry<ResourceType, Integer> entry : offerMap.entrySet()) {
             int needed = entry.getValue();
-            if (needed <= 0) continue;
+            if (needed <= 0)
+                continue;
             int cnt = offeringPlayer.getResourceCount(entry.getKey());
             if (cnt < needed) {
                 throw new IllegalTradeException(
-                    offeringPlayer.getName() + " tidak punya cukup " + entry.getKey()
-                    + ": butuh " + needed + ", punya " + cnt + "."
-                );
+                        offeringPlayer.getName() + " tidak punya cukup " + entry.getKey()
+                                + ": butuh " + needed + ", punya " + cnt + ".");
             }
         }
 
         // cek requestedPlayer
         for (Map.Entry<ResourceType, Integer> entry : requestMap.entrySet()) {
             int needed = entry.getValue();
-            if (needed <= 0) continue;
+            if (needed <= 0)
+                continue;
             int cnt = requestedPlayer.getResourceCount(entry.getKey());
             if (cnt < needed) {
                 throw new IllegalTradeException(
-                    requestedPlayer.getName() + " tidak punya cukup " + entry.getKey()
-                    + ": butuh " + needed + ", punya " + cnt + "."
-                );
+                        requestedPlayer.getName() + " tidak punya cukup " + entry.getKey()
+                                + ": butuh " + needed + ", punya " + cnt + ".");
             }
         }
 
         // offeringPlayer ke requestedPlayer
         for (Map.Entry<ResourceType, Integer> entry : offerMap.entrySet()) {
             int amount = entry.getValue();
-            if (amount <= 0) continue;
+            if (amount <= 0)
+                continue;
             offeringPlayer.removeResource(entry.getKey(), amount);
             requestedPlayer.addResource(entry.getKey(), amount);
         }
@@ -184,14 +187,16 @@ public class TradeManager {
         // requestedPlayer ke offeringPlayer
         for (Map.Entry<ResourceType, Integer> entry : requestMap.entrySet()) {
             int amount = entry.getValue();
-            if (amount <= 0) continue;
+            if (amount <= 0)
+                continue;
             requestedPlayer.removeResource(entry.getKey(), amount);
             offeringPlayer.addResource(entry.getKey(), amount);
         }
     }
 
     /**
-     * Menghitung rasio perdagangan terbaik yang berhak didapat pemain pada jenis resource tertentu
+     * Menghitung rasio perdagangan terbaik yang berhak didapat pemain pada jenis
+     * resource tertentu
      *
      * @param player        pemain yang ingin berdagang
      * @param offerResource resource yang ingin dijual
@@ -202,16 +207,16 @@ public class TradeManager {
 
         for (Intersection intersection : board.getAllIntersections()) {
             Building building = intersection.getBuilding();
-            
-            if (building == null || !building.getOwner().equals(player)) continue;
+
+            if (building == null || !building.getOwner().equals(player))
+                continue;
 
             List<Harbor> harbors = board.getHarborsAtIntersection(intersection);
             for (Harbor harbor : harbors) {
                 int ratio = harbor.getTradeRatio();
                 if (ratio == 2 && harbor.getResourceType() == offerResource) {
                     return 2;
-                }
-                else if (ratio == 3) {
+                } else if (ratio == 3) {
                     bestRatio = Math.min(bestRatio, 3);
                 } // else illegal?
             }
@@ -232,12 +237,12 @@ public class TradeManager {
      * @throws IllegalTradeException jika validasi gagal
      */
     public void doMaritimeTrade(Player player,
-                                 ResourceType offerResource,
-                                 int offerAmount,
-                                 ResourceType receiveResource,
-                                 int receiveAmount,
-                                 int portRatio) {
-        assert player != null : "Player tidak boleh null";
+            ResourceType offerResource,
+            int offerAmount,
+            ResourceType receiveResource,
+            int receiveAmount,
+            int portRatio) {
+        assert player != null : "Player cannot be null";
         assert offerResource != null : "offerResource tidak boleh null";
         assert receiveResource != null : "receiveResource tidak boleh null";
         assert offerAmount > 0 : "offerAmount harus positif";
@@ -247,33 +252,31 @@ public class TradeManager {
 
         if (offerResource == receiveResource) {
             throw new IllegalTradeException(
-                "Bank Trade tidak valid: tidak boleh menukar resource yang sama ("
-                + offerResource.name() + " ↔ " + receiveResource.name() + ").");
+                    "Bank Trade tidak valid: tidak boleh menukar resource yang sama ("
+                            + offerResource.name() + " ↔ " + receiveResource.name() + ").");
         }
 
         if (offerAmount != portRatio * receiveAmount) {
             throw new IllegalTradeException(
-                "Rasio tidak sesuai: untuk rasio " + portRatio + ":1, menjual "
-                + offerAmount + " harus menghasilkan " + (offerAmount / portRatio)
-                + " (diminta " + receiveAmount + ").");
+                    "Rasio tidak sesuai: untuk rasio " + portRatio + ":1, menjual "
+                            + offerAmount + " harus menghasilkan " + (offerAmount / portRatio)
+                            + " (diminta " + receiveAmount + ").");
         }
 
         // cek player
         int playerResCnt = player.getResourceCount(offerResource);
         if (playerResCnt < offerAmount) {
             throw new IllegalTradeException(
-                player.getName() + " tidak punya cukup " + offerResource
-                + ": butuh " + offerAmount + ", punya " + playerResCnt + "."
-            );
+                    player.getName() + " tidak punya cukup " + offerResource
+                            + ": butuh " + offerAmount + ", punya " + playerResCnt + ".");
         }
 
         // cek stok bank
         Bank bank = gameState.getBank();
         if (!bank.hasResource(receiveResource, receiveAmount)) {
             throw new IllegalTradeException(
-                "Bank tidak punya cukup " + receiveResource
-                + " (diminta " + receiveAmount + ")."
-            );
+                    "Bank tidak punya cukup " + receiveResource
+                            + " (diminta " + receiveAmount + ").");
         }
 
         // offer
@@ -294,9 +297,10 @@ public class TradeManager {
      * @return true jika trade valid
      */
     public boolean canDoMaritimeTrade(Player player,
-                                       ResourceType offerResource,
-                                       ResourceType receiveResource) {
-        if (offerResource == receiveResource) return false;
+            ResourceType offerResource,
+            ResourceType receiveResource) {
+        if (offerResource == receiveResource)
+            return false;
         int ratio = getBestPortRatio(player, offerResource);
         return player.getResourceCount(offerResource) >= ratio
                 && gameState.getBank().hasResource(receiveResource, 1);

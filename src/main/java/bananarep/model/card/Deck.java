@@ -40,12 +40,12 @@ public class Deck {
 
     // Buang kartu ke discard pile.
     public void discard(ExperimentCard card) {
-        assert card != null : "Kartu yang dibuang tidak boleh null";
+        assert card != null : "Discarded card cannot be null";
         discardPile.push(card);
     }
 
     public void addPluginCard(ExperimentCard card) {
-        assert card != null : "Plugin card tidak boleh null";
+        assert card != null : "Plugin card cannot be null";
         // Sisipkan di posisi acak agar tidak selalu jadi kartu teratas
         List<ExperimentCard> temp = new ArrayList<>(drawPile);
         int insertAt = temp.isEmpty() ? 0 : (int) (Math.random() * temp.size());

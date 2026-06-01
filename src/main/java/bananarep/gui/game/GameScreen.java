@@ -143,7 +143,7 @@ public class GameScreen extends AnimatedScreen {
         root.setRight(rightPanel.getRoot());
         root.setBottom(bottomBar.getRoot());
 
-        // // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
+        // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
         // root.setOnKeyPressed(event -> {
         // Player p = facade.getCurrentPlayer();
         // if (p == null || p instanceof bananarep.model.player.BotPlayer)
@@ -422,8 +422,10 @@ public class GameScreen extends AnimatedScreen {
                 new CardAcquiredNotification(
                         renderer.getContainer(),
                         "Largest Army",
-                        "Pasukan Terbesar — +2 VP. " + playerName + " memimpin jumlah Knight!",
+                        "Awarded to the first player to play 3 Knight Cards. Stolen if another player plays more.",
                         "/assets/cards/LargestArmyHeader.png").show();
+                rightPanel.addLog(playerName + " now holds the Largest Army! +2 VP",
+                        Color.web(BananaTheme.GOLD_DARK_HEX));
             }
         })));
         tokens.add(bus.subscribe(EventType.LONGEST_ROAD_CLAIMED, e -> Platform.runLater(() -> {
@@ -433,13 +435,28 @@ public class GameScreen extends AnimatedScreen {
                 new CardAcquiredNotification(
                         renderer.getContainer(),
                         "Longest Road",
-                        "Jalan Terpanjang — +2 VP. " + playerName + " punya rangkaian jalan terpanjang!",
+                        "Move the Purple Nimon to any terrain. Steal 1 random resource from a player adjacent to its new location.",
                         "/assets/cards/LongestRoadHeader.png").show();
+                rightPanel.addLog(playerName + " now holds the Longest Road! +2 VP",
+                        Color.web(BananaTheme.GOLD_DARK_HEX));
             }
         })));
         tokens.add(bus.subscribe(EventType.MARITIME_TRADE_DONE, e -> Platform.runLater(() -> onMaritimeTrade(e))));
         tokens.add(bus.subscribe(EventType.GAME_SAVED, e -> Platform.runLater(() -> onGameSaved(e))));
         tokens.add(bus.subscribe(EventType.GAME_LOADED, e -> Platform.runLater(() -> onGameLoaded(e))));
+        tokens.add(bus.subscribe(EventType.DEV_CARD_BOUGHT, e -> Platform.runLater(() -> rightPanel
+                .addLog(e.getSource() + " bought an Experiment Card.", Color.web(BananaTheme.GOLD_DARK_HEX)))));
+        tokens.add(bus.subscribe(EventType.DEV_CARD_PLAYED, e -> Platform.runLater(() -> rightPanel
+                .addLog(e.getSource() + " played " + e.getPayload() + ".", Color.web(BananaTheme.GOLD_DARK_HEX)))));
+        tokens.add(
+                bus.subscribe(EventType.MONOPOLY_PLAYED,
+                        e -> Platform.runLater(() -> rightPanel.addLog(
+                                e.getSource() + " played Monopoly and took all " + e.getPayload() + ".",
+                                Color.web("#E53935")))));
+        tokens.add(bus.subscribe(EventType.RESOURCE_STOLEN, e -> Platform
+                .runLater(() -> rightPanel.addLog(e.getSource() + " stole a resource card.", Color.web("#E53935")))));
+        tokens.add(bus.subscribe(EventType.PLUGIN_LOADED, e -> Platform
+                .runLater(() -> rightPanel.addLog("Plugin loaded: " + e.getPayload() + ".", Color.web("#4AAA4A")))));
     }
 
     private void refreshUI() {
@@ -514,7 +531,8 @@ public class GameScreen extends AnimatedScreen {
             rightPanel.setGameInstruction(instruction);
             rightPanel.setDiceAnimation("");
 
-            if (instruction.contains("Pos Pantau") || instruction.contains("Watchtower") || instruction.contains("setup pertama")) {
+            if (instruction.contains("Pos Pantau") || instruction.contains("Watchtower")
+                    || instruction.contains("setup pertama")) {
                 bottomBar.setPhase("SETUP: WATCHTOWER");
                 if (!isBot)
                     bottomBar.disableAllActionButtons();
@@ -528,7 +546,8 @@ public class GameScreen extends AnimatedScreen {
                 inputHandler
                         .setClickMode(isBot ? GameInputHandler.ClickMode.NONE : GameInputHandler.ClickMode.PLACE_ROAD);
 
-            } else if (instruction.contains("Lempar dadu") || instruction.contains("roll") || instruction.contains("determine order")) {
+            } else if (instruction.contains("Lempar dadu") || instruction.contains("roll")
+                    || instruction.contains("determine order")) {
                 bottomBar.setPhase("ROLL");
                 if (!isBot) {
                     bottomBar.updateButtonStates(false);
@@ -631,7 +650,8 @@ public class GameScreen extends AnimatedScreen {
         refreshUI();
         String target = e.getPayload() instanceof String ? (String) e.getPayload() : null;
         if (target != null) {
-            rightPanel.addLog(e.getSource() + " successfully completed a trade with " + target + ".", Color.web("#4AAA4A"));
+            rightPanel.addLog(e.getSource() + " successfully completed a trade with " + target + ".",
+                    Color.web("#4AAA4A"));
         } else {
             rightPanel.addLog(e.getSource() + " successfully completed a trade.", Color.web("#4AAA4A"));
         }
@@ -684,7 +704,7 @@ public class GameScreen extends AnimatedScreen {
         inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
 
         Player activePlayer = facade.getCurrentPlayer();
-        
+
         // JANGAN memunculkan dialog mencuri jika pemain aktif saat ini adalah bot!
         if (activePlayer instanceof bananarep.model.player.BotPlayer) {
             bottomBar.setStatus("Purple Nimon moved by bot!");
@@ -822,12 +842,12 @@ public class GameScreen extends AnimatedScreen {
                                 drawn.getCardName(),
                                 drawn.getDescription(),
                                 getCardImagePath(drawn)).show();
+
                     }
                 },
-                card -> handleCardPlay(p, card), // onPlayCard
+                card -> handleCardPlay(p, card),
                 () -> {
-                } // onCancel
-        ).show();
+                }).show();
     }
 
     private void handleCardPlay(Player player, ExperimentCard card) {
@@ -850,22 +870,27 @@ public class GameScreen extends AnimatedScreen {
 
     private void onKnightActivated(GameEvent e) {
         Player current = facade.getCurrentPlayer();
-        if (current instanceof bananarep.model.player.BotPlayer) return;
+        if (current instanceof bananarep.model.player.BotPlayer)
+            return;
 
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
-        rightPanel.setGameInstruction("🗡️ Klik tile untuk memindahkan Nimon Ungu.");
+        rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
         bottomBar.disableAllActionButtons();
+        rightPanel.addLog(e.getSource() + " used a Knight Card!", Color.web(BananaTheme.GOLD_DARK_HEX));
     }
 
     private void onRoadBuildingActivated(GameEvent e) {
         Player current = facade.getCurrentPlayer();
-        if (current instanceof bananarep.model.player.BotPlayer) return;
+        if (current instanceof bananarep.model.player.BotPlayer)
+            return;
 
         inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_ROAD);
         bottomBar.setStatus("Bangun 2 jalan gratis — klik 2 path (Road Building Card).");
         bottomBar.setPhase("ROAD BUILDING");
         rightPanel.setGameInstruction("Klik 2 path untuk membangun jalan gratis.");
+        rightPanel.addLog(e.getSource() + " used Road Building Card — 2 free roads!",
+                Color.web(BananaTheme.GOLD_DARK_HEX));
     }
 
     private void handleEndTurn() {
@@ -873,25 +898,27 @@ public class GameScreen extends AnimatedScreen {
             rightPanel.setGameInstruction("Anda wajib memindahkan Nimon Ungu terlebih dahulu!");
             return;
         }
-        
+
         Player p = facade.getCurrentPlayer();
         if (p != null)
             facade.endTurn(p);
     }
-    
+
     private void handleSettings() {
         // Asumsi: Rekan Anda sudah membuat PluginDialogController atau SettingsDialog
         // Panggil dialog tersebut di sini agar menimpa layar permainan
-        
-        if (facade == null) return;
-        
+
+        if (facade == null)
+            return;
+
         // Membuka jendela dialog Setting / Plugin
         new bananarep.gui.dialog.PluginDialogController(
-            renderer.getContainer(),                                // 1. overlayHost
-            facade,                                                 // 2. gameFacade
-            facade.getDeck(),                                       // 3. deck (diambil dari facade)
-            renderer.getContainer().getScene().getWindow(),         // 4. ownerWindow (diambil dari window aktif)
-            () -> {}                                                // 5. onClose (kosongkan saja)
+                renderer.getContainer(), // 1. overlayHost
+                facade, // 2. gameFacade
+                facade.getDeck(), // 3. deck (diambil dari facade)
+                renderer.getContainer().getScene().getWindow(), // 4. ownerWindow (diambil dari window aktif)
+                () -> {
+                } // 5. onClose (kosongkan saja)
         ).show();
     }
 

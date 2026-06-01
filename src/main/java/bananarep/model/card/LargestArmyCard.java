@@ -33,7 +33,7 @@ public class LargestArmyCard {
 
     // Dipanggil ScoreManager saat pemilik kartu berganti.
     public void transferTo(Player newOwner, int knightCount) {
-        assert newOwner != null : "Owner baru tidak boleh null";
+        assert newOwner != null : "New owner cannot be null";
         assert knightCount >= MINIMUM_KNIGHTS : "Harus mainkan minimal " + MINIMUM_KNIGHTS + " Knight";
         this.owner = newOwner;
         this.currentKnightCount = knightCount;
@@ -41,7 +41,7 @@ public class LargestArmyCard {
 
     // Dipanggil ScoreManager saat pemilik sekarang mainkan Knight lagi.
     public void updateKnightCount(int count) {
-        assert count >= currentKnightCount : "Count baru tidak boleh kurang dari sekarang";
+        assert count >= currentKnightCount : "New count cannot be less than current";
         this.currentKnightCount = count;
     }
 }

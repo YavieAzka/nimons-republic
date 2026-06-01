@@ -24,5 +24,6 @@ public class RoadBuildingCard implements ExperimentCard {
                         bananarep.infra.GameEvent.EventType.ROAD_BUILDING_PLAYED,
                         player.getName(),
                         null));
+        state.logAction(player.getName() + " used a Road Building Card and can place 2 free roads.");
     }
 }

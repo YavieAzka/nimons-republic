@@ -21,6 +21,7 @@ public class VictoryPointCard implements ExperimentCard {
     @Override
     public void applyEffect(GameState state, Player player) {
         this.revealed = true;
+        state.logAction(player.getName() + " revealed a Secret Victory Point Card.");
     }
 
     public boolean isRevealed() {

@@ -33,15 +33,15 @@ public class LongestRoadCard {
 
     /** Dipanggil ScoreManager saat pemilik kartu berganti. */
     public void transferTo(Player newOwner, int newLength) {
-        assert newOwner != null : "Owner baru tidak boleh null";
-        assert newLength >= MINIMUM_LENGTH : "Panjang jalan harus minimal " + MINIMUM_LENGTH;
+        assert newOwner != null : "New owner cannot be null";
+        assert newLength >= MINIMUM_LENGTH : "Road length must be at least " + MINIMUM_LENGTH;
         this.owner = newOwner;
         this.currentLength = newLength;
     }
 
     /** Dipanggil ScoreManager saat jalan terpanjang pemilik sekarang bertambah. */
     public void updateLength(int newLength) {
-        assert newLength >= currentLength : "Panjang baru tidak boleh lebih pendek dari sekarang";
+        assert newLength >= currentLength : "New length cannot be shorter than current";
         this.currentLength = newLength;
     }
 }

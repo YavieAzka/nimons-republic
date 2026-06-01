@@ -23,5 +23,6 @@ public class KnightCard implements ExperimentCard {
                         bananarep.infra.GameEvent.EventType.KNIGHT_ACTIVATED,
                         player.getName(),
                         null));
+        state.logAction(player.getName() + " used a Knight Card! The Purple Nimon moved.");
     }
 }

@@ -23,9 +23,11 @@ public class PurpleNimon {
      * @param boardContext dipakai untuk update flag hasRobber saat pindah
      */
     public PurpleNimon(HexTile startTile, BoardContext boardContext) {
-        if (startTile == null)    throw new IllegalArgumentException("startTile tidak boleh null");
-        if (boardContext == null) throw new IllegalArgumentException("boardContext tidak boleh null");
-        this.currentTile  = startTile;
+        if (startTile == null)
+            throw new IllegalArgumentException("startTile tidak boleh null");
+        if (boardContext == null)
+            throw new IllegalArgumentException("boardContext tidak boleh null");
+        this.currentTile = startTile;
         this.boardContext = boardContext;
     }
 
@@ -46,7 +48,7 @@ public class PurpleNimon {
             throw new IllegalArgumentException("Tile tujuan tidak boleh null");
         if (destination.getId() == currentTile.getId())
             throw new IllegalArgumentException(
-                "PurpleNimon tidak bisa tetap di tile yang sama (id=" + currentTile.getId() + ")");
+                    "Purple Nimon cannot stay on the same tile (tile " + currentTile.getId() + ").");
 
         // Delegasikan update hasRobber ke BoardContext
         boardContext.setRobberHexId(destination.getId());
@@ -78,6 +80,6 @@ public class PurpleNimon {
     @Override
     public String toString() {
         return "PurpleNimon{tile=" + currentTile.getId()
-             + ", terrain=" + currentTile.getTerrain() + "}";
+                + ", terrain=" + currentTile.getTerrain() + "}";
     }
 }

@@ -145,38 +145,38 @@ public class GameScreen extends AnimatedScreen {
         root.setBottom(bottomBar.getRoot());
 
         // TESTING HELPER KEY TO GET RESOURCES, 5 RESOURCES PER CLICK
-        root.setOnKeyPressed(event -> {
-            Player p = facade.getCurrentPlayer();
-            if (p == null || p instanceof bananarep.model.player.BotPlayer)
-                return;
-            if (!facade.hasRolledThisTurn())
-                return; // hanya setelah roll
+        // root.setOnKeyPressed(event -> {
+        // Player p = facade.getCurrentPlayer();
+        // if (p == null || p instanceof bananarep.model.player.BotPlayer)
+        // return;
+        // if (!facade.hasRolledThisTurn())
+        // return; // hanya setelah roll
 
-            switch (event.getCode()) {
-                case W -> {
-                    p.addResource(ResourceType.WOOD, 5);
-                    refreshUI();
-                }
-                case B -> {
-                    p.addResource(ResourceType.BRICK, 5);
-                    refreshUI();
-                }
-                case H -> {
-                    p.addResource(ResourceType.WHEAT, 5);
-                    refreshUI();
-                }
-                case O -> {
-                    p.addResource(ResourceType.ORE, 5);
-                    refreshUI();
-                }
-                case N -> {
-                    p.addResource(ResourceType.BANANA, 5);
-                    refreshUI();
-                }
-                default -> {
-                }
-            }
-        });
+        // switch (event.getCode()) {
+        // case W -> {
+        // p.addResource(ResourceType.WOOD, 5);
+        // refreshUI();
+        // }
+        // case B -> {
+        // p.addResource(ResourceType.BRICK, 5);
+        // refreshUI();
+        // }
+        // case H -> {
+        // p.addResource(ResourceType.WHEAT, 5);
+        // refreshUI();
+        // }
+        // case O -> {
+        // p.addResource(ResourceType.ORE, 5);
+        // refreshUI();
+        // }
+        // case N -> {
+        // p.addResource(ResourceType.BANANA, 5);
+        // refreshUI();
+        // }
+        // default -> {
+        // }
+        // }
+        // });
 
         /*
          * root.setOnKeyPressed(event -> {
@@ -420,8 +420,10 @@ public class GameScreen extends AnimatedScreen {
                 new CardAcquiredNotification(
                         renderer.getContainer(),
                         "Largest Army",
-                        "Pasukan Terbesar — +2 VP. " + playerName + " memimpin jumlah Knight!",
+                        "Awarded to the first player to play 3 Knight Cards. Stolen if another player plays more.",
                         "/assets/cards/LargestArmyHeader.png").show();
+                rightPanel.addLog(playerName + " now holds the Largest Army! +2 VP",
+                        Color.web(BananaTheme.GOLD_DARK_HEX));
             }
         })));
         tokens.add(bus.subscribe(EventType.LONGEST_ROAD_CLAIMED, e -> Platform.runLater(() -> {
@@ -431,10 +433,25 @@ public class GameScreen extends AnimatedScreen {
                 new CardAcquiredNotification(
                         renderer.getContainer(),
                         "Longest Road",
-                        "Jalan Terpanjang — +2 VP. " + playerName + " punya rangkaian jalan terpanjang!",
+                        "Move the Purple Nimon to any terrain. Steal 1 random resource from a player adjacent to its new location.",
                         "/assets/cards/LongestRoadHeader.png").show();
+                rightPanel.addLog(playerName + " now holds the Longest Road! +2 VP",
+                        Color.web(BananaTheme.GOLD_DARK_HEX));
             }
         })));
+        tokens.add(bus.subscribe(EventType.DEV_CARD_BOUGHT, e -> Platform.runLater(() -> rightPanel
+                .addLog(e.getSource() + " bought an Experiment Card.", Color.web(BananaTheme.GOLD_DARK_HEX)))));
+        tokens.add(bus.subscribe(EventType.DEV_CARD_PLAYED, e -> Platform.runLater(() -> rightPanel
+                .addLog(e.getSource() + " played " + e.getPayload() + ".", Color.web(BananaTheme.GOLD_DARK_HEX)))));
+        tokens.add(
+                bus.subscribe(EventType.MONOPOLY_PLAYED,
+                        e -> Platform.runLater(() -> rightPanel.addLog(
+                                e.getSource() + " played Monopoly and took all " + e.getPayload() + ".",
+                                Color.web("#E53935")))));
+        tokens.add(bus.subscribe(EventType.RESOURCE_STOLEN, e -> Platform
+                .runLater(() -> rightPanel.addLog(e.getSource() + " stole a resource card.", Color.web("#E53935")))));
+        tokens.add(bus.subscribe(EventType.PLUGIN_LOADED, e -> Platform
+                .runLater(() -> rightPanel.addLog("Plugin loaded: " + e.getPayload() + ".", Color.web("#4AAA4A")))));
     }
 
     private void refreshUI() {
@@ -794,12 +811,12 @@ public class GameScreen extends AnimatedScreen {
                                 drawn.getCardName(),
                                 drawn.getDescription(),
                                 getCardImagePath(drawn)).show();
+
                     }
                 },
-                card -> handleCardPlay(p, card), // onPlayCard
+                card -> handleCardPlay(p, card),
                 () -> {
-                } // onCancel
-        ).show();
+                }).show();
     }
 
     private void handleCardPlay(Player player, ExperimentCard card) {
@@ -827,7 +844,8 @@ public class GameScreen extends AnimatedScreen {
 
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
-        rightPanel.setGameInstruction("🗡️ Klik tile untuk memindahkan Nimon Ungu.");
+        rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
+        rightPanel.addLog(e.getSource() + " used a Knight Card!", Color.web(BananaTheme.GOLD_DARK_HEX));
     }
 
     private void onRoadBuildingActivated(GameEvent e) {
@@ -839,6 +857,8 @@ public class GameScreen extends AnimatedScreen {
         bottomBar.setStatus("Bangun 2 jalan gratis — klik 2 path (Road Building Card).");
         bottomBar.setPhase("ROAD BUILDING");
         rightPanel.setGameInstruction("Klik 2 path untuk membangun jalan gratis.");
+        rightPanel.addLog(e.getSource() + " used Road Building Card — 2 free roads!",
+                Color.web(BananaTheme.GOLD_DARK_HEX));
     }
 
     private void handleEndTurn() {

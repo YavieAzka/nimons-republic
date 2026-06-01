@@ -308,7 +308,7 @@ public class GameScreen extends AnimatedScreen {
                 deck.initStandard();
 
                 TurnManager turnManager = new TurnManager(turnContext, diceService, timerService);
-                ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext);
+                ProductionManager prodManager = new ProductionManager(boardToUse, economyContext, playerContext, boardContext);
                 ScoreManager scoreManager = new ScoreManager(facade, boardToUse);
                 BuildManager buildManager = new BuildManager(facade, boardToUse, scoreManager);
                 RobberManager robberManager = new RobberManager(boardToUse, boardContext, playerContext,

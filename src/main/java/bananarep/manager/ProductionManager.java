@@ -1,14 +1,21 @@
 package bananarep.manager;
 
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import bananarep.context.BoardContext;
 import bananarep.context.EconomyContext;
 import bananarep.context.PlayerContext;
 import bananarep.infra.GameEvent;
 import bananarep.infra.GameEvent.EventType;
 import bananarep.infra.GameEventBus;
 import bananarep.interfaces.Player;
-import bananarep.model.board.*;
-
-import java.util.*;
+import bananarep.model.board.Board;
+import bananarep.model.board.HexTile;
+import bananarep.model.board.Intersection;
+import bananarep.model.board.ResourceType;
 
 /**
  * Mendistribusikan sumber daya ke semua pemain setelah dadu dilempar.
@@ -28,14 +35,17 @@ public class ProductionManager {
     private final Board board;
     private final EconomyContext economyContext;
     private final PlayerContext playerContext;
+    private final BoardContext boardContext;
     private final GameEventBus bus = GameEventBus.getInstance();
 
     public ProductionManager(Board board,
             EconomyContext economyContext,
-            PlayerContext playerContext) {
+            PlayerContext playerContext,
+            BoardContext boardContext) {
         this.board = board;
         this.economyContext = economyContext;
         this.playerContext = playerContext;
+        this.boardContext = boardContext;
     }
 
     public PlayerContext getPlayerContext(){
@@ -63,6 +73,9 @@ public class ProductionManager {
         Map<ResourceType, Map<Player, Integer>> demands = new EnumMap<>(ResourceType.class);
 
         for (HexTile tile : activeTiles) {
+            if (tile.getId() == boardContext.getRobberHexId()) {
+                continue; 
+            }
             ResourceType resource = tile.produceResource();
             if (resource == null)
                 continue;

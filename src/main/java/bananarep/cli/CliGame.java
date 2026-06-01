@@ -180,7 +180,7 @@ public class CliGame {
         // Managers
         scoreManager = new ScoreManager(gameState, board);
         buildManager = new BuildManager(gameState, board, scoreManager);
-        productionManager = new ProductionManager(board, economyContext, playerContext);
+        productionManager = new ProductionManager(board, economyContext, playerContext, boardContext);
         robberManager = new RobberManager(board, boardContext, playerContext, economyContext);
         cardManager = new CardManager(cardContext, playerContext, turnContext, deck, gameState);
         turnManager = new TurnManager(turnContext, diceService, timerService);

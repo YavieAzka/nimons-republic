@@ -1,21 +1,62 @@
 package bananarep.infra;
 
-import bananarep.context.*;
-import bananarep.interfaces.*;
-import bananarep.manager.*;
-import bananarep.model.board.*;
-import bananarep.model.card.*;
-import bananarep.model.player.*;
-import bananarep.phase.RollPhase;
-import bananarep.phase.TradePhase;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.stream.Collectors;
+import bananarep.context.BoardContext;
+import bananarep.context.CardContext;
+import bananarep.context.EconomyContext;
+import bananarep.context.PlayerContext;
+import bananarep.context.TurnContext;
+import bananarep.interfaces.ExperimentCard;
+import bananarep.interfaces.Player;
+import bananarep.interfaces.PlayerStrategy;
+import bananarep.interfaces.TurnPhase;
+import bananarep.manager.BuildManager;
+import bananarep.manager.CardManager;
+import bananarep.manager.ProductionManager;
+import bananarep.manager.RobberManager;
+import bananarep.manager.ScoreManager;
+import bananarep.manager.TradeManager;
+import bananarep.manager.TurnManager;
+import bananarep.model.board.Board;
+import bananarep.model.board.HexTile;
+import bananarep.model.board.Intersection;
+import bananarep.model.board.Path;
+import bananarep.model.board.ResourceType;
+import bananarep.model.board.StandardMapGenerator;
+import bananarep.model.board.TerrainType;
+import bananarep.model.card.Deck;
+import bananarep.model.card.KnightCard;
+import bananarep.model.card.MonopolyCard;
+import bananarep.model.card.RoadBuildingCard;
+import bananarep.model.card.VictoryPointCard;
+import bananarep.model.player.BotPlayer;
+import bananarep.model.player.Building;
+import bananarep.model.player.DefaultBotStrategy;
+import bananarep.model.player.HumanPlayer;
+import bananarep.model.player.Laboratory;
+import bananarep.model.player.PlayerColor;
+import bananarep.model.player.Road;
+import bananarep.model.player.Watchtower;
+import bananarep.phase.RollPhase;
+import bananarep.phase.TradePhase;
 
 /**
  * Service untuk menyimpan dan memuat state permainan (Save/Load).
@@ -580,7 +621,7 @@ public class SaveLoadService {
             }
 
             // Create new managers to bind to the new contexts
-            ProductionManager prodManager = new ProductionManager(board, economyContext, playerContext);
+            ProductionManager prodManager = new ProductionManager(board, economyContext, playerContext, boardContext);
             ScoreManager scoreManager = new ScoreManager(facade, board);
             BuildManager buildManager = new BuildManager(facade, board, scoreManager);
             RobberManager robberManager = new RobberManager(board, boardContext, playerContext, economyContext);

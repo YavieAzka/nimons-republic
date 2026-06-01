@@ -8,6 +8,7 @@ import bananarep.gui.lobby.LobbyScreen;
 import bananarep.gui.mainmenu.MainMenuScreen;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 public class BananaRepublicApp extends Application {
@@ -25,6 +26,8 @@ public class BananaRepublicApp extends Application {
     @Override
     public void start(Stage primaryStage) {
         try {
+            Image appIcon = new Image(getClass().getResourceAsStream("/assets/icons/others/BananaTitle.png"));
+            primaryStage.getIcons().add(appIcon);
             primaryStage.setTitle("Banana Republic");
             primaryStage.setResizable(true);
             primaryStage.initStyle(javafx.stage.StageStyle.UNDECORATED);

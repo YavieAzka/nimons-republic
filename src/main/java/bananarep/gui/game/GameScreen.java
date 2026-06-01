@@ -8,7 +8,6 @@ import java.util.Queue;
 
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.dialog.CardAcquiredNotification;
-import bananarep.gui.dialog.CardAcquiredNotification;
 import bananarep.gui.dialog.CardDialogController;
 import bananarep.gui.dialog.DiscardDialogController;
 import bananarep.gui.dialog.StealDialogController;
@@ -828,6 +827,7 @@ public class GameScreen extends AnimatedScreen {
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
         rightPanel.setGameInstruction("🗡️ Klik tile untuk memindahkan Nimon Ungu.");
+        bottomBar.disableAllActionButtons();
     }
 
     private void onRoadBuildingActivated(GameEvent e) {
@@ -841,6 +841,11 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void handleEndTurn() {
+        if (inputHandler.getClickMode() == GameInputHandler.ClickMode.MOVE_ROBBER) {
+            rightPanel.setGameInstruction("Anda wajib memindahkan Nimon Ungu terlebih dahulu!");
+            return;
+        }
+        
         Player p = facade.getCurrentPlayer();
         if (p != null)
             facade.endTurn(p);
@@ -891,7 +896,7 @@ public class GameScreen extends AnimatedScreen {
             } else {
                 inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
                 bottomBar.setStatus("Move the Purple Nimon to a new tile.");
-                bottomBar.endTurnButton.setDisable(false);
+                bottomBar.disableAllActionButtons();
                 bottomBar.setPhase("ROBBER");
                 rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
             }

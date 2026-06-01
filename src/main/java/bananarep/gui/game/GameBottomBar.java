@@ -8,6 +8,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -69,6 +70,62 @@ public class GameBottomBar {
         root.getChildren().addAll(resourceBar, spacerL, centerInfo, spacerR, actionButtons);
         
         stackRoot.getChildren().addAll(root, botOverlay);
+        
+        setupTooltips();
+    }
+
+    private void setupTooltips() {
+        addBuildTooltip(buildRoadButton, "Build Transport Pipe", 
+            new ResourceCost(1, 1, 0, 0, 0));
+        addBuildTooltip(buildWatchtowerButton, "Build Watchtower", 
+            new ResourceCost(1, 1, 1, 0, 1));
+        addBuildTooltip(upgradeLabButton, "Upgrade to Laboratory", 
+            new ResourceCost(0, 0, 2, 3, 0));
+        addBuildTooltip(buyCardButton, "Buy Experiment Card", 
+            new ResourceCost(0, 0, 1, 1, 1));
+    }
+
+    private static class ResourceCost {
+        int wood, brick, wheat, ore, banana;
+        ResourceCost(int w, int br, int wh, int o, int ba) {
+            this.wood = w; this.brick = br; this.wheat = wh; this.ore = o; this.banana = ba;
+        }
+    }
+
+    private void addBuildTooltip(Button btn, String title, ResourceCost cost) {
+        Tooltip tt = new Tooltip();
+        VBox box = new VBox(8);
+        box.setPadding(new Insets(10));
+        box.setStyle("-fx-background-color: #3B2B0F; -fx-background-radius: 8; -fx-border-color: #C8A83A; -fx-border-width: 2; -fx-border-radius: 8;");
+        
+        Label titleLbl = new Label(title);
+        titleLbl.setFont(FontLoader.interBold(13));
+        titleLbl.setTextFill(Color.web(BananaTheme.GOLD_HEX));
+        
+        HBox costRow = new HBox(12);
+        costRow.setAlignment(Pos.CENTER_LEFT);
+        
+        if (cost.wood > 0) costRow.getChildren().add(miniRes("/assets/icons/resources/Wood.png", cost.wood));
+        if (cost.brick > 0) costRow.getChildren().add(miniRes("/assets/icons/resources/Brick.png", cost.brick));
+        if (cost.wheat > 0) costRow.getChildren().add(miniRes("/assets/icons/resources/Wheat.png", cost.wheat));
+        if (cost.ore > 0) costRow.getChildren().add(miniRes("/assets/icons/resources/Rock.png", cost.ore));
+        if (cost.banana > 0) costRow.getChildren().add(miniRes("/assets/icons/resources/Banana.png", cost.banana));
+        
+        box.getChildren().addAll(titleLbl, costRow);
+        tt.setGraphic(box);
+        tt.setShowDelay(javafx.util.Duration.millis(100));
+        tt.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+        btn.setTooltip(tt);
+    }
+
+    private HBox miniRes(String iconPath, int amount) {
+        ImageView iv = loadIcon(iconPath, 18);
+        Label lbl = new Label("x" + amount);
+        lbl.setFont(FontLoader.interBold(13));
+        lbl.setTextFill(Color.WHITE);
+        HBox hb = new HBox(4, iv, lbl);
+        hb.setAlignment(Pos.CENTER_LEFT);
+        return hb;
     }
 
     public StackPane getRoot() { return stackRoot; }
@@ -327,12 +384,13 @@ public class GameBottomBar {
     /**
      * Update build buttons based on whether the player can afford them.
      */
-    public void updateBuildButtons(boolean canRoad, boolean canSettlement, boolean canCity) {
+    public void updateBuildButtons(boolean canRoad, boolean canSettlement, boolean canCity, boolean canBuyCard) {
         // Only update if it's the right phase (roll is done)
         if (rollDiceButton.isDisable()) {
             buildRoadButton.setDisable(!canRoad);
             buildWatchtowerButton.setDisable(!canSettlement);
             upgradeLabButton.setDisable(!canCity);
+            buyCardButton.setDisable(!canBuyCard);
         }
     }
 

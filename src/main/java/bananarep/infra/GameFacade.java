@@ -611,7 +611,7 @@ public final class GameFacade implements GameState {
             }
         } catch (Exception e) {
             logAction("Error: " + e.getMessage());
-            System.err.println("[Pembangunan Pos Pantau Gagal] " + e.getMessage());
+            System.err.println("[Watchtower Build Failed] " + e.getMessage());
             e.printStackTrace();
         }
     }

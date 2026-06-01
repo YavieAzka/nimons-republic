@@ -446,7 +446,8 @@ public class GameScreen extends AnimatedScreen {
             bottomBar.updateBuildButtons(
                     facade.canBuildRoad(current),
                     facade.canBuildSettlement(current),
-                    facade.canBuildCity(current));
+                    facade.canBuildCity(current),
+                    facade.canBuyDevelopmentCard(current));
         }
 
         rightPanel.updatePlayerCards(players, current, renderer.getMinionImages(), renderer);
@@ -492,7 +493,7 @@ public class GameScreen extends AnimatedScreen {
                     bottomBar.enableBuildAndTradeButtons();
                 }
                 inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
-                rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
+                rightPanel.setGameInstruction("🔨 Build, trade, or end your turn.");
 
                 renderer.render();
                 bottomBar.updateResourceHUD(capturedCurrent);
@@ -503,26 +504,26 @@ public class GameScreen extends AnimatedScreen {
 
             String instruction = !payloadStr.isEmpty()
                     ? payloadStr
-                    : "Giliran " + e.getSource() + ". Silakan lempar dadu!";
+                    : "Turn " + e.getSource() + ". Please roll the dice!";
 
             rightPanel.setGameInstruction(instruction);
             rightPanel.setDiceAnimation("");
 
-            if (instruction.contains("Pos Pantau") || instruction.contains("setup pertama")) {
+            if (instruction.contains("Pos Pantau") || instruction.contains("Watchtower") || instruction.contains("setup pertama")) {
                 bottomBar.setPhase("SETUP: WATCHTOWER");
                 if (!isBot)
                     bottomBar.disableAllActionButtons();
                 inputHandler.setClickMode(
                         isBot ? GameInputHandler.ClickMode.NONE : GameInputHandler.ClickMode.PLACE_SETTLEMENT);
 
-            } else if (instruction.contains("Pipa Transportasi")) {
+            } else if (instruction.contains("Pipa Transportasi") || instruction.contains("Transport Pipe")) {
                 bottomBar.setPhase("SETUP: ROAD");
                 if (!isBot)
                     bottomBar.disableAllActionButtons();
                 inputHandler
                         .setClickMode(isBot ? GameInputHandler.ClickMode.NONE : GameInputHandler.ClickMode.PLACE_ROAD);
 
-            } else if (instruction.contains("Lempar dadu") || instruction.contains("menentukan urutan")) {
+            } else if (instruction.contains("Lempar dadu") || instruction.contains("roll") || instruction.contains("determine order")) {
                 bottomBar.setPhase("ROLL");
                 if (!isBot) {
                     bottomBar.updateButtonStates(false);
@@ -537,7 +538,7 @@ public class GameScreen extends AnimatedScreen {
                     bottomBar.rollDiceButton.setDisable(false);
                 }
                 inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
-                rightPanel.setGameInstruction("🎲 Giliran " + e.getSource() + " — lempar dadu!");
+                rightPanel.setGameInstruction("🎲 Turn " + e.getSource() + " — roll the dice!");
             }
 
             renderer.render();
@@ -552,7 +553,7 @@ public class GameScreen extends AnimatedScreen {
             bottomBar.disableAllActionButtons();
             bottomBar.rollDiceButton.setDisable(true);
             inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
-            rightPanel.setGameInstruction("⏳ Serahkan perangkat ke " + incomingName + "...");
+            rightPanel.setGameInstruction("⏳ Hand device to " + incomingName + "...");
 
             new TurnTransitionController(
                     renderer.getContainer(),
@@ -585,7 +586,7 @@ public class GameScreen extends AnimatedScreen {
         refreshUI();
         rightPanel.setDiceAnimation("🎲 " + total);
         rightPanel.addLog(e.getSource() + " rolled a " + total, Color.web(BananaTheme.BROWN_HEX));
-        rightPanel.setGameInstruction("🔨 Bangun, berdagang, atau akhiri giliran.");
+        rightPanel.setGameInstruction("🔨 Build, trade, or end your turn.");
     }
 
     private void onDiceSeven(GameEvent e) {

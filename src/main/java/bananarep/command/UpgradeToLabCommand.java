@@ -19,10 +19,11 @@ public class UpgradeToLabCommand implements GameCommand {
     private final Intersection intersection;
     private Building oldBuilding;
 
-    public UpgradeToLabCommand(BuildManager buildManager, GameState gameState, Player player, Intersection intersection) {
+    public UpgradeToLabCommand(BuildManager buildManager, GameState gameState, Player player,
+            Intersection intersection) {
         assert buildManager != null : "BuildManager tidak boleh null";
-        assert gameState    != null : "GameState tidak boleh null";
-        assert player       != null : "Player tidak boleh null";
+        assert gameState != null : "GameState tidak boleh null";
+        assert player != null : "Player cannot be null";
         assert intersection != null : "Intersection tidak boleh null";
 
         this.buildManager = buildManager;
@@ -42,15 +43,15 @@ public class UpgradeToLabCommand implements GameCommand {
     public void undoCmd() {
         // 1. Kembalikan ke bangunan lama (Watchtower)
         intersection.setBuilding(oldBuilding);
-        
+
         // 2. Koreksi hitungan bangunan pemain
         player.incrementSettlementCount(); // Watchtower kembali
-        player.decrementCityCount();       // Lab ditarik
+        player.decrementCityCount(); // Lab ditarik
 
         // 3. Kembalikan resource (Refund)
         player.addResource(ResourceType.ORE, 3);
         player.addResource(ResourceType.WHEAT, 2);
-        
+
         gameState.getBank().takeResource(ResourceType.ORE, 3);
         gameState.getBank().takeResource(ResourceType.WHEAT, 2);
     }

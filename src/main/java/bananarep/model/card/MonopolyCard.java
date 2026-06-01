@@ -43,5 +43,7 @@ public class MonopolyCard implements ExperimentCard {
                 player.addResource(chosenResource, amount);
             }
         }
+        state.logAction(player.getName() + " used a Monopoly Card and took all " + chosenResource.name()
+                + " from other players.");
     }
 }

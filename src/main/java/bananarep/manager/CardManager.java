@@ -38,7 +38,7 @@ public class CardManager {
 
     public ExperimentCard drawCard(Player player) {
         if (player == null)
-            throw new IllegalArgumentException("Player tidak boleh null");
+            throw new IllegalArgumentException("Player cannot be null");
         if (deck.isEmpty())
             return null;
 
@@ -46,8 +46,8 @@ public class CardManager {
         if (card == null)
             return null;
 
-        // Tidak perlu instanceof — method ada di interface Player
         player.addExperimentCardBoughtThisTurn(card);
+        gameState.logAction(player.getName() + " drew an Experiment Card.");
         return card;
     }
 
@@ -110,7 +110,7 @@ public class CardManager {
 
     public int getKnightCount(Player player) {
         if (player == null)
-            throw new IllegalArgumentException("Player tidak boleh null");
+            throw new IllegalArgumentException("Player cannot be null");
         return player.getKnightCardsPlayed();
     }
 

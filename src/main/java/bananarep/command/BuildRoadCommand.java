@@ -18,12 +18,13 @@ public class BuildRoadCommand implements GameCommand {
     private final Path path;
     private final boolean freeRoad;
 
-    public BuildRoadCommand(BuildManager buildManager, GameState gameState, Player player, Path path, boolean freeRoad) {
+    public BuildRoadCommand(BuildManager buildManager, GameState gameState, Player player, Path path,
+            boolean freeRoad) {
         assert buildManager != null : "BuildManager tidak boleh null";
-        assert gameState    != null : "GameState tidak boleh null";
-        assert player       != null : "Player tidak boleh null";
-        assert path         != null : "Path tidak boleh null";
-        
+        assert gameState != null : "GameState tidak boleh null";
+        assert player != null : "Player cannot be null";
+        assert path != null : "Path tidak boleh null";
+
         this.buildManager = buildManager;
         this.gameState = gameState;
         this.player = player;
@@ -40,7 +41,7 @@ public class BuildRoadCommand implements GameCommand {
     public void undoCmd() {
         // 1. Kosongkan path
         path.setRoad(null);
-        
+
         // 2. Kurangi hitungan bangunan pemain
         player.decrementRoadCount();
 

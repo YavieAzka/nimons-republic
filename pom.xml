@@ -69,6 +69,12 @@
             <version>${javafx.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- Gson for save and load game -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
     </dependencies>
 
     <build>

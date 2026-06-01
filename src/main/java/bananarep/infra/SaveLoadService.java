@@ -53,6 +53,8 @@ public class SaveLoadService {
         public boolean hasLargestArmy;
         public int secretVictoryPoints;
         public boolean isBot;
+        public String botStrategyClassName;
+        public String botStrategyJarPath;
         public Map<String, Integer> resources;
         public List<String> experimentCardsInHand;
         public List<String> boughtThisTurn;
@@ -226,6 +228,21 @@ public class SaveLoadService {
                             pd.secretVictoryPoints = p.getSecretVictoryPoints();
                             pd.isBot = (p instanceof BotPlayer);
 
+                            if (p instanceof BotPlayer bot) {
+                                PlayerStrategy strategy = (PlayerStrategy) getPrivateField(bot, "strategy");
+                                if (strategy != null) {
+                                    pd.botStrategyClassName = strategy.getClass().getName();
+                                    try {
+                                        java.net.URL loc = strategy.getClass().getProtectionDomain().getCodeSource().getLocation();
+                                        if (loc != null && loc.getPath().endsWith(".jar")) {
+                                            pd.botStrategyJarPath = new java.io.File(loc.toURI()).getAbsolutePath();
+                                        }
+                                    } catch (Exception ex) {
+                                        pd.botStrategyJarPath = "";
+                                    }
+                                }
+                            }
+
                             pd.resources = new HashMap<>();
                             for (ResourceType r : ResourceType.values()) {
                                 pd.resources.put(r.name(), p.getResourceCount(r));
@@ -321,7 +338,20 @@ public class SaveLoadService {
                 Player player;
                 PlayerColor color = PlayerColor.valueOf(pd.color);
                 if (pd.isBot) {
-                    player = new BotPlayer(pd.name, color, new DefaultBotStrategy());
+                    PlayerStrategy strategy = null;
+                    if (pd.botStrategyClassName != null && !pd.botStrategyClassName.isEmpty() &&
+                        pd.botStrategyJarPath != null && !pd.botStrategyJarPath.isEmpty()) {
+                        try {
+                            System.out.println("[SaveLoadService] Attempting to load custom bot strategy " + pd.botStrategyClassName + " from " + pd.botStrategyJarPath);
+                            strategy = new bananarep.plugin.BotPluginLoader().load(pd.botStrategyJarPath, pd.botStrategyClassName);
+                        } catch (Exception ex) {
+                            System.err.println("[SaveLoadService] Failed to load custom bot strategy, falling back to default: " + ex.getMessage());
+                        }
+                    }
+                    if (strategy == null) {
+                        strategy = new DefaultBotStrategy();
+                    }
+                    player = new BotPlayer(pd.name, color, strategy);
                 } else {
                     player = new HumanPlayer(pd.name, color);
                 }
@@ -532,8 +562,7 @@ public class SaveLoadService {
                 activePhase = tp;
                 
                 // Mulai timer dengan sisa waktu yang tersimpan
-                timerService.start(turnContext.getCurrentPlayer().getName(), turnManager::endTurn);
-                setPrivateField(timerService, "secondsLeft", new java.util.concurrent.atomic.AtomicInteger(dto.timerSecondsLeft));
+                timerService.start(turnContext.getCurrentPlayer().getName(), dto.timerSecondsLeft, turnManager::endTurn);
             } else if ("SetupPhase".equals(dto.currentPhaseName)) {
                 activePhase = turnManager.getSetupPhase();
             } else if ("EndPhase".equals(dto.currentPhaseName)) {
@@ -564,6 +593,9 @@ public class SaveLoadService {
             facade.setTimerService(timerService);
             facade.setDeck(deck);
             facade.setContexts(turnContext, boardContext, playerContext, economyContext, cardContext);
+
+            // Re-initialize bot automation manager
+            BotManager.init(facade);
 
             // Set longest/largest holders in facade
             if (dto.longestRoadOwner != null) {

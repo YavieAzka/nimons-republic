@@ -76,7 +76,8 @@ class SaveLoadServiceTest {
         deck.initStandard();
 
         // Panggil init
-        bananarep.manager.TurnManager turnManager = new bananarep.manager.TurnManager(turnContext, new bananarep.infra.DiceService(), new bananarep.infra.TimerService());
+        bananarep.infra.TimerService timerService = new bananarep.infra.TimerService();
+        bananarep.manager.TurnManager turnManager = new bananarep.manager.TurnManager(turnContext, new bananarep.infra.DiceService(), timerService);
         bananarep.manager.ProductionManager prodManager = new bananarep.manager.ProductionManager(board, economyContext, playerContext);
         bananarep.manager.ScoreManager scoreManager = new bananarep.manager.ScoreManager(facade, board);
         bananarep.manager.BuildManager buildManager = new bananarep.manager.BuildManager(facade, board, scoreManager);
@@ -85,8 +86,34 @@ class SaveLoadServiceTest {
         bananarep.manager.CardManager cardManager = new bananarep.manager.CardManager(cardContext, playerContext, turnContext, deck, facade);
 
         facade.init(turnManager, prodManager, buildManager, cardManager, robberManager, tradeManager, scoreManager, facade.getDiceService(), board);
+        facade.setTimerService(timerService);
         facade.setContexts(turnContext, boardContext, playerContext, economyContext, cardContext);
         facade.setDeck(deck);
+
+        // Setup RollPhase and TradePhase state for testing rolled & timer
+        bananarep.phase.TradePhase tradePhase = new bananarep.phase.TradePhase(turnContext, facade.getTimerService(), turnManager::endTurn);
+        turnContext.setCurrentPhase(tradePhase);
+        
+        // Start timer and set private field secondsLeft in TimerService to 45 using reflection
+        facade.getTimerService().start("Bob", turnManager::endTurn);
+        facade.getTimerService().stop();
+        try {
+            java.lang.reflect.Field secondsLeftField = bananarep.infra.TimerService.class.getDeclaredField("secondsLeft");
+            secondsLeftField.setAccessible(true);
+            ((java.util.concurrent.atomic.AtomicInteger) secondsLeftField.get(facade.getTimerService())).set(45);
+        } catch (Exception e) {}
+
+        // Mock rollPhase rolled state inside turnManager
+        bananarep.phase.RollPhase rollPhase = new bananarep.phase.RollPhase(turnContext, facade.getDiceService());
+        try {
+            java.lang.reflect.Field rolledField = bananarep.phase.RollPhase.class.getDeclaredField("rolled");
+            rolledField.setAccessible(true);
+            rolledField.set(rollPhase, true);
+            
+            java.lang.reflect.Field rollPhaseField = bananarep.manager.TurnManager.class.getDeclaredField("rollPhase");
+            rollPhaseField.setAccessible(true);
+            rollPhaseField.set(turnManager, rollPhase);
+        } catch (Exception e) {}
 
         // Eksekusi Simpan
         SaveLoadService saveLoadService = new SaveLoadService();
@@ -102,6 +129,7 @@ class SaveLoadServiceTest {
 
         // Eksekusi Muat
         saveLoadService.load(TEST_SAVE_PATH);
+        facade.getTimerService().stop();
 
         // Verifikasi pemulihan data pemain
         Player loadedAlice = facade.getPlayerByName("Alice");
@@ -136,5 +164,10 @@ class SaveLoadServiceTest {
 
         // Verifikasi robber
         assertEquals(2, facade.getBoardContext().getRobberHexId(), "Posisi robber harus kembali ke 2");
+
+        // Verifikasi custom context (rolled & timer & bot strategy)
+        assertTrue(facade.hasRolledThisTurn(), "Status kocok dadu harus bernilai true");
+        assertEquals(45, facade.getTimerService().getSecondsLeft(), "Sisa waktu giliran harus bernilai 45");
+        assertEquals("Default Bot (Passive)", ((BotPlayer) loadedBob).getStrategyName(), "Nama strategi bot harus 'Default Bot (Passive)'");
     }
 }

@@ -52,6 +52,21 @@ public class TimerService {
         tickFuture = scheduler.scheduleAtFixedRate(this::tick, 0, 1, TimeUnit.SECONDS);
     }
 
+    /**
+     * Mulai countdown custom
+     * @param playerName  nama pemain aktif (untuk event)
+     * @param seconds     waktu awal
+     * @param onExpired   callback yang dipanggil saat timer habi
+     */
+    public void start(String playerName, int seconds, Runnable onExpired) {
+        stop();
+        this.activePlayerName = playerName;
+        this.onExpired = onExpired;
+        this.secondsLeft.set(seconds);
+
+        tickFuture = scheduler.scheduleAtFixedRate(this::tick, 1, 1, TimeUnit.SECONDS);
+    }
+
     /** Hentikan timer (dipanggil saat pemain end turn sebelum waktu habis). */
     public void stop() {
         if (tickFuture != null && !tickFuture.isCancelled()) {

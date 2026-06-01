@@ -37,6 +37,7 @@ public class BotManager {
     private static BotManager instance;
     private GameFacade facade;
     private final GameEventBus bus = GameEventBus.getInstance();
+    private final List<GameEventBus.SubscriptionToken> tokens = new ArrayList<>();
 
     private BotManager(GameFacade facade) {
         this.facade = facade;
@@ -51,21 +52,28 @@ public class BotManager {
             instance.facade = facade;
             // Reset state internal
             instance.lastProcessedKey.clear();
+            // Resub event
+            instance.subscribeToEvents();
         }
     }
 
     private void subscribeToEvents() {
-        bus.subscribe(GameEvent.EventType.TURN_STARTED, this::handleTurnStarted);
-        bus.subscribe(GameEvent.EventType.DICE_SEVEN_ROLLED, this::handleDiceSeven);
+        if (!tokens.isEmpty()) {
+            bus.unsubscribeAll(tokens);
+            tokens.clear();
+        }
+
+        tokens.add(bus.subscribe(GameEvent.EventType.TURN_STARTED, this::handleTurnStarted));
+        tokens.add(bus.subscribe(GameEvent.EventType.DICE_SEVEN_ROLLED, this::handleDiceSeven));
         // Handler kartu — menggantikan dialog UI yang tidak ada untuk bot
-        bus.subscribe(GameEvent.EventType.KNIGHT_ACTIVATED, this::handleBotKnightActivated);
-        bus.subscribe(GameEvent.EventType.ROAD_BUILDING_PLAYED, this::handleBotRoadBuilding);
+        tokens.add(bus.subscribe(GameEvent.EventType.KNIGHT_ACTIVATED, this::handleBotKnightActivated));
+        tokens.add(bus.subscribe(GameEvent.EventType.ROAD_BUILDING_PLAYED, this::handleBotRoadBuilding));
         
         // Reset deduplikasi key ketika aksi selesai dilakukan (seperti melempar dadu atau membangun)
         // Ini mencegah bot macet/berhenti jika harus mengulang langkah setup (misalnya saat dadu seri/tie)
-        bus.subscribe(GameEvent.EventType.DICE_ROLLED, this::handleActionCompleted);
-        bus.subscribe(GameEvent.EventType.SETTLEMENT_BUILT, this::handleActionCompleted);
-        bus.subscribe(GameEvent.EventType.ROAD_BUILT, this::handleActionCompleted);
+        tokens.add(bus.subscribe(GameEvent.EventType.DICE_ROLLED, this::handleActionCompleted));
+        tokens.add(bus.subscribe(GameEvent.EventType.SETTLEMENT_BUILT, this::handleActionCompleted));
+        tokens.add(bus.subscribe(GameEvent.EventType.ROAD_BUILT, this::handleActionCompleted));
     }
 
     private void handleActionCompleted(GameEvent e) {

@@ -345,6 +345,9 @@ public class GameScreen extends AnimatedScreen {
                 bottomBar.updateResourceHUD(facade.getCurrentPlayer());
                 rightPanel.updatePlayerCards(players, facade.getCurrentPlayer(), renderer.getMinionImages(), renderer);
 
+                // Inisialisasi otomatisasi bot
+                bananarep.infra.BotManager.init(facade);
+
                 // Picu event awal agar komponen HUD bawah memperbarui nama pemain aktif pertama
                 // kali
                 bus.publish(

@@ -8,6 +8,7 @@ import java.util.Queue;
 
 import bananarep.gui.base.AnimatedScreen;
 import bananarep.gui.dialog.CardAcquiredNotification;
+import bananarep.gui.dialog.CardAcquiredNotification;
 import bananarep.gui.dialog.CardDialogController;
 import bananarep.gui.dialog.DiscardDialogController;
 import bananarep.gui.dialog.StealDialogController;
@@ -655,6 +656,13 @@ public class GameScreen extends AnimatedScreen {
         inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
 
         Player activePlayer = facade.getCurrentPlayer();
+        
+        // JANGAN memunculkan dialog mencuri jika pemain aktif saat ini adalah bot!
+        if (activePlayer instanceof bananarep.model.player.BotPlayer) {
+            bottomBar.setStatus("Purple Nimon moved by bot!");
+            return;
+        }
+
         int robberHexId = facade.getBoardContext().getRobberHexId();
         HexTile robberTile = facade.getBoard().getTileById(robberHexId);
         List<Player> candidates = facade.getStealCandidates(robberHexId, activePlayer);
@@ -813,11 +821,18 @@ public class GameScreen extends AnimatedScreen {
     }
 
     private void onKnightActivated(GameEvent e) {
+        Player current = facade.getCurrentPlayer();
+        if (current instanceof bananarep.model.player.BotPlayer) return;
+
         inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
         bottomBar.setStatus("Pilih tile tujuan Nimon Ungu (Knight Card).");
+        rightPanel.setGameInstruction("🗡️ Klik tile untuk memindahkan Nimon Ungu.");
     }
 
     private void onRoadBuildingActivated(GameEvent e) {
+        Player current = facade.getCurrentPlayer();
+        if (current instanceof bananarep.model.player.BotPlayer) return;
+
         inputHandler.setClickMode(GameInputHandler.ClickMode.PLACE_ROAD);
         bottomBar.setStatus("Bangun 2 jalan gratis — klik 2 path (Road Building Card).");
         bottomBar.setPhase("ROAD BUILDING");
@@ -866,16 +881,32 @@ public class GameScreen extends AnimatedScreen {
 
     private void processNextDiscard() {
         if (discardQueue.isEmpty()) {
-            inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
-            bottomBar.setStatus("Move the Purple Nimon to a new tile.");
-            bottomBar.endTurnButton.setDisable(false);
-            bottomBar.setPhase("ROBBER");
-            rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
+            Player current = facade.getCurrentPlayer();
+            if (current instanceof bananarep.model.player.BotPlayer) {
+                inputHandler.setClickMode(GameInputHandler.ClickMode.NONE);
+                bottomBar.setStatus("Purple Nimon being moved by bot...");
+                bottomBar.setPhase("ROBBER");
+                rightPanel.setGameInstruction("Nimon Ungu sedang dipindahkan oleh bot...");
+            } else {
+                inputHandler.setClickMode(GameInputHandler.ClickMode.MOVE_ROBBER);
+                bottomBar.setStatus("Move the Purple Nimon to a new tile.");
+                bottomBar.endTurnButton.setDisable(false);
+                bottomBar.setPhase("ROBBER");
+                rightPanel.setGameInstruction("Klik tile untuk memindahkan Nimon Ungu.");
+            }
             return;
         }
 
         Map.Entry<Player, Integer> next = discardQueue.poll();
         Player player = next.getKey();
+
+        // JANGAN memunculkan dialog buang kartu jika pemain adalah bot!
+        if (player instanceof bananarep.model.player.BotPlayer) {
+            // Bot sudah membuang kartu secara otonom di backend, lewati saja dialognya
+            processNextDiscard();
+            return;
+        }
+
         rightPanel.setGameInstruction(player.getName() + " harus membuang " + next.getValue() + " kartu.");
 
         new DiscardDialogController(

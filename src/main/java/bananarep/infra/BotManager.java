@@ -9,11 +9,16 @@ import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import bananarep.interfaces.ExperimentCard;
 import bananarep.interfaces.Player;
 import bananarep.model.board.HexTile;
 import bananarep.model.board.Intersection;
 import bananarep.model.board.Path;
 import bananarep.model.board.ResourceType;
+import bananarep.model.card.KnightCard;
+import bananarep.model.card.MonopolyCard;
+import bananarep.model.card.RoadBuildingCard;
+import bananarep.model.card.VictoryPointCard;
 import bananarep.model.player.BotPlayer;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
@@ -21,6 +26,11 @@ import javafx.util.Duration;
 /**
  * BotManager — Orkestrator otomatisasi untuk BotPlayer.
  * Menangani giliran bot tanpa perlu interaksi UI.
+ *
+ * Selain setup dan roll dadu, BotManager kini juga menangani:
+ * - Play kartu (Knight, Monopoly, Road Building) sebelum strategy dipanggil
+ * - Handle event KNIGHT_ACTIVATED dan ROAD_BUILDING_PLAYED yang dipicu kartu
+ *   (menggantikan peran dialog UI yang tidak ada untuk bot)
  */
 public class BotManager {
 
@@ -47,6 +57,22 @@ public class BotManager {
     private void subscribeToEvents() {
         bus.subscribe(GameEvent.EventType.TURN_STARTED, this::handleTurnStarted);
         bus.subscribe(GameEvent.EventType.DICE_SEVEN_ROLLED, this::handleDiceSeven);
+        // Handler kartu — menggantikan dialog UI yang tidak ada untuk bot
+        bus.subscribe(GameEvent.EventType.KNIGHT_ACTIVATED, this::handleBotKnightActivated);
+        bus.subscribe(GameEvent.EventType.ROAD_BUILDING_PLAYED, this::handleBotRoadBuilding);
+        
+        // Reset deduplikasi key ketika aksi selesai dilakukan (seperti melempar dadu atau membangun)
+        // Ini mencegah bot macet/berhenti jika harus mengulang langkah setup (misalnya saat dadu seri/tie)
+        bus.subscribe(GameEvent.EventType.DICE_ROLLED, this::handleActionCompleted);
+        bus.subscribe(GameEvent.EventType.SETTLEMENT_BUILT, this::handleActionCompleted);
+        bus.subscribe(GameEvent.EventType.ROAD_BUILT, this::handleActionCompleted);
+    }
+
+    private void handleActionCompleted(GameEvent e) {
+        Player player = facade.getPlayerByName(e.getSource());
+        if (player != null) {
+            lastProcessedKey.remove(player);
+        }
     }
 
     private final Map<Player, String> lastProcessedKey = new HashMap<>();
@@ -65,9 +91,8 @@ public class BotManager {
         }
 
         String instruction = e.getPayload() != null ? e.getPayload().toString() : "";
-        
+
         // Buat key yang unik: NamaBot + Instruksi + (Step jika setup)
-        // Dadu tie-breaker tetap aman karena instruksi/step akan berubah jika terjadi tie.
         String uniqueKey = botName + "|" + instruction;
         if (facade.isSetupPhase()) {
             try {
@@ -90,7 +115,7 @@ public class BotManager {
             try {
                 Player nowCurrent = facade.getCurrentPlayer();
                 if (nowCurrent == null || !nowCurrent.getName().trim().equalsIgnoreCase(botName)) {
-                    System.out.println("[BotManager] Bot " + botName + " is no longer active after pause. Current: " + 
+                    System.out.println("[BotManager] Bot " + botName + " is no longer active after pause. Current: " +
                         (nowCurrent != null ? nowCurrent.getName() : "null"));
                     return;
                 }
@@ -112,7 +137,7 @@ public class BotManager {
     private void executeSetupTurn(BotPlayer bot, String instruction) {
         bananarep.phase.SetupPhase.SetupStep step = facade.getTurnManager().getSetupPhase().getCurrentStep();
         System.out.println("[BotManager] executeSetupTurn for " + bot.getName() + " | Step: " + step);
-        
+
         switch (step) {
             case DETERMINE_ORDER -> {
                 System.out.println("[BotManager] Bot " + bot.getName() + " rolling for order.");
@@ -123,7 +148,7 @@ public class BotManager {
                 List<Intersection> validIntersections = allInters.stream()
                         .filter(i -> isIntersectionValidForSettlement(i))
                         .collect(Collectors.toList());
-                
+
                 if (!validIntersections.isEmpty()) {
                     Collections.shuffle(validIntersections);
                     Intersection choice = validIntersections.get(0);
@@ -140,7 +165,7 @@ public class BotManager {
                     List<Path> validPaths = facade.getBoard().getPathsFromIntersection(inter).stream()
                             .filter(p -> p.isEmpty())
                             .collect(Collectors.toList());
-                    
+
                     if (!validPaths.isEmpty()) {
                         Collections.shuffle(validPaths);
                         Path choice = validPaths.get(0);
@@ -165,7 +190,7 @@ public class BotManager {
         if (!facade.hasRolledThisTurn()) {
             System.out.println("[BotManager] Bot " + bot.getName() + " rolling dice.");
             facade.rollDice(bot, 0, 0);
-            
+
             // Tunggu sebentar setelah roll sebelum melakukan aksi lain
             PauseTransition pause = new PauseTransition(Duration.seconds(1.0));
             pause.setOnFinished(e -> {
@@ -178,11 +203,12 @@ public class BotManager {
         }
 
         isExecutingTurn = true;
-        // 2. Eksekusi strategi bot (pembangunan, perdagangan, main kartu)
+        
+        executeBotPlayCards(bot);
+
         System.out.println("[BotManager] Bot " + bot.getName() + " calling strategy.takeTurn()");
         bot.executeTurn(facade);
 
-        // 3. Akhiri giliran
         System.out.println("[BotManager] Bot " + bot.getName() + " ending turn.");
         PauseTransition endPause = new PauseTransition(Duration.seconds(1.0));
         endPause.setOnFinished(e -> {
@@ -195,6 +221,161 @@ public class BotManager {
         });
         endPause.play();
     }
+
+
+    private void executeBotPlayCards(BotPlayer bot) {
+        List<ExperimentCard> hand = bot.getExperimentCardsInHand();
+        if (hand.isEmpty()) return;
+
+        // Cari kartu yang bisa dimainkan (bukan VP, bukan baru dibeli giliran ini)
+        List<ExperimentCard> playable = hand.stream()
+                .filter(c -> !(c instanceof VictoryPointCard))
+                .filter(c -> facade.canPlayCard(bot, c))
+                .collect(Collectors.toList());
+
+        if (playable.isEmpty()) return;
+
+        // Prioritaskan Knight > Monopoly > Road Building
+        ExperimentCard chosen = pickCardToPlay(bot, playable);
+        if (chosen == null) return;
+
+        System.out.println("[BotManager] Bot " + bot.getName() + " playing card: " + chosen.getCardName());
+
+        // MonopolyCard butuh chosenResource di-set sebelum applyEffect dipanggil
+        if (chosen instanceof MonopolyCard monopoly) {
+            ResourceType best = pickBestMonopolyResource(bot);
+            monopoly.setChosenResource(best);
+            System.out.println("[BotManager] Bot " + bot.getName() + " chose resource " + best + " for Monopoly");
+        }
+
+        facade.playCard(bot, chosen);
+    }
+
+
+    private ExperimentCard pickCardToPlay(BotPlayer bot, List<ExperimentCard> playable) {
+        for (ExperimentCard c : playable) {
+            if (c instanceof KnightCard) return c;
+        }
+        for (ExperimentCard c : playable) {
+            if (c instanceof MonopolyCard) {
+                // Hanya main Monopoly jika worth it (ada lawan yang punya resource)
+                if (hasOpponentsWithResources(bot)) return c;
+            }
+        }
+        for (ExperimentCard c : playable) {
+            if (c instanceof RoadBuildingCard) {
+                // Main Road Building hanya jika bot masih bisa taruh jalan
+                if (bot.getRoadCount() < 15 && hasValidRoadPlacement(bot)) return c;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Pilih jenis resource untuk Monopoly — ambil yang paling banyak dimiliki lawan.
+     */
+    private ResourceType pickBestMonopolyResource(BotPlayer bot) {
+        Map<ResourceType, Integer> totals = new EnumMap<>(ResourceType.class);
+        for (ResourceType type : ResourceType.values()) {
+            totals.put(type, 0);
+        }
+        for (Player other : facade.getAllPlayers()) {
+            if (other.equals(bot)) continue;
+            for (ResourceType type : ResourceType.values()) {
+                totals.merge(type, other.getResourceCount(type), Integer::sum);
+            }
+        }
+        return totals.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .map(Map.Entry::getKey)
+                .orElse(ResourceType.ORE);
+    }
+
+    /**
+     * Cek apakah ada lawan yang memiliki resource (worth playing Monopoly).
+     */
+    private boolean hasOpponentsWithResources(BotPlayer bot) {
+        for (Player other : facade.getAllPlayers()) {
+            if (other.equals(bot)) continue;
+            if (other.getTotalResourceCount() > 0) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Cek apakah bot masih punya tempat valid untuk taruh jalan.
+     */
+    private boolean hasValidRoadPlacement(BotPlayer bot) {
+        if (facade.getBoard() == null) return false;
+        return facade.getBoard().getAllPaths().stream()
+                .anyMatch(p -> p.isEmpty() && isPathConnectedToBot(p, bot));
+    }
+
+    
+    private void handleBotKnightActivated(GameEvent e) {
+        Player current = facade.getCurrentPlayer();
+        if (!(current instanceof BotPlayer bot)) return;
+
+        // Pastikan event ini memang dari bot yang sedang aktif
+        String source = e.getSource() != null ? e.getSource().trim() : "";
+        if (!source.equalsIgnoreCase(bot.getName().trim())) return;
+
+        System.out.println("[BotManager] Bot " + bot.getName() + " handling Knight: moving robber.");
+        // Reuse logika yang sama dengan dadu 7
+        executeBotMoveRobber(bot);
+    }
+
+
+    private void handleBotRoadBuilding(GameEvent e) {
+        Player current = facade.getCurrentPlayer();
+        if (!(current instanceof BotPlayer bot)) return;
+
+        String source = e.getSource() != null ? e.getSource().trim() : "";
+        if (!source.equalsIgnoreCase(bot.getName().trim())) return;
+
+        System.out.println("[BotManager] Bot " + bot.getName() + " handling Road Building: placing 2 free roads.");
+        placeFreeRoads(bot, 2);
+    }
+
+    private void placeFreeRoads(BotPlayer bot, int count) {
+        if (facade.getBoard() == null) return;
+
+        int placed = 0;
+        // Kumpulkan kandidat path yang valid: kosong dan terhubung ke jaringan bot
+        List<Path> candidates = facade.getBoard().getAllPaths().stream()
+                .filter(p -> p.isEmpty() && isPathConnectedToBot(p, bot))
+                .collect(Collectors.toList());
+        Collections.shuffle(candidates);
+
+        for (Path path : candidates) {
+            if (placed >= count) break;
+            try {
+                System.out.println("[BotManager] Bot " + bot.getName() + " building free road at path " + path.getId());
+                facade.buildRoad(bot, String.valueOf(path.getId()));
+                placed++;
+            } catch (Exception ex) {
+                System.err.println("[BotManager] Free road placement failed at " + path.getId() + ": " + ex.getMessage());
+            }
+        }
+
+        if (placed < count) {
+            System.out.println("[BotManager] Bot " + bot.getName() + " could only place " + placed + "/" + count + " free roads.");
+        }
+    }
+
+
+    private boolean isPathConnectedToBot(Path path, Player bot) {
+        for (Intersection end : facade.getBoard().getIntersectionsOfPath(path)) {
+            // Jika intersection punya bangunan milik bot
+            if (!end.isEmpty() && end.getBuilding().getOwner().equals(bot)) return true;
+            // Atau ada road milik bot di salah satu path tetangga
+            for (Path adjacent : facade.getBoard().getPathsFromIntersection(end)) {
+                if (!adjacent.isEmpty() && adjacent.getRoad().getOwner().equals(bot)) return true;
+            }
+        }
+        return false;
+    }
+
 
     private void handleDiceSeven(GameEvent e) {
         // Cek semua bot, apakah ada yang perlu discard
@@ -222,13 +403,13 @@ public class BotManager {
                 available.add(type);
             }
         }
-        
+
         Collections.shuffle(available);
         for (int i = 0; i < amount && i < available.size(); i++) {
             ResourceType type = available.get(i);
             toDiscard.put(type, toDiscard.getOrDefault(type, 0) + 1);
         }
-        
+
         facade.executeDiscard(bot, toDiscard);
     }
 
@@ -249,7 +430,7 @@ public class BotManager {
         if (!targetTiles.isEmpty()) {
             HexTile choice = targetTiles.get(new Random().nextInt(targetTiles.size()));
             facade.moveRobber(bot, choice.getId());
-            
+
             // Cek apakah bisa mencuri
             List<Player> candidates = facade.getStealCandidates(choice.getId(), bot);
             if (!candidates.isEmpty()) {
@@ -258,6 +439,7 @@ public class BotManager {
             }
         }
     }
+
 
     private boolean hasOpponentBuilding(HexTile tile, Player bot) {
         for (Intersection inter : facade.getBoard().getIntersectionsOfTile(tile)) {

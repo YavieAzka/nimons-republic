@@ -23,9 +23,9 @@ public class Deck {
         List<ExperimentCard> cards = new ArrayList<>();
         for (int i = 0; i < 14; i++)
             cards.add(new KnightCard());
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
             cards.add(new RoadBuildingCard());
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
             cards.add(new MonopolyCard());
         for (int i = 0; i < 5; i++)
             cards.add(new VictoryPointCard());

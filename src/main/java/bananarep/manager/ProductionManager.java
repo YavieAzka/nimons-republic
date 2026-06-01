@@ -96,6 +96,9 @@ public class ProductionManager {
             }
         }
 
+        // Kumpulkan data untuk ringkasan (Summary)
+        Map<String, Map<String, Integer>> summary = new LinkedHashMap<>();
+
         // Distribusikan dengan aturan bank finite
         for (Map.Entry<ResourceType, Map<Player, Integer>> entry : demands.entrySet()) {
             ResourceType resource = entry.getKey();
@@ -115,6 +118,8 @@ public class ProductionManager {
                     if (available > 0) {
                         Player sole = recipients.keySet().iterator().next();
                         giveResource(sole, resource, available);
+                        summary.computeIfAbsent(sole.getName(), k -> new LinkedHashMap<>())
+                               .merge(resource.name(), available, Integer::sum);
                     }
                     continue;
                 }
@@ -125,7 +130,14 @@ public class ProductionManager {
             // Bank cukup → distribusikan normal
             for (Map.Entry<Player, Integer> r : recipients.entrySet()) {
                 giveResource(r.getKey(), resource, r.getValue());
+                summary.computeIfAbsent(r.getKey().getName(), k -> new LinkedHashMap<>())
+                       .merge(resource.name(), r.getValue(), Integer::sum);
             }
+        }
+
+        if (!summary.isEmpty()) {
+            bus.publish(new GameEvent(EventType.PRODUCTION_SUMMARY, "SYSTEM",
+                    new GameEvent.ProductionSummaryPayload(summary)));
         }
     }
 
@@ -142,6 +154,7 @@ public class ProductionManager {
         if (intersection == null)
             return;
 
+        Map<String, Map<String, Integer>> summary = new LinkedHashMap<>();
         List<HexTile> adjacentTiles = board.getTilesOfIntersection(intersection);
         for (HexTile tile : adjacentTiles) {
             ResourceType resource = tile.produceResource();
@@ -151,7 +164,14 @@ public class ProductionManager {
             int available = economyContext.getBankAmount(resource);
             if (available > 0) {
                 giveResource(player, resource, 1);
+                summary.computeIfAbsent(player.getName(), k -> new LinkedHashMap<>())
+                        .merge(resource.name(), 1, Integer::sum);
             }
+        }
+
+        if (!summary.isEmpty()) {
+            bus.publish(new GameEvent(EventType.PRODUCTION_SUMMARY, "SYSTEM",
+                    new GameEvent.ProductionSummaryPayload(summary)));
         }
     }
 

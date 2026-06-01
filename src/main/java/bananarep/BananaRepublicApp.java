@@ -54,7 +54,7 @@ public class BananaRepublicApp extends Application {
             });
 
             // ── Change this to MAIN_MENU for normal flow ──────────────────
-            SceneManager.getInstance().navigate(SceneManager.Screen.ENDING);
+            SceneManager.getInstance().navigate(SceneManager.Screen.MAIN_MENU);
 
         } catch (Exception e) {
             System.err.println("[BananaRepublicApp] Fatal error during start:");

@@ -136,9 +136,66 @@ public class GameRightPanel {
         l.setWrapText(true);
         Platform.runLater(() -> {
             activityLog.getChildren().add(0, l);
-            if (activityLog.getChildren().size() > 20)
-                activityLog.getChildren().remove(20, activityLog.getChildren().size());
+            if (activityLog.getChildren().size() > 50)
+                activityLog.getChildren().remove(50, activityLog.getChildren().size());
         });
+    }
+
+    /**
+     * Adds a rich log entry with icons.
+     * Format: {playerName} gained {amount} {resourceIcon}
+     */
+    public void addRichLog(String playerName, Color playerColor, Map<String, Integer> resources) {
+        Platform.runLater(() -> {
+            HBox row = new HBox(0);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setPadding(new Insets(2, 0, 2, 0));
+
+            Label nameLabel = new Label(playerName);
+            nameLabel.setFont(FontLoader.interBold(10));
+            nameLabel.setStyle("-fx-text-fill: " + toHex(playerColor) + ";");
+
+            Label actionLabel = new Label(" gained ");
+            actionLabel.setFont(FontLoader.inter(10));
+            actionLabel.setStyle("-fx-text-fill: #3B2B0F;");
+
+            row.getChildren().addAll(nameLabel, actionLabel);
+
+            int count = 0;
+            for (Map.Entry<String, Integer> entry : resources.entrySet()) {
+                if (count > 0) {
+                    Label comma = new Label(", ");
+                    comma.setFont(FontLoader.inter(10));
+                    comma.setStyle("-fx-text-fill: #3B2B0F;");
+                    row.getChildren().add(comma);
+                }
+
+                Label amt = new Label(String.valueOf(entry.getValue()) + " ");
+                amt.setFont(FontLoader.interBold(10));
+                amt.setStyle("-fx-text-fill: #3B2B0F;");
+
+                String iconPath = getResourceIconPath(entry.getKey());
+                ImageView icon = loadIcon(iconPath, 14);
+
+                row.getChildren().addAll(amt, icon);
+                count++;
+            }
+
+            activityLog.getChildren().add(0, row);
+            if (activityLog.getChildren().size() > 50)
+                activityLog.getChildren().remove(50, activityLog.getChildren().size());
+        });
+    }
+
+    private String getResourceIconPath(String type) {
+        return switch (type.toUpperCase()) {
+            case "WOOD" -> "/assets/icons/resources/Wood.png";
+            case "BRICK" -> "/assets/icons/resources/Brick.png";
+            case "WHEAT" -> "/assets/icons/resources/Wheat.png";
+            case "ORE", "ROCK" -> "/assets/icons/resources/Rock.png";
+            case "BANANA" -> "/assets/icons/resources/Banana.png";
+            default -> "/assets/icons/others/CardIcon.png";
+        };
     }
 
     // ================================================================

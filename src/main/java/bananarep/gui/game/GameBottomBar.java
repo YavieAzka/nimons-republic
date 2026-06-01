@@ -390,7 +390,8 @@ public class GameBottomBar {
             buildRoadButton.setDisable(!canRoad);
             buildWatchtowerButton.setDisable(!canSettlement);
             upgradeLabButton.setDisable(!canCity);
-            buyCardButton.setDisable(!canBuyCard);
+            // Buy card button is always enabled to allow viewing hand
+            buyCardButton.setDisable(false);
         }
     }
 

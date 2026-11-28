@@ -1,0 +1,52 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/game_world.gd" id="1_world"]
+[ext_resource type="Environment" path="res://scenes/game/studio_environment.tres" id="2_env"]
+[ext_resource type="Script" path="res://scenes/game/camera_rig.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scenes/game/board_3d.gd" id="4_board"]
+[ext_resource type="Script" path="res://scenes/game/dice_roller_3d.gd" id="5_dice"]
+[ext_resource type="Script" path="res://core/ai/bot_controller.gd" id="6_bot"]
+
+[node name="GameWorld" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_env")
+
+[node name="KeySoftboxLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.453154, 0.350207, 0, 0.611527, 0.791224, -0.573576, -0.647133, 0.500934, 6, 10, 6)
+light_color = Color(1, 0.984, 0.955, 1)
+light_energy = 1.12
+light_angular_distance = 14.0
+shadow_enabled = true
+shadow_bias = 0.02
+shadow_normal_bias = 1.4
+shadow_blur = 2.6
+
+[node name="FillDiffuseLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.766044, 0.321394, -0.55667, 0, 0.866025, 0.5, 0.642788, 0.383022, -0.663414, -8, 6, -6)
+light_color = Color(0.945, 0.96, 0.99, 1)
+light_energy = 0.38
+shadow_enabled = false
+
+[node name="RimStudioLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.939693, -0.145926, 0.309567, 0, 0.904827, 0.425779, -0.34202, 0.401102, -0.850259, -4, 4, 9)
+light_color = Color(1, 0.968, 0.92, 1)
+light_energy = 0.26
+shadow_enabled = false
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_cam")
+
+[node name="Board3D" type="Node3D" parent="."]
+script = ExtResource("4_board")
+
+[node name="DiceRoller3D" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.65, -0.05, 3.1)
+script = ExtResource("5_dice")
+
+[node name="BotController" type="Node" parent="."]
+script = ExtResource("6_bot")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 10

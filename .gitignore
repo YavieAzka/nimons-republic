@@ -42,3 +42,14 @@ javafx-sdk/
 out/
 build/
 target/
+
+# Godot 4
+godot/.godot/
+godot/.import/
+godot/builds/
+*.translation
+
+# Python (Blender toolkit)
+__pycache__/
+*.pyc
+

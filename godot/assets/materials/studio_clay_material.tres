@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/clay_surface.gdshader" id="1_clay"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_clay")
+shader_parameter/base_clay_color = Color(0.949, 0.937, 0.918, 1)
+shader_parameter/roughness_base = 0.86
+shader_parameter/specular_amount = 0.22
+shader_parameter/sss_strength = 0.14
+shader_parameter/micro_grain_strength = 0.014
+shader_parameter/micro_grain_scale = 38.0
